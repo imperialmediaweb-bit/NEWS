@@ -7,13 +7,13 @@ import { Resend } from "resend";
 
 /**
  * Follow-up emails for owners who listed or claimed their business for free:
- * day 3 (your website is ready), day 7 (a monthly article about you), day 10
+ * day 3 (your website is ready), day 5 (announce it in the paper: launch pack), day 7 (a monthly article about you), day 10
  * (Premium: first in your city), day 14 (last reminder). They stop as soon as
  * the business has a paid website, and never go to anyone who unsubscribed.
  * Marketing email under CAN-SPAM: needs NEWSLETTER_POSTAL_ADDRESS (a real
  * postal address in the footer); without it nothing is sent.
  */
-const STEPS = [3, 7, 10, 14] as const;
+const STEPS = [3, 5, 7, 10, 14] as const;
 
 let ready: Promise<unknown> | null = null;
 function schema() {
@@ -71,6 +71,17 @@ async function sendStep(b: Row, step: number, postal: string): Promise<boolean> 
   if (step === 3) {
     subject = `Your ${site.name} website is ready. Publish it?`;
     body = `<p>Hello,</p><p>We built a website for <b>${e(b.name)}</b>: your services, photos, hours, a call or booking button, and a contact form that sends customers' messages straight to you. Our AI assistant changes anything you ask, in plain words.</p>${btn("See and publish my website")}<p>The first month is <b>$9</b>, then $29/month, or $249/year (3 months free). Cancel any time.</p>`;
+  } else if (step === 5) {
+    const c = b.category;
+    const field = /lawyer|attorney|legal/.test(c) ? "law-firms" : /restaurant|cafe|bar|bakery|food/.test(c) ? "restaurants" : /dentist|doctor|clinic|health|medical/.test(c) ? "medical-practices"
+      : /real.?estate/.test(c) ? "real-estate" : /plumb|electric|roof|hvac|contractor|builder|construction|home/.test(c) ? "home-services" : /hotel|motel|lodging|tour/.test(c) ? "hotels-tourism"
+      : /car|auto/.test(c) ? "auto-dealers" : /insurance|account|financ|bank/.test(c) ? "financial-services" : /school|college|tutor/.test(c) ? "schools" : /church|nonprofit|charity/.test(c) ? "nonprofits" : "small-business";
+    const link = `https://${site.domain}/press-release/${field}`;
+    subject = `Make ${b.name} news in ${site.name}`;
+    body = `<p>Hello,</p><p>${e(b.name)} is in the ${site.name} Business Guide. Want people in ${e(b.city)} to read about it too?</p>
+<p><b>⭐ Launch pack, $79:</b> a news article about ${e(b.name)} in ${site.name} (an opening, a new service, an award, a milestone), plus <b>12 months at the top</b> of ${e(cat.toLowerCase())} in ${e(b.city)} in the guide. Permanent, with your website link, and read by Google and AI assistants like ChatGPT.</p>
+<p style="margin:22px 0"><a href="${link}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Write my article (free AI help)</a></p>
+<p style="font-size:14px;color:#444">Just the article: $49. In every U.S. state at once: <a href="https://${site.domain}/all-50-states">$149</a>. No text ready? Click “Write it for me” and give the facts; you see everything before paying.</p>`;
   } else if (step === 7) {
     subject = `An article about ${b.name} in ${site.name}, every month`;
     body = `<p>Hello,</p><p>With your website you also get <b>one article a month about ${e(b.name)}</b> in ${site.name}: a useful local piece for this season in your field, with your business as the local example. You see it before it goes live, and it's labelled as sponsored.</p>${btn("Start for $9")}<p>Then $29/month or $249/year. Cancel any time.</p>`;
