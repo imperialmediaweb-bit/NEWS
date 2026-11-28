@@ -19,7 +19,6 @@ export default async function Certificate({ params }: { params: { category: stri
   const who = o[0]?.business || o[0]?.name || "";
   const kind = o[0]?.product === "obituary" ? "obituary" : o[0]?.product === "press_release" ? "press release" : "article";
   const date = new Date(a.published_at || Date.now()).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-  const url = `https://${site.domain}/${params.category}/${params.slug}`;
   const seal = (
     <svg viewBox="0 0 200 200" width="150" height="150" aria-hidden style={{ display: "block" }}>
       <defs>
@@ -60,7 +59,6 @@ export default async function Certificate({ params }: { params: { category: stri
           {who && <p style={{ position: "relative", fontSize: 18, margin: "10px 0 2px", fontStyle: "italic", color: "#444" }}>submitted by</p>}
           {who && <p style={{ position: "relative", fontFamily: "'Great Vibes', cursive", fontSize: 46, lineHeight: 1.1, margin: "0 0 6px", color: "#14213d" }}>{who}</p>}
           <p style={{ position: "relative", fontSize: 18, margin: "8px 0" }}>was published in <b>{site.name}</b> on <b>{date}</b></p>
-          <p style={{ position: "relative", fontSize: 12.5, margin: "10px 0 0", fontFamily: "system-ui", color: "#666", wordBreak: "break-all" }}>{url}</p>
           <div style={{ position: "relative", display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "end", gap: 20, marginTop: 30 }}>
             <div style={{ textAlign: "center" }}><p style={{ fontFamily: "'Great Vibes', cursive", fontSize: 30, margin: 0 }}>{site.name}</p><p style={{ borderTop: "1.5px solid #14213d", margin: "2px 20px 0", paddingTop: 6, fontSize: 12, fontFamily: "system-ui", letterSpacing: ".12em", textTransform: "uppercase" }}>The newsroom</p></div>
             {seal}
