@@ -13,6 +13,17 @@ import { ensureOrdersSchema } from "@/lib/orders-schema";
  */
 export const NETWORK_CENTS = Number(process.env.PRICE_NETWORK_CENTS || 14900);
 
+/** The other states the release names (offices, markets): the papers it can go to next, $49 each. */
+export function namedStates(o: { site_slug: string; title: string; body: string }) {
+  return Object.values(sites).filter((x) => x.slug !== o.site_slug && new RegExp(`\\b${x.state}\\b`).test(`${o.title} ${o.body}`)).slice(0, 15);
+}
+
+/** Price for all the named states: per-state price, about 10% off for 3+ states, rounded to $10 (9 x $49 -> $400). */
+export function bundleCents(perState: number, n: number): number {
+  if (n < 3) return perState * n;
+  return Math.round((perState * n * 0.9) / 1000) * 1000;
+}
+
 export const upgradeSig = (id: number) => crypto.createHmac("sha256", process.env.CRON_SECRET || "x").update(`upgrade:${id}`).digest("hex").slice(0, 24);
 
 let ready: Promise<unknown> | null = null;
@@ -54,7 +65,7 @@ export async function sendUpgradeOffers(limit = 10): Promise<number> {
   return n;
 }
 
-/** Paid: create the network order from the original text, skipping the paper where it already ran. */
+/** Paid: publish the same text on the papers of the named states only (every other paper is marked as already done). */
 export async function fulfilUpgrade(paidOrderId: number): Promise<number | null> {
   await schema();
   await ensureOrdersSchema();
@@ -62,14 +73,16 @@ export async function fulfilUpgrade(paidOrderId: number): Promise<number | null>
   const o = rows[0];
   if (!o) return null;
   const site = sites[o.site_slug];
+  const targets = new Set(namedStates(o).map((x) => x.slug));
+  if (!targets.size) return null;
   const { rows: ord } = await pool.query(
     `INSERT INTO orders (client, email, client_url, package, price, currency, paid, title, material, notes, status, token, pace_per_run, pace_every_minutes, next_publish_at)
-     VALUES ($1,$2,$3,'Network campaign (upgrade)',$4,'USD',TRUE,$5,$6,$7,'publishing',$8,10,30,now()) RETURNING id`,
-    [String(o.business || o.name).slice(0, 200), o.email, o.website || `https://${site?.domain}/${o.article_slug}`, NETWORK_CENTS / 100, o.title, o.body,
-     `Upgrade of paid order #${o.id} from ${o.site_slug} (credited $${(o.cents / 100).toFixed(0)})`, crypto.randomBytes(16).toString("hex")]);
+     VALUES ($1,$2,$3,$4,$5,'USD',TRUE,$6,$7,$8,'publishing',$9,10,30,now()) RETURNING id`,
+    [String(o.business || o.name).slice(0, 200), o.email, o.website || `https://${site?.domain}/${o.article_slug}`, `Press release in ${targets.size} more states`, (o.cents * targets.size) / 100, o.title, o.body,
+     `Extension of paid order #${o.id} from ${o.site_slug} to: ${Array.from(targets).join(", ")}`, crypto.randomBytes(16).toString("hex")]);
   const orderId = ord[0].id as number;
-  // the paper where it already ran counts as placed, so it is not published twice
-  await pool.query(`INSERT INTO order_placements (order_id, site_slug, url) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, [orderId, o.site_slug, `https://${site?.domain}/${o.article_slug}`]);
+  // every paper outside the chosen states counts as done, so only those states get it (and not the original paper again)
+  for (const x of Object.values(sites)) if (!targets.has(x.slug)) await pool.query(`INSERT INTO order_placements (order_id, site_slug, url) VALUES ($1, $2, NULL) ON CONFLICT DO NOTHING`, [orderId, x.slug]);
   await pool.query(`UPDATE paid_orders SET upgraded_order_id = $2 WHERE id = $1`, [o.id, orderId]);
   return orderId;
 }
