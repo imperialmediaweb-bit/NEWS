@@ -7,14 +7,15 @@ import { pressPageFor } from "@/config/press-industries";
 import { Resend } from "resend";
 
 /**
- * Follow-up emails for owners who listed or claimed their business for free:
- * day 3 (your website is ready), day 5 (announce it in the paper: launch pack), day 7 (a monthly article about you), day 10
+ * One follow-up email, 3 days after an owner listed or claimed their business
+ * for free: a calm list of what they can do (all of it also in their
+ * dashboard). Earlier versions sent day 3 (a monthly article about you), day 10
  * (Premium: first in your city), day 14 (last reminder). They stop as soon as
  * the business has a paid website, and never go to anyone who unsubscribed.
  * Marketing email under CAN-SPAM: needs NEWSLETTER_POSTAL_ADDRESS (a real
  * postal address in the footer); without it nothing is sent.
  */
-const STEPS = [3, 5, 7, 10, 14] as const;
+const STEPS = [3] as const;
 
 let ready: Promise<unknown> | null = null;
 function schema() {
@@ -69,28 +70,18 @@ async function sendStep(b: Row, step: number, postal: string): Promise<boolean> 
   const btn = (label: string) => `<p style="margin:22px 0"><a href="${dash}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">${label}</a></p>`;
   const cat = catBySlug(b.category)?.name || "businesses";
   let subject = "", body = "";
-  if (step === 3) {
-    subject = `Your ${site.name} website is ready. Publish it?`;
-    body = `<p>Hello,</p><p>We built a website for <b>${e(b.name)}</b>: your services, photos, hours, a call or booking button, and a contact form that sends customers' messages straight to you. Our AI assistant changes anything you ask, in plain words.</p>${btn("See and publish my website")}<p>The first month is <b>$9</b>, then $29/month, or $249/year (3 months free). Cancel any time.</p>`;
-  } else if (step === 5) {
-    const link = `https://${site.domain}${pressPageFor(b.category)}`;
-    subject = `Make ${b.name} news in ${site.name}`;
-    body = `<p>Hello,</p><p>${e(b.name)} is in the ${site.name} Business Guide. Want people in ${e(b.city)} to read about it too?</p>
-<p><b>⭐ Launch pack, $79:</b> a news article about ${e(b.name)} in ${site.name} (an opening, a new service, an award, a milestone), plus <b>12 months at the top</b> of ${e(cat.toLowerCase())} in ${e(b.city)} in the guide. Permanent, with your website link, and read by Google and AI assistants like ChatGPT.</p>
-<p style="margin:22px 0"><a href="${link}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Write my article (free AI help)</a></p>
-<p style="font-size:14px;color:#444">Just the article: $49. In every U.S. state at once: <a href="https://${site.domain}/all-50-states">$149</a>. No text ready? Click “Write it for me” and give the facts; you see everything before paying.</p>`;
-  } else if (step === 7) {
-    subject = `An article about ${b.name} in ${site.name}, every month`;
-    body = `<p>Hello,</p><p>With your website you also get <b>one article a month about ${e(b.name)}</b> in ${site.name}: a useful local piece for this season in your field, with your business as the local example. You see it before it goes live, and it's labelled as sponsored.</p>${btn("Start for $9")}<p>Then $29/month or $249/year. Cancel any time.</p>`;
-  } else if (step === 10) {
-    const { rows } = await pool.query(`SELECT COUNT(*)::int n FROM businesses WHERE site_slug = $1 AND city_slug = $2 AND category = $3 AND status = 'active'`, [b.site_slug, b.city_slug, b.category]).catch(() => ({ rows: [{ n: 0 }] }));
-    const n = rows[0]?.n || 0;
-    subject = `Be first among ${cat.toLowerCase()} in ${b.city}`;
-    body = `<p>Hello,</p><p>${n > 1 ? `There are <b>${n}</b> ${e(cat.toLowerCase())} listed in ${e(b.city)} on ${site.name}.` : `Customers in ${e(b.city)} look for ${e(cat.toLowerCase())} on ${site.name}.`} With <b>Premium</b>, ${e(b.name)} stays first in that list for as long as you're subscribed, with your website and the monthly article included.</p>${btn("See Premium")}<p>$9 the first month, then $59/month, or $549/year.</p>`;
-  } else {
-    subject = `Last reminder: ${b.name}'s website for $9`;
-    body = `<p>Hello,</p><p>Your website for <b>${e(b.name)}</b> is still waiting as a private preview. This is our last reminder: publish it for <b>$9</b> the first month and get your monthly article in ${site.name}.</p>${btn("Publish my website")}<p>Not interested? No problem, your free listing stays as it is.</p>`;
-  }
+  void step;
+  const press = `https://${site.domain}${pressPageFor(b.category)}`;
+  const item = (icon: string, title: string, text: string) => `<tr><td style="padding:8px 10px 8px 0;font-size:20px;vertical-align:top">${icon}</td><td style="padding:8px 0;font-size:15px"><b>${title}</b><br><span style="color:#444">${text}</span></td></tr>`;
+  subject = `${b.name} on ${site.name}: what you can do next`;
+  body = `<p>Hello,</p><p>${e(b.name)} is listed in the ${e(site.state)} Business Guide on ${e(site.name)}. Everything below is optional and waits for you in your dashboard, whenever it suits you:</p>
+<table role="presentation" cellpadding="0" cellspacing="0">
+${item("✏️", "Your page, free", "Add services, photos, hours and a description; reply to reviews.")}
+${item("🌐", "Your website, already built", "A private preview is ready. Publish it if you like it: $9 the first month, then $29/month, with one article a month about you in the paper.")}
+${item("📣", "News about your business", `An opening, a new service, an award: published in ${e(site.name)} for $49, with free writing help. <a href="${press}">Write it</a>.`)}
+${item("⭐", "First in your town", `Business Spotlight puts ${e(b.name)} at the top of ${e(cat.toLowerCase())} in ${e(b.city)} for 12 months: $49.`)}
+${item("🇺🇸", "All of America", `Your news on all 50 state news sites: <a href="https://${site.domain}/all-50-states">$149</a>.`)}
+</table>${btn("Open my dashboard")}<p style="color:#444;font-size:14px">This is the only reminder we send. Questions? Just reply to this email.</p>`;
   const footer = `<p style="margin-top:28px;font-size:12px;color:#666">${site.name} · ${e(postal)}<br>You get this because you listed ${e(b.name)} in the ${site.name} business directory. <a href="${unsub}">Unsubscribe</a></p>`;
   const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
     from: `${site.name} <contact@alabama-express.com>`, to: b.owner_email, replyTo: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",

@@ -44,6 +44,19 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
       </>
     );
   }
+  const { rows: orders } = await pool.query(
+    `SELECT id, product, title, article_slug, status, business, website, city FROM paid_orders WHERE site_slug = $1 AND lower(email) = $2 AND status IN ('paid', 'published') ORDER BY id DESC LIMIT 20`,
+    [site.slug, own.email]).catch(() => ({ rows: [] as Record<string, string>[] }));
+  const firstBiz = own.businesses[0] as Record<string, string> | undefined;
+  const lastOrder = orders[0] as Record<string, string> | undefined;
+  const joinLink = lastOrder?.business ? `/directory/join?name=${encodeURIComponent(lastOrder.business)}${lastOrder.website ? `&website=${encodeURIComponent(lastOrder.website)}` : ""}${lastOrder.city ? `&city=${encodeURIComponent(lastOrder.city)}` : ""}` : "/directory/join";
+  const cards: [string, string, string, string][] = [
+    ...(firstBiz ? [] : [["🏢", "Add your business to the guide", `A free page in the ${site.state} Business Guide, with reviews and a contact button.`, joinLink] as [string, string, string, string]]),
+    ["📣", "Publish news", `An opening, a new service, an award: in ${site.name} for $49, with free writing help.`, firstBiz ? pressPageFor(firstBiz.category) : "/press-release"],
+    ["🌐", "Your own website", "Built for you; publish it when you like: $9 the first month, then $29/month, with a monthly article.", firstBiz ? "#site" : "/directory/join"],
+    ["⭐", "First in your town", "Business Spotlight: the top of your field in your town for 12 months, $49.", firstBiz ? `/directory/join?b=${firstBiz.slug}` : "/directory/join"],
+    ["🇺🇸", "All of America", "Your news on all 50 state news sites, $149.", "/all-50-states"],
+  ];
   const items = await Promise.all(own.businesses.map(async (b: Record<string, never>) => {
     const [stats, ranking, { rows: reviews }, bsite, { rows: questions }, { rows: leads }] = await Promise.all([
       ownerStats(b.id as number),
@@ -63,12 +76,31 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
       <Header site={site} />
       <section className="text-white" style={{ background: ink }}>
         <div className="mx-auto max-w-[1000px] px-4 py-9">
-          <p className="text-[13px] font-black uppercase tracking-[.2em] opacity-80">Business dashboard · last 30 days</p>
+          <p className="text-[13px] font-black uppercase tracking-[.2em] opacity-80">Your account</p>
           <h1 className="mt-1 text-[30px] font-black md:text-[42px]">Hello, {own.email}</h1>
         </div>
       </section>
       <main className="mx-auto max-w-[1000px] space-y-12 px-4 py-9">
-        {items.length === 0 && <p>No claimed listings for this email on {site.name}.</p>}
+        {orders.length > 0 && (
+          <section>
+            <h2 className="text-[24px] font-black">Your articles</h2>
+            <ul className="mt-3 space-y-2">
+              {orders.map((o: Record<string, string>) => (
+                <li key={o.id} className="bg-white p-4 shadow-sm">
+                  <p className="text-[16px] font-bold">{o.title}</p>
+                  {o.article_slug ? (
+                    <p className="mt-1 flex flex-wrap gap-x-4 text-[14px]">
+                      <a href={`/${o.article_slug}`} className="underline">Read it</a>
+                      <a href={`/certificate/${o.article_slug}`} className="underline">Certificate</a>
+                      <a href={`/print/${o.article_slug}`} className="underline">Framed article (PDF)</a>
+                    </p>
+                  ) : <p className="mt-1 text-[14px] text-gray-500">Paid, going live shortly.</p>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {items.length === 0 && orders.length === 0 && <p>Nothing yet for this email on {site.name}.</p>}
         {items.map(({ b, pos, reviews, bsite, questions, leads, standing }) => {
           const cat = catBySlug(b.category as string);
           const badgeUrl = `https://${site.domain}/api/directory/top10?b=${b.slug}`;
@@ -109,7 +141,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                 );
               })()}
               <BriefBox token={searchParams.t!} businessId={b.id as number} siteName={site.name} included={!!bsite && isLive(bsite)} acc={acc} />
-              <div className="mt-5"><SiteEditor token={searchParams.t!} businessId={b.id as number} acc={acc} live={!!bsite && isLive(bsite)} initial={bsite ? { slug: bsite.slug, status: bsite.status, theme: bsite.theme, accent: bsite.accent, tagline: bsite.tagline, about: bsite.about, services: bsite.services, faqs: bsite.faqs, gallery: bsite.gallery, hero_url: bsite.hero_url, cta_label: bsite.cta_label, contact_email: bsite.contact_email } : null} /></div>
+              <div id="site" className="mt-5 scroll-mt-24"><SiteEditor token={searchParams.t!} businessId={b.id as number} acc={acc} live={!!bsite && isLive(bsite)} initial={bsite ? { slug: bsite.slug, status: bsite.status, theme: bsite.theme, accent: bsite.accent, tagline: bsite.tagline, about: bsite.about, services: bsite.services, faqs: bsite.faqs, gallery: bsite.gallery, hero_url: bsite.hero_url, cta_label: bsite.cta_label, contact_email: bsite.contact_email } : null} /></div>
               {(questions.length > 0 || leads.length > 0) && (
                 <div className="mt-5 grid gap-5 md:grid-cols-2">
                   <div className="bg-white p-4 shadow-sm">
@@ -147,13 +179,23 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                   <a href={`/api/directory/qr?b=${b.slug}&format=sign`} target="_blank" rel="noopener" className="block bg-white p-4 text-[14px] font-bold shadow-sm hover:underline">🖨 Print your “Review us” QR sign</a>
                   <a href={`/directory/deal?b=${b.slug}`} className="block bg-white p-4 text-[14px] font-bold shadow-sm hover:underline">🏷 Post a deal ($19)</a>
                   <a href={`/directory/join?b=${b.slug}`} className="block p-4 text-[14px] font-black text-white" style={{ background: acc }}>★ Business Spotlight ($49): top of your town for 12 months</a>
-                  <a href={pressPageFor(b.category)} className="block border-2 border-gray-900 bg-white p-4 text-[14px] shadow-sm hover:bg-gray-50"><b className="block text-[15px]">📰 Get {b.name} in the news ($49)</b><span className="text-gray-600">An article about your opening, new service or award on {site.name}, with your link. Free AI writing help. Add 12 months of Spotlight for $30 more.</span></a>
-                  <a href="/all-50-states" className="block bg-white p-4 text-[14px] font-bold shadow-sm hover:underline">🇺🇸 Your news on all 50 state news sites ($149)</a>
                 </aside>
               </div>
             </section>
           );
         })}
+        <section>
+          <h2 className="text-[22px] font-black">What you can do, whenever you like</h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {cards.map(([i, t, d, href]) => (
+              <a key={t} href={href} className="block rounded-2xl bg-white p-4 ring-1 ring-black/10 transition hover:ring-gray-900">
+                <p className="text-[16px] font-bold"><span aria-hidden>{i} </span>{t}</p>
+                <p className="mt-1 text-[14px] text-gray-600">{d}</p>
+                <p className="mt-2 text-[13px] font-semibold text-gray-500">Learn more ›</p>
+              </a>
+            ))}
+          </div>
+        </section>
       </main>
       <Footer site={site} about={generateContent(site).footerAbout} />
     </>

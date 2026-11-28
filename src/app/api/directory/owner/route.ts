@@ -22,12 +22,13 @@ export async function POST(req: NextRequest) {
   if (b.action === "login") {
     const email = String(b.email || "").trim().toLowerCase().slice(0, 200);
     if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) return NextResponse.json({ error: "Enter a valid email." }, { status: 400 });
-    const { rows } = await pool.query(`SELECT COUNT(*)::int n FROM businesses WHERE site_slug = $1 AND lower(owner_email) = $2`, [site.slug, email]);
+    // owners of a listing, and customers who ordered an article or release on this paper
+    const { rows } = await pool.query(`SELECT (SELECT COUNT(*) FROM businesses WHERE site_slug = $1 AND lower(owner_email) = $2) + (SELECT COUNT(*) FROM paid_orders WHERE site_slug = $1 AND lower(email) = $2 AND status IN ('paid', 'published'))::int AS n`, [site.slug, email]).catch(() => ({ rows: [{ n: 0 }] }));
     if (rows[0].n > 0 && process.env.RESEND_API_KEY) {
       const token = await newOwnerToken(email, site.slug);
       await new Resend(process.env.RESEND_API_KEY).emails.send({
-        from: `${site.name} <contact@alabama-express.com>`, to: email, subject: `Your ${site.name} business dashboard`,
-        html: `<p>Hi,</p><p>Here is your link to your business dashboard on ${site.name}: page views, calls, where customers found you, reviews and replies.</p><p><a href="https://${site.domain}/directory/owner?t=${token}" style="background:#111;color:#fff;padding:10px 18px;text-decoration:none;font-weight:bold">Open my dashboard</a></p><p>The link works for 7 days. If you didn't ask for it, ignore this email.</p>`,
+        from: `${site.name} <contact@alabama-express.com>`, to: email, subject: `Your ${site.name} account`,
+        html: `<p>Hi,</p><p>Here is your link to your business dashboard on ${site.name}: your articles, your listing and everything you can do there.</p><p><a href="https://${site.domain}/directory/owner?t=${token}" style="background:#111;color:#fff;padding:10px 18px;text-decoration:none;font-weight:bold">Open my dashboard</a></p><p>The link works for 7 days. If you didn't ask for it, ignore this email.</p>`,
       }).catch(() => null);
     }
     return NextResponse.json({ ok: true });
