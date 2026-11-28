@@ -3,6 +3,7 @@ import pool from "@/lib/db";
 import { sites } from "@/config/sites";
 import { newOwnerToken } from "@/lib/directory-owner";
 import { catBySlug } from "@/lib/directory-categories";
+import { pressPageFor } from "@/config/press-industries";
 import { Resend } from "resend";
 
 /**
@@ -72,11 +73,7 @@ async function sendStep(b: Row, step: number, postal: string): Promise<boolean> 
     subject = `Your ${site.name} website is ready. Publish it?`;
     body = `<p>Hello,</p><p>We built a website for <b>${e(b.name)}</b>: your services, photos, hours, a call or booking button, and a contact form that sends customers' messages straight to you. Our AI assistant changes anything you ask, in plain words.</p>${btn("See and publish my website")}<p>The first month is <b>$9</b>, then $29/month, or $249/year (3 months free). Cancel any time.</p>`;
   } else if (step === 5) {
-    const c = b.category;
-    const field = /lawyer|attorney|legal/.test(c) ? "law-firms" : /restaurant|cafe|bar|bakery|food/.test(c) ? "restaurants" : /dentist|doctor|clinic|health|medical/.test(c) ? "medical-practices"
-      : /real.?estate/.test(c) ? "real-estate" : /plumb|electric|roof|hvac|contractor|builder|construction|home/.test(c) ? "home-services" : /hotel|motel|lodging|tour/.test(c) ? "hotels-tourism"
-      : /car|auto/.test(c) ? "auto-dealers" : /insurance|account|financ|bank/.test(c) ? "financial-services" : /school|college|tutor/.test(c) ? "schools" : /church|nonprofit|charity/.test(c) ? "nonprofits" : "small-business";
-    const link = `https://${site.domain}/press-release/${field}`;
+    const link = `https://${site.domain}${pressPageFor(b.category)}`;
     subject = `Make ${b.name} news in ${site.name}`;
     body = `<p>Hello,</p><p>${e(b.name)} is in the ${site.name} Business Guide. Want people in ${e(b.city)} to read about it too?</p>
 <p><b>⭐ Launch pack, $79:</b> a news article about ${e(b.name)} in ${site.name} (an opening, a new service, an award, a milestone), plus <b>12 months at the top</b> of ${e(cat.toLowerCase())} in ${e(b.city)} in the guide. Permanent, with your website link, and read by Google and AI assistants like ChatGPT.</p>

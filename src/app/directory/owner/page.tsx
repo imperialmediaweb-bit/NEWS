@@ -3,6 +3,7 @@ import pool from "@/lib/db";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { ownerBusinesses, ownerStats } from "@/lib/directory-owner";
 import { rank, isSpotlight, ownerPosition } from "@/lib/directory";
+import { pressPageFor } from "@/config/press-industries";
 import { catBySlug } from "@/lib/directory-categories";
 import { mockupOf } from "@/config/design-cfg";
 import Header from "@/components/Header";
@@ -156,6 +157,8 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                   <a href={`/api/directory/qr?b=${b.slug}&format=sign`} target="_blank" rel="noopener" className="block bg-white p-4 text-[14px] font-bold shadow-sm hover:underline">🖨 Print your “Review us” QR sign</a>
                   <a href={`/directory/deal?b=${b.slug}`} className="block bg-white p-4 text-[14px] font-bold shadow-sm hover:underline">🏷 Post a deal ($19)</a>
                   <a href={`/directory/join?b=${b.slug}`} className="block p-4 text-[14px] font-black text-white" style={{ background: acc }}>★ Business Spotlight ($49): top of your town for 12 months</a>
+                  <a href={pressPageFor(b.category)} className="block border-2 border-gray-900 bg-white p-4 text-[14px] shadow-sm hover:bg-gray-50"><b className="block text-[15px]">📰 Get {b.name} in the news ($49)</b><span className="text-gray-600">An article about your opening, new service or award on {site.name}, with your link. Free AI writing help. Add 12 months of Spotlight for $30 more.</span></a>
+                  <a href="/all-50-states" className="block bg-white p-4 text-[14px] font-bold shadow-sm hover:underline">🇺🇸 Your news on all 50 state news sites ($149)</a>
                 </aside>
               </div>
             </section>

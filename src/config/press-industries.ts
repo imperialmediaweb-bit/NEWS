@@ -95,3 +95,12 @@ export const PRESS_INDUSTRIES: Industry[] = [
 ];
 
 export const industryBySlug = (s: string) => PRESS_INDUSTRIES.find((i) => i.slug === s) || null;
+
+/** The press-release page for a directory category (e.g. "lawyers" → law-firms). */
+export function pressPageFor(category: string): string {
+  const c = category.toLowerCase();
+  const f = /lawyer|attorney|legal/.test(c) ? "law-firms" : /restaurant|cafe|bar|bakery|food/.test(c) ? "restaurants" : /dentist|doctor|clinic|health|medical/.test(c) ? "medical-practices"
+    : /real.?estate/.test(c) ? "real-estate" : /plumb|electric|roof|hvac|contractor|builder|construction|home/.test(c) ? "home-services" : /hotel|motel|lodging|tour/.test(c) ? "hotels-tourism"
+    : /car|auto/.test(c) ? "auto-dealers" : /insurance|account|financ|bank/.test(c) ? "financial-services" : /school|college|tutor/.test(c) ? "schools" : /church|nonprofit|charity/.test(c) ? "nonprofits" : "small-business";
+  return `/press-release/${f}`;
+}
