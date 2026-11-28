@@ -4,6 +4,7 @@ import { autoPublishSpotlights, sendDeliveryReports } from "@/lib/paid-publish";
 import { writeMonthlyArticles } from "@/lib/monthly-article";
 import { sendMonthlyReports } from "@/lib/monthly-report";
 import { sendOwnerDrip } from "@/lib/owner-drip";
+import { sendOwnerMonthly } from "@/lib/owner-monthly";
 import { sendInvites } from "@/lib/invite";
 import { autoReviewClaims } from "@/lib/auto-approve";
 import { indexListingsTick } from "@/lib/listing-index";
@@ -22,6 +23,8 @@ export async function GET(req: NextRequest) {
   const reports = await sendMonthlyReports().catch(() => 0);
   // follow-ups to free owners: off until NEWSLETTER_POSTAL_ADDRESS is set
   const followups = await sendOwnerDrip().catch(() => 0);
+  // "this month in your field": at most monthly, only when something happened
+  const monthly = await sendOwnerMonthly().catch(() => 0);
   // invitations to imported businesses: INVITES_PER_DAY a day (default 5)
   const invites = await sendInvites().catch((e) => ({ error: String(e) }));
   // imported listings let into Google little by little, with a factual summary
@@ -29,5 +32,5 @@ export async function GET(req: NextRequest) {
   const deliveryReports = await sendDeliveryReports().catch(() => 0);
   // the nationwide offer now rides in the 'it's live' email; no separate email
   const upgradeOffers = 0;
-  return NextResponse.json({ review, written, published, reports, followups, invites, indexed, deliveryReports, upgradeOffers });
+  return NextResponse.json({ review, written, published, reports, followups, monthly, invites, indexed, deliveryReports, upgradeOffers });
 }
