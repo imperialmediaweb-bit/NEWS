@@ -46,6 +46,29 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ streams });
   }
 
+  // landing=press-release[&site=missouri]: today's sessions that landed on such pages, minute by minute, with source and city
+  const landing = req.nextUrl.searchParams.get("landing");
+  if (landing) {
+    const only = (req.nextUrl.searchParams.get("site") || "").toLowerCase();
+    const hits = [];
+    for (const p of props.filter((x) => !only || x.name.toLowerCase().includes(only))) {
+      const r = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${p.id}:runReport`, {
+        method: "POST", headers: { ...auth, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dateRanges: [{ startDate: `${days - 1}daysAgo`, endDate: "today" }],
+          dimensions: [{ name: "dateHourMinute" }, { name: "sessionSource" }, { name: "sessionMedium" }, { name: "landingPage" }, { name: "city" }, { name: "deviceCategory" }],
+          metrics: [{ name: "sessions" }],
+          dimensionFilter: { filter: { fieldName: "landingPage", stringFilter: { matchType: "CONTAINS", value: landing } } },
+          limit: 200,
+        }),
+      });
+      if (!r.ok) { hits.push({ site: p.name, error: r.status }); continue; }
+      const d = (await r.json()) as { rows?: { dimensionValues: { value: string }[] }[] };
+      for (const row of d.rows || []) { const v = row.dimensionValues.map((x) => x.value); hits.push({ site: p.name, at: v[0], source: `${v[1]} / ${v[2]}`, page: v[3], city: v[4], device: v[5] }); }
+    }
+    return NextResponse.json({ landing, hits: hits.sort((a, b) => String(a.at || "").localeCompare(String(b.at || ""))) });
+  }
+
   // source=meltwater: which pages visitors from that source opened, on every property, with city and date
   const src = req.nextUrl.searchParams.get("source");
   if (src) {
