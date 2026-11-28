@@ -53,14 +53,36 @@ export async function publishPaidOrder(o: PaidOrder): Promise<string | null> {
     [s[0].id, o.title, slug, content, o.body.replace(/\s+/g, " ").slice(0, 155), category, release ? "Press Release" : sponsored ? "Sponsored Content" : "Obituary", o.photo_url]
   );
   await pool.query("UPDATE paid_orders SET status = 'published', article_slug = $2, published_at = now() WHERE id = $1", [o.id, `${category}/${slug}`]);
-  // the customer gets the live link (not for monthly articles: the owner already approved those)
+  // tell Bing / IndexNow at once (allowed for any page); Google finds it through the news sitemap
+  {
+    const link = `https://${site?.domain}/${category}/${slug}`;
+    const { submitToIndexNow } = await import("@/lib/indexnow");
+    const { submitBingUrls } = await import("@/lib/indexing");
+    await Promise.all([submitToIndexNow(String(site?.domain), [link]).catch(() => false), submitBingUrls(`https://${site?.domain}`, [link]).catch(() => false)]);
+  }
+  // the customer gets the live link, in a proper email with share buttons and what to do next
   if (process.env.RESEND_API_KEY && (o as PaidOrder & { email?: string }).email && o.product !== "monthly_article") {
     const { Resend } = await import("resend");
+    const { customerEmail } = await import("@/lib/customer-email");
     const link = `https://${site?.domain}/${category}/${slug}`;
+    const enc = encodeURIComponent(link), t = encodeURIComponent(o.title);
+    const kind = o.product === "obituary" ? "obituary" : release ? "press release" : "story";
+    const share = (label: string, href: string, bg: string) => `<a href="${href}" style="display:inline-block;margin:0 6px 8px 0;background:${bg};color:#fff;padding:9px 14px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:bold">${label}</a>`;
     await new Resend(process.env.RESEND_API_KEY).emails.send({
       from: `${site?.name || "Express"} <contact@alabama-express.com>`, to: (o as PaidOrder & { email?: string }).email!, replyTo: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
-      subject: `It's live: ${o.title}`.slice(0, 180),
-      html: `<p>Hello ${esc(o.name || "")},</p><p>Your ${o.product === "obituary" ? "obituary" : "story"} is now live on ${esc(site?.name || "")}:</p><p><a href="${link}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">See it live</a></p><p>${link}</p><p>Share it with friends, family and customers. Thank you for choosing ${esc(site?.name || "")}.</p>`,
+      subject: `Your ${kind} is live on ${site?.name}: ${o.title}`.slice(0, 180),
+      html: customerEmail({
+        site: site?.name || "", domain: site?.domain || "", accent: site?.accent,
+        title: `Your ${kind} is live`,
+        intro: `<p>Hello ${esc(o.name || "")},</p><p>Good news: <b>${esc(o.title)}</b> is now published on ${esc(site?.name || "")}, the ${esc(site?.state || "")} news site. It stays online permanently${release || sponsored ? ", with your link" : ""}.</p>`,
+        button: { label: `Read it on ${site?.name}`, href: link },
+        body: `<p style="margin:0 0 8px"><b>Share it</b> with your clients and followers:</p>
+<p>${share("Facebook", `https://www.facebook.com/sharer/sharer.php?u=${enc}`, "#1877f2")}${share("LinkedIn", `https://www.linkedin.com/sharing/share-offsite/?url=${enc}`, "#0a66c2")}${share("X", `https://twitter.com/intent/tweet?url=${enc}&text=${t}`, "#111")}${share("Email", `mailto:?subject=${t}&body=${enc}`, "#6b7280")}</p>
+<p style="font-size:14px;color:#4b5563;word-break:break-all">${link}</p>
+${o.product !== "obituary" && o.business && !o.business_id ? `<div style="margin-top:22px;padding:18px;border-radius:12px;background:#0b2545;color:#fff"><p style="margin:0 0 6px;font-weight:bold;font-size:17px">A gift: ${esc(o.business)} in the ${esc(site?.state || "")} Business Guide, free</p><p style="margin:0 0 12px;font-size:15px;color:#e5e7eb">Readers looking for a business like yours search our guide every day. We've already filled in your details: add your firm in one click, and we'll build you a free page with your services, photos and a contact form.</p><a href="https://${site?.domain}/directory/join?name=${encodeURIComponent(o.business)}${o.website ? `&website=${encodeURIComponent(o.website)}` : ""}${(o as PaidOrder & { city?: string }).city ? `&city=${encodeURIComponent(String((o as PaidOrder & { city?: string }).city))}` : ""}" style="display:inline-block;background:#fff;color:#0b2545;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:bold">Add ${esc(o.business)} free ›</a></div>` : ""}
+${o.product !== "obituary" ? `<div style="margin-top:22px;padding:16px;border-radius:12px;background:#f8f5ee"><p style="margin:0 0 6px;font-weight:bold">Want more reach?</p><p style="margin:0;font-size:15px">Publish your next release on all our state newspapers nationwide for $149, or list your business free in the ${esc(site?.state || "")} business guide: <a href="https://${site?.domain}/all-50-states">nationwide</a> · <a href="https://${site?.domain}/directory/join">business guide</a>.</p></div>` : ""}
+<p style="margin-top:22px">Thank you for choosing ${esc(site?.name || "")}.</p>`,
+      }),
     }).catch(() => null);
   }
   if (spotlight && !monthly && o.business_id) await pool.query("UPDATE businesses SET article_slug = $2, updated_at = now() WHERE id = $1", [o.business_id, `${category}/${slug}`]).catch(() => null);
