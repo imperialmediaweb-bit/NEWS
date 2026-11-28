@@ -6,6 +6,7 @@ import { sendMonthlyReports } from "@/lib/monthly-report";
 import { sendOwnerDrip } from "@/lib/owner-drip";
 import { sendInvites } from "@/lib/invite";
 import { autoReviewClaims } from "@/lib/auto-approve";
+import { indexListingsTick } from "@/lib/listing-index";
 
 /** Cron: write the monthly articles of live websites; publish Spotlight profiles and monthly articles when due (unless declined in /admin/paid). */
 export const dynamic = "force-dynamic";
@@ -23,5 +24,7 @@ export async function GET(req: NextRequest) {
   const followups = await sendOwnerDrip().catch(() => 0);
   // invitations to imported businesses: INVITES_PER_DAY a day (default 5)
   const invites = await sendInvites().catch((e) => ({ error: String(e) }));
-  return NextResponse.json({ review, written, published, reports, followups, invites });
+  // imported listings let into Google little by little, with a factual summary
+  const indexed = await indexListingsTick().catch(() => 0);
+  return NextResponse.json({ review, written, published, reports, followups, invites, indexed });
 }

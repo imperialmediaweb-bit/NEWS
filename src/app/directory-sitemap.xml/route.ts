@@ -18,11 +18,13 @@ export async function GET(req: NextRequest) {
   const urls: string[] = [`${base}/directory`];
   try {
     await dirSchema();
+    const { indexSchema } = await import("@/lib/listing-index");
+    await indexSchema();
     const [{ rows: cc }, { rows: cats }, { rows: cities }, { rows: biz }] = await Promise.all([
       pool.query(`SELECT city_slug, category, COUNT(*)::int n FROM businesses WHERE site_slug = $1 AND status = 'active' GROUP BY city_slug, category HAVING COUNT(*) >= 3`, [site.slug]),
       pool.query(`SELECT category FROM businesses WHERE site_slug = $1 AND status = 'active' GROUP BY category HAVING COUNT(*) >= 5`, [site.slug]),
       pool.query(`SELECT city_slug FROM businesses WHERE site_slug = $1 AND status = 'active' GROUP BY city_slug HAVING COUNT(*) >= 5`, [site.slug]),
-      pool.query(`SELECT slug FROM businesses WHERE site_slug = $1 AND status = 'active' AND (claimed OR rating_count > 0 OR description IS NOT NULL) LIMIT 20000`, [site.slug]),
+      pool.query(`SELECT slug FROM businesses WHERE site_slug = $1 AND status = 'active' AND (claimed OR rating_count > 0 OR description IS NOT NULL OR index_ok) LIMIT 30000`, [site.slug]),
     ]);
     for (const c of cats) urls.push(`${base}/directory/category/${c.category}`);
     for (const c of cities) urls.push(`${base}/directory/${c.city_slug}`);

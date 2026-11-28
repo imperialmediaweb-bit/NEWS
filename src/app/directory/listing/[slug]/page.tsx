@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   const b = await getBusiness(site.slug, params.slug);
   if (!b) return { robots: { index: false } };
   const cat = catBySlug(b.category);
-  const rich = b.claimed || b.rating_count > 0 || !!b.description;
+  const rich = b.claimed || b.rating_count > 0 || !!b.description || !!(b as { index_ok?: boolean }).index_ok;
   return {
     title: `${b.name} · ${cat?.one ? cat.one[0].toUpperCase() + cat.one.slice(1) : "Business"} in ${b.city}, ${site.stateAbbr}: Hours, Phone, Reviews`,
     description: `${b.name} in ${b.city}, ${site.state}${b.address ? ` at ${b.address}` : ""}: ${b.phone ? `phone ${b.phone}, ` : ""}opening hours, map, directions${b.rating_count ? ` and ${b.rating_count} reader review${b.rating_count === 1 ? "" : "s"}` : " and reader reviews"}.`,
@@ -183,6 +183,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
           ))}
           <AskBiz slug={b.slug} name={b.name} acc={acc} hasHours={!!b.hours} hasReviews={b.rating_count > 0} />
 
+          {!b.description && (b as { auto_summary?: string | null }).auto_summary && <section className="mt-8"><h2 className="text-[22px] font-black">About {b.name}</h2><p className="mt-2 text-[17px] leading-relaxed text-gray-800">{(b as { auto_summary?: string | null }).auto_summary}</p><p className="mt-1 text-[12.5px] text-gray-500">Summary based on the public listing. Is this your business? <a href={`/directory/join?b=${b.slug}`} className="underline">Claim it</a> to write your own.</p></section>}
           {b.description && <section className="mt-8"><h2 className="text-[22px] font-black">About {b.name}</h2><p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed text-gray-800">{b.description}</p></section>}
           {b.article_slug && <p className="mt-4"><a href={`/${b.article_slug}`} className="font-bold underline" style={{ color: acc }}>Read the Business Spotlight profile ›</a></p>}
 
