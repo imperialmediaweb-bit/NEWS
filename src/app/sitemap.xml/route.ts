@@ -132,7 +132,7 @@ export async function GET(request: NextRequest) {
         changeFrequency: "weekly",
         priority: 0.6,
       }));
-      entries = [...staticPages, ...articlePages];
+      entries = [...entries, ...articlePages];
     }
   } catch {
     entries = staticPages;
