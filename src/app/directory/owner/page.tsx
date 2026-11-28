@@ -35,7 +35,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
         <Header site={site} />
         <main className="mx-auto max-w-[620px] px-4 py-14">
           <h1 className="text-[32px] font-black">Your business dashboard</h1>
-          <p className="mt-2 text-[16.5px] text-gray-700">See how many people viewed your page, called you or visited your website, and where they found you (Google, Bing, ChatGPT). Reply to reviews with one click. Enter the email you used to claim your listing and we&apos;ll send you a sign-in link.</p>
+          <p className="mt-2 text-[16.5px] text-gray-700">Manage your listing, answer customers and grow your business. Reply to reviews with one click. Enter the email you used to claim your listing and we&apos;ll send you a sign-in link.</p>
           {searchParams.t && <p className="mt-4 bg-amber-50 p-3 font-semibold text-amber-800">That link has expired. Ask for a new one below.</p>}
           <OwnerLogin acc={acc} />
           <p className="mt-6 text-[14px] text-gray-500">Not listed yet? <a href="/directory/join" className="underline">Add or claim your business free</a>.</p>
@@ -57,9 +57,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
     const standing = await ownerPosition(site.slug, b.city_slug as string, b.category as string, b.id as number).catch(() => null);
     return { b, stats, pos: ranking.length >= 5 ? pos : -1, reviews, bsite, questions, leads, standing };
   }));
-  const tile = (label: string, n: number | undefined, icon: string) => (
-    <div className="bg-white p-4 shadow-sm"><p className="text-[12px] font-bold uppercase tracking-wider text-gray-500">{icon} {label}</p><p className="mt-1 text-[30px] font-black">{n || 0}</p></div>
-  );
+
   return (
     <>
       <Header site={site} />
@@ -71,7 +69,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
       </section>
       <main className="mx-auto max-w-[1000px] space-y-12 px-4 py-9">
         {items.length === 0 && <p>No claimed listings for this email on {site.name}.</p>}
-        {items.map(({ b, stats, pos, reviews, bsite, questions, leads, standing }) => {
+        {items.map(({ b, pos, reviews, bsite, questions, leads, standing }) => {
           const cat = catBySlug(b.category as string);
           const badgeUrl = `https://${site.domain}/api/directory/top10?b=${b.slug}`;
           const pageUrl = `https://${site.domain}/directory/listing/${b.slug}`;
@@ -79,9 +77,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
             <section key={b.id as number}>
               <h2 className="text-[26px] font-black"><a href={`/directory/listing/${b.slug}`} className="hover:underline">{b.name}</a></h2>
               <p className="text-[14px] text-gray-500">{cat?.icon} {cat?.name} · {b.city}{isSpotlight(b as never) ? " · ★ Business Spotlight" : ""}</p>
-              <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-                {tile("Page views", stats.view, "👀")}{tile("Calls", stats.call, "☎")}{tile("Website visits", stats.website, "🔗")}{tile("Directions", stats.directions, "🧭")}
-              </div>
+              <p className="mt-4 bg-white p-4 text-[15px] shadow-sm">✅ Your page is live on {site.name} and open to Google, Bing and AI assistants like ChatGPT, Perplexity and Gemini, so customers can find you when they search.</p>
               {standing && (() => {
                 const paid = !!bsite && isLive(bsite);
                 return (
@@ -113,12 +109,6 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                 );
               })()}
               <BriefBox token={searchParams.t!} businessId={b.id as number} siteName={site.name} included={!!bsite && isLive(bsite)} acc={acc} />
-              <div className="mt-3 bg-white p-4 shadow-sm">
-                <p className="text-[12px] font-bold uppercase tracking-wider text-gray-500">Where people found you</p>
-                <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-[15px]">
-                  {[["Google", stats.from_google], ["Bing / Yahoo / DuckDuckGo", stats.from_bing], ["ChatGPT", stats.from_chatgpt], ["Perplexity", stats.from_perplexity], ["Social media", stats.from_social], ["Your QR sign", stats.from_qr], ["Other sites", stats.from_other]].map(([l, n]) => <span key={l as string}><b>{(n as number) || 0}</b> {l}</span>)}
-                </div>
-              </div>
               <div className="mt-5"><SiteEditor token={searchParams.t!} businessId={b.id as number} acc={acc} live={!!bsite && isLive(bsite)} initial={bsite ? { slug: bsite.slug, status: bsite.status, theme: bsite.theme, accent: bsite.accent, tagline: bsite.tagline, about: bsite.about, services: bsite.services, faqs: bsite.faqs, gallery: bsite.gallery, hero_url: bsite.hero_url, cta_label: bsite.cta_label, contact_email: bsite.contact_email } : null} /></div>
               {(questions.length > 0 || leads.length > 0) && (
                 <div className="mt-5 grid gap-5 md:grid-cols-2">

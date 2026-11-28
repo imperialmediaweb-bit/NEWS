@@ -54,7 +54,7 @@ export async function sendOwnerWelcome(siteSlug: string, businessId: number) {
     html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#111;max-width:560px">
 <p>Hi,</p>
 <p><b>${e(b.name)}</b> is now listed in the ${e(site.state)} business directory on ${e(site.name)}: <a href="${page}">see your page</a>.</p>
-<p>Your free business dashboard shows how many people view your page and call you, and whether they found you on Google, Bing or ChatGPT. You can also reply to reviews with one click.</p>
+<p>In your free business dashboard you can update your listing, answer customers and reply to reviews with one click. Your page is open to Google, Bing and AI assistants like ChatGPT, so customers can find you.</p>
 <p><a href="${dash}" style="display:inline-block;background:#111;color:#fff;padding:11px 20px;text-decoration:none;font-weight:bold;border-radius:6px">Open my dashboard</a></p>
 <p><b>Free for you:</b></p>
 <ul><li>A printable "Review us" QR sign for your counter</li><li>An AI assistant on your page that answers customers' questions</li><li>A badge for your website if you're in your town's top 10</li></ul>
