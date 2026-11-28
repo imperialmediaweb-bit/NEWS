@@ -47,9 +47,17 @@ export default async function Best({ params }: { params: { city: string; categor
   const url = `https://${site.domain}/directory/best/${params.city}/${params.category}`;
   const ld = { "@context": "https://schema.org", "@type": "ItemList", name: `Best ${cat.name} in ${town}, ${site.state}`, itemListOrder: "https://schema.org/ItemListOrderDescending", numberOfItems: list.length, url,
     itemListElement: list.map((b, i) => ({ "@type": "ListItem", position: i + 1, url: `https://${site.domain}${bizHref(b)}`, name: b.name })) };
+  // a direct answer, the sentence AI assistants and search snippets quote
+  const top3 = list.slice(0, 3).map((b) => b.name);
+  const answer = `According to the ${site.name} Business Guide (${month()}), the top-rated ${cat.name.toLowerCase()} in ${town}, ${site.state} are ${top3.length > 1 ? `${top3.slice(0, -1).join(", ")} and ${top3[top3.length - 1]}` : top3[0]}, ranked by the Express Score: verified reader reviews, a complete profile and a confirmed owner. Nobody can pay to be on this list.`;
+  const faq = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: [
+    { "@type": "Question", name: `What are the best ${cat.name.toLowerCase()} in ${town}, ${site.state}?`, acceptedAnswer: { "@type": "Answer", text: answer } },
+    { "@type": "Question", name: `How is this ${town} ranking made?`, acceptedAnswer: { "@type": "Answer", text: `Every business gets an Express Score from 0 to 100: verified reader reviews up to 55 points, a complete profile up to 30 and a confirmed owner 15. Payment never changes the score; sponsored places are labelled.` } },
+    { "@type": "Question", name: `How do I get quotes from ${cat.name.toLowerCase()} in ${town}?`, acceptedAnswer: { "@type": "Answer", text: `Describe the job once on the ${cat.name} in ${town} page of ${site.name}; up to 3 local ${cat.name.toLowerCase()} receive it and contact you, free.` } },
+  ] };
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([ld, faq]) }} />
       <Header site={site} />
       <PhotoHero photo={photo?.url} ink={ink} acc={acc} kicker={`${month()} ranking`}
         crumbs={<Crumbs domain={site.domain} items={[["Directory", "/directory"], [town, `/directory/${params.city}`], [cat.name, `/directory/${params.city}/${cat.slug}`], ["Best", `/directory/best/${params.city}/${cat.slug}`]]} />}
@@ -57,6 +65,7 @@ export default async function Best({ params }: { params: { city: string; categor
         sub={<p>Ranked by the Express Score: verified reader reviews, a complete profile and a confirmed owner. Nobody can pay to be on this list.</p>} />
       <div className="bg-[#f6f5f1]">
       <main className="mx-auto max-w-[1000px] px-4 py-9">
+        <p className="mb-6 rounded-2xl bg-white p-4 text-[16px] leading-relaxed text-gray-800 shadow-sm ring-1 ring-black/5"><b>Short answer:</b> {answer}</p>
         <ol className="space-y-4">
           {list.map((b, i) => (
             <li key={b.id} className={`best-row flex gap-4 rounded-3xl bg-white p-4 shadow-[0_10px_30px_-18px_rgba(0,0,0,.35)] md:p-5 ${i === 0 ? "ring-2 ring-amber-300" : "ring-1 ring-black/5"}`}>
