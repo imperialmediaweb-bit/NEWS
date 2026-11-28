@@ -497,3 +497,10 @@ article figure img, .pc-article figure img {
 .story-qa { margin-top: 2.2em; padding-top: 1em; border-top: 2px solid rgba(0,0,0,.12); }
 .story-qa h3 { font-size: 1.05em; margin: 1em 0 .3em; }
 .read-night .key-facts { background: rgba(255,255,255,.06); }
+
+/* paid content opens with its labels (Attorney Advertising, "Press release from…"): no drop cap on a label */
+.lv-dropcap > p:first-of-type:has(> strong:first-child)::first-letter, .lv-dropcap > p:first-of-type:has(> em:first-child)::first-letter,
+.pc-dropcap > p:first-of-type:has(> strong:first-child)::first-letter, .pc-dropcap > p:first-of-type:has(> em:first-child)::first-letter,
+.first-cap > p:first-of-type:has(> strong:first-child)::first-letter, .first-cap > p:first-of-type:has(> em:first-child)::first-letter {
+  float: none; font-size: inherit; line-height: inherit; font-weight: inherit; margin: 0; padding: 0; color: inherit;
+}

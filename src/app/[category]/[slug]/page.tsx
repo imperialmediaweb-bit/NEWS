@@ -224,7 +224,7 @@ const getArticleData = cache(async (siteSlug: string, articleSlug: string, domai
     // cross country dropped into the middle of an article somebody bought is
     // the newsroom talking over the advertiser, and it is the first thing the
     // advertiser sees when they open the page they paid for.
-    const isSponsored = String(article.author || "").toLowerCase() === "sponsored content";
+    const isSponsored = ["sponsored content", "press release", "obituary"].includes(String(article.author || "").toLowerCase()) || article.category === "sponsored";
     const enrichedContent = isSponsored
       ? ((article.content as string) || "")
       : injectInternalLinks(
