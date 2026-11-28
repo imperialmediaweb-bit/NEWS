@@ -17,6 +17,8 @@ export default async function Certificate({ params }: { params: { category: stri
   const a = rows[0];
   if (!a) notFound();
   const { rows: o } = await pool.query(`SELECT business, name, product FROM paid_orders WHERE article_slug = $1 LIMIT 1`, [`${params.category}/${params.slug}`]).catch(() => ({ rows: [] }));
+  // only for content a customer paid for; newsroom stories get no certificate
+  if (!o[0]) notFound();
   const who = o[0]?.business || o[0]?.name || "";
   const kind = o[0]?.product === "obituary" ? "obituary" : o[0]?.product === "press_release" ? "press release" : "article";
   const date = new Date(a.published_at || Date.now()).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });

@@ -15,6 +15,9 @@ export default async function PrintArticle({ params }: { params: { category: str
   const { rows } = await pool.query(`SELECT title, content, published_at, featured_image FROM articles WHERE site_id = $1 AND slug = $2 LIMIT 1`, [siteId, params.slug]);
   const a = rows[0];
   if (!a) notFound();
+  // only for content a customer paid for (obituaries, Spotlight, sponsored stories)
+  const { rows: paid } = await pool.query(`SELECT 1 FROM paid_orders WHERE article_slug = $1 LIMIT 1`, [`${params.category}/${params.slug}`]).catch(() => ({ rows: [] }));
+  if (!paid.length) notFound();
   const paras = String(a.content || "").replace(/<(script|style|aside|section)[\s\S]*?<\/\1>/gi, "").split(/<\/p>/i)
     .map((p) => p.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim())
     .filter((p) => p.length > 40).slice(0, 8);
