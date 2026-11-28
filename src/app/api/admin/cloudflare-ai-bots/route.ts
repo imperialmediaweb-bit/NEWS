@@ -28,6 +28,14 @@ export async function GET(req: NextRequest) {
     for (const z of r?.result || []) if (ours.has(z.name)) zones.push({ id: z.id, name: z.name });
     if (!r?.result?.length || r.result.length < 50) break;
   }
+  // ?show=domain: the full Cloudflare bot settings of one zone, to see which switch does what
+  const show = req.nextUrl.searchParams.get("show");
+  if (show) {
+    const z = zones.find((x) => x.name === show);
+    if (!z) return NextResponse.json({ error: "zone not found" }, { status: 404 });
+    const cur = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/bot_management`, { headers: H }).then((x) => x.json()).catch(() => null);
+    return NextResponse.json(cur);
+  }
   const out: { zone: string; before?: string; after?: string; error?: string }[] = [];
   for (const z of zones) {
     const cur = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/bot_management`, { headers: H }).then((x) => x.json()).catch(() => null);
