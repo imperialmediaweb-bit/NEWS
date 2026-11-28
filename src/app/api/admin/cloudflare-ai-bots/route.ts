@@ -36,6 +36,19 @@ export async function GET(req: NextRequest) {
     const cur = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/bot_management`, { headers: H }).then((x) => x.json()).catch(() => null);
     return NextResponse.json(cur);
   }
+  // ?rules=domain: the zone's custom/managed firewall rules that mention a crawler (read-only)
+  const rz = req.nextUrl.searchParams.get("rules");
+  if (rz) {
+    const z = zones.find((x) => x.name === rz);
+    if (!z) return NextResponse.json({ error: "zone not found" }, { status: 404 });
+    const list = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/rulesets`, { headers: H }).then((x) => x.json()).catch(() => null);
+    const out = [];
+    for (const rs of list?.result || []) {
+      const full = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/rulesets/${rs.id}`, { headers: H }).then((x) => x.json()).catch(() => null);
+      out.push({ id: rs.id, name: rs.name, phase: rs.phase, kind: rs.kind, rules: (full?.result?.rules || []).map((r: { id: string; description?: string; action?: string; expression?: string; enabled?: boolean }) => ({ id: r.id, d: r.description, a: r.action, on: r.enabled, x: String(r.expression || "").slice(0, 400) })) });
+    }
+    return NextResponse.json({ rulesets: out, listErrors: list?.errors });
+  }
   // ?aiopen=1[&only=domain]: let AI assistants open pages when a person asks (ChatGPT-User, Perplexity-User,
   // Claude-User) and stop Cloudflare from writing its own AI rules into robots.txt, so ours decides
   // (src/config/crawlers.ts: training crawlers out; search, assistants and Google-Extended in)
