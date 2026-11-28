@@ -1,0 +1,38 @@
+import { NextRequest, NextResponse } from "next/server";
+import { sites } from "@/config/sites";
+
+/**
+ * AI search crawlers (PerplexityBot etc.) were blocked by Cloudflare's
+ * "Block AI bots" setting. This turns that block off on every zone of the
+ * network while Cloudflare's managed robots.txt keeps asking training crawlers
+ * (GPTBot, ClaudeBot, Google-Extended...) to stay out.
+ *   GET ?key=CRON_SECRET            -> show the current setting per zone
+ *   GET ?key=CRON_SECRET&apply=1    -> set ai_bots_protection = "disabled"
+ */
+export const dynamic = "force-dynamic";
+export const maxDuration = 300;
+
+export async function GET(req: NextRequest) {
+  const key = req.nextUrl.searchParams.get("key") || req.headers.get("authorization")?.replace("Bearer ", "");
+  if (!process.env.CRON_SECRET || key !== process.env.CRON_SECRET) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const token = process.env.CLOUDFLARE_API_TOKEN;
+  if (!token) return NextResponse.json({ error: "CLOUDFLARE_API_TOKEN missing" }, { status: 500 });
+  const apply = req.nextUrl.searchParams.get("apply") === "1";
+  const H = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+  const ours = new Set(Object.values(sites).map((s) => s.domain));
+  const zones: { id: string; name: string }[] = [];
+  for (let page = 1; page <= 5; page++) {
+    const r = await fetch(`https://api.cloudflare.com/client/v4/zones?per_page=50&page=${page}`, { headers: H }).then((x) => x.json()).catch(() => null);
+    for (const z of r?.result || []) if (ours.has(z.name)) zones.push({ id: z.id, name: z.name });
+    if (!r?.result?.length || r.result.length < 50) break;
+  }
+  const out: { zone: string; before?: string; after?: string; error?: string }[] = [];
+  for (const z of zones) {
+    const cur = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/bot_management`, { headers: H }).then((x) => x.json()).catch(() => null);
+    const before = cur?.result?.ai_bots_protection;
+    if (!apply) { out.push({ zone: z.name, before, error: cur?.success ? undefined : JSON.stringify(cur?.errors || "").slice(0, 160) }); continue; }
+    const put = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/bot_management`, { method: "PUT", headers: H, body: JSON.stringify({ ai_bots_protection: "disabled" }) }).then((x) => x.json()).catch(() => null);
+    out.push({ zone: z.name, before, after: put?.result?.ai_bots_protection, error: put?.success ? undefined : JSON.stringify(put?.errors || "").slice(0, 160) });
+  }
+  return NextResponse.json({ zones: zones.length, applied: apply, results: out });
+}
