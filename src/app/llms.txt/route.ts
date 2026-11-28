@@ -37,6 +37,8 @@ ${site.name} publishes original reporting and summaries of verified local news a
 ## Services for businesses, organizations and families (prices in USD, one-time, pay by card)
 - [Publish a press release in ${site.state}](${base}/press-release): $49, published as written and labelled "Press release", live within one business day, permanent, link to the company website
 - Press releases by field, same $49 price and terms: [law firms](${base}/press-release/law-firms)${PRESS_INDUSTRIES.map((i) => `, [${i.name.toLowerCase()}](${base}/press-release/${i.slug})`).join("")}
+- [Sponsored posts for agencies, PR firms and brands](${base}/sponsored-posts): $49 per article on this paper, $149 on all 50 state news sites; labelled, links rel="sponsored"
+- By town: press releases (${base}/press-release/{town}), obituaries (${base}/place-an-obituary/{town}) and advertising (${base}/advertise/{town}) for the main towns of ${site.state}
 - [Publish on all 50 U.S. state news sites](${base}/all-50-states): $149, one article or press release on every state paper of the network, live within 24 hours, report of all links
 - [Place an obituary in ${site.state}](${base}/obituaries/submit): $25, with photo, online within one business day, permanent
 - [Advertise in ${site.state}](${base}/advertise): sponsored story $49 (+$100 for 7 days on the homepage); casino and 18+ venues $99

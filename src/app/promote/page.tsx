@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { siteFromHeaders } from "@/lib/topic-page";
 import PaidForm from "@/components/PaidForm";
+import { CityServiceLinks } from "@/lib/city-service-pages";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
@@ -30,6 +31,7 @@ export default function PromotePage({ searchParams }: { searchParams: { paid?: s
         {searchParams.paid && <p className="mt-6 rounded bg-green-50 p-4 font-semibold text-green-900">Payment received, thank you. An editor will review your story within one business day.</p>}
         {searchParams.cancelled && <p className="mt-6 rounded bg-yellow-50 p-4 text-yellow-900">Payment was cancelled; nothing was charged.</p>}
         <div className="mt-8"><PaidForm product="sponsored" price={price} siteName={site.name} accent={site.accent || "#b91c1c"} /></div>
+        <CityServiceLinks kind="advertise" />
       </main>
       <Footer site={site} about={generateContent(site).footerAbout} />
     </>
