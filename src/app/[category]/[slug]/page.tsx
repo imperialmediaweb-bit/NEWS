@@ -377,7 +377,12 @@ export default async function ArticlePage({
     // ISO 8601, as Google News / Top Stories require (published_at can arrive as a Date's toString())
     datePublished: isoDate(article?.published_at),
     dateModified: isoDate(article?.published_at),
-    author: {
+    // paid content (press releases, sponsored stories, obituaries) is not by the newsroom:
+    // its author is the organisation that paid, never a "staff reporter"
+    author: /^(Press Release|Sponsored Content|Obituary)$/i.test(authorName) ? {
+      "@type": "Organization",
+      name: /press release/i.test(authorName) ? "Press release (paid)" : /obituary/i.test(authorName) ? "Family notice (paid)" : "Sponsored content (paid)",
+    } : {
       // a desk byline ("… Newsroom", "Opinion Desk") is the organisation, not a person
       "@type": /\b(Newsroom|Desk|Staff)\b/.test(authorName) ? "Organization" : "Person",
       name: authorName,
