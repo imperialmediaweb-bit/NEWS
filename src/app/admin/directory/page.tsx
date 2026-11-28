@@ -45,7 +45,7 @@ export default async function DirectoryAdmin() {
     pool.query(`SELECT c.*, b.name AS current_name, b.slug, b.status AS biz_status,
                        (SELECT COUNT(*)::int FROM business_claims x WHERE lower(x.name) = lower(c.name) AND x.created_at > now() - interval '7 days') AS by_same
                   FROM business_claims c JOIN businesses b ON b.id = c.business_id WHERE c.status = 'pending' AND c.order_id IS NULL ORDER BY c.created_at DESC LIMIT 100`),
-    pool.query(`SELECT r.id, r.rating, r.body, r.name, r.created_at, b.name AS biz, b.slug, b.site_slug FROM business_reviews r JOIN businesses b ON b.id = r.business_id WHERE r.verified AND NOT r.hidden ORDER BY r.created_at DESC LIMIT 60`),
+    pool.query(`SELECT r.id, r.rating, r.body, r.name, r.created_at, r.reports, b.name AS biz, b.slug, b.site_slug FROM business_reviews r JOIN businesses b ON b.id = r.business_id WHERE r.verified AND NOT r.hidden ORDER BY r.reports DESC, r.created_at DESC LIMIT 60`).catch(() => pool.query(`SELECT r.id, r.rating, r.body, r.name, r.created_at, 0 AS reports, b.name AS biz, b.slug, b.site_slug FROM business_reviews r JOIN businesses b ON b.id = r.business_id WHERE r.verified AND NOT r.hidden ORDER BY r.created_at DESC LIMIT 60`)),
     pool.query(`SELECT * FROM directory_imports ORDER BY started_at DESC`),
     pool.query(`SELECT COUNT(*)::int n, COUNT(*) FILTER (WHERE claimed)::int claimed, COUNT(*) FILTER (WHERE tier <> 'free')::int paid FROM businesses`),
   ]);
@@ -153,7 +153,7 @@ export default async function DirectoryAdmin() {
       <div className="mt-3 space-y-2">
         {reviews.map((r) => (
           <form key={r.id} action={act} className="flex items-start justify-between gap-3 rounded border bg-white p-3 text-sm">
-            <div><b>{"★".repeat(r.rating)}</b> <a href={`https://${sites[r.site_slug]?.domain}/directory/listing/${r.slug}`} className="underline">{r.biz}</a> · {r.name}<p className="mt-1">{r.body}</p></div>
+            <div>{r.reports > 0 && <b className="mr-2 rounded bg-red-100 px-2 py-0.5 text-red-800">⚠ reported {r.reports}×</b>}<b>{"★".repeat(r.rating)}</b> <a href={`https://${sites[r.site_slug]?.domain}/directory/listing/${r.slug}`} className="underline">{r.biz}</a> · {r.name}<p className="mt-1">{r.body}</p></div>
             <input type="hidden" name="id" value={r.id} />
             <button name="action" value="hide-review" className="shrink-0 rounded bg-red-700 px-3 py-1 text-xs font-bold text-white">Hide</button>
           </form>

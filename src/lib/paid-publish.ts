@@ -33,8 +33,15 @@ export async function publishPaidOrder(o: PaidOrder): Promise<string | null> {
     : spotlight
     ? `<p><em>Business Spotlight: sponsored content. ${esc(o.business || o.name)} paid ${esc(site?.name || "")} to publish this ${monthly ? "article" : "profile"}, written from information the business provided. The newsroom did not report it.</em></p>`
     : `<p><em>Sponsored content from ${esc(o.business || o.name)}. ${esc(site?.name || "")} was paid to publish it; the newsroom did not write it.</em></p>`;
+  // law firms: state bar rules expect paid lawyer content to say it is advertising
+  let lawyer = false;
+  if (o.business_id) {
+    const { rows: bc } = await pool.query("SELECT category FROM businesses WHERE id = $1", [o.business_id]).catch(() => ({ rows: [] }));
+    lawyer = bc[0]?.category === "lawyers";
+  }
+  const attorney = lawyer ? `<p><strong>Attorney Advertising.</strong> Prior results do not guarantee a similar outcome.</p>\n` : "";
   const content = sponsored
-    ? `${label}\n${paras}${o.website ? `\n<p><a href="${esc(o.website)}" rel="sponsored noopener" target="_blank">Visit ${esc(o.business || "the website")}</a></p>` : ""}${bizLink}`
+    ? `${attorney}${label}\n${paras}${o.website ? `\n<p><a href="${esc(o.website)}" rel="sponsored noopener" target="_blank">Visit ${esc(o.business || "the website")}</a></p>` : ""}${bizLink}`
     : paras;
   const slug = `${slugify(o.title)}-${o.id}`;
   const category = sponsored ? "sponsored" : "obituaries";

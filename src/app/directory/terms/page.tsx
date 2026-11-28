@@ -65,9 +65,39 @@ export default function DirectoryTerms() {
           <li>We never write, buy or sell reviews, and businesses may not offer anything in exchange for a review, or review themselves or competitors. This follows the FTC rule on consumer reviews (16 CFR Part 465).</li>
           <li>We remove reviews only when they are spam, threats, hate speech, personal information, clearly not about a real experience, or illegal. We do not remove honest negative reviews.</li>
           <li>Reviews are the opinions of the readers who wrote them, not of {site.name}.</li>
+          <li>Anyone can report a review with the &ldquo;Report&rdquo; link under it; we look at every report.</li>
         </ul>
 
-        <H>7. Contact</H>
+        <H>7. Business websites, Standard and Premium (subscriptions)</H>
+        <ul className="mt-2 list-disc space-y-1.5 pl-6 text-[16.5px] text-gray-800">
+          <li>Monthly plans start at $9 for the first month, then renew at the listed monthly price; yearly plans are paid once a year. Prices are in US dollars and shown before payment.</li>
+          <li>You can cancel at any time from the payment link in your emails or by replying to any of our emails; the website stays live until the end of the period already paid. Past periods are not refunded, except where the law requires it.</li>
+          <li>If a renewal payment fails, the website is paused until it is paid; nothing is deleted.</li>
+          <li>Premium places your business first in its town&apos;s list while you are subscribed, labelled as sponsored. It does not change your Express Score or your reviews.</li>
+          <li>You are responsible for the content you add to your website (texts, photos, logos, prices) and confirm you have the right to use it. We may remove content that is unlawful or breaks these terms.</li>
+        </ul>
+
+        <H>8. Monthly articles and news briefs</H>
+        <ul className="mt-2 list-disc space-y-1.5 pl-6 text-[16.5px] text-gray-800">
+          <li>Articles and news briefs about a business are written with the help of AI from the information the business gives us and its listing, are always labelled as sponsored, and links in them are marked rel=&quot;sponsored&quot;.</li>
+          <li>You can publish, change or skip each monthly article before it goes live; without an answer it is published after 3 days. A paid news brief that we decline is refunded in full.</li>
+          <li>We do not publish claims we cannot support (&ldquo;best&rdquo;, &ldquo;#1&rdquo;, guarantees, invented prices or awards), or content on the topics listed in our advertising rules.</li>
+        </ul>
+
+        <H>9. Customer requests (quotes)</H>
+        <ul className="mt-2 list-disc space-y-1.5 pl-6 text-[16.5px] text-gray-800">
+          <li>A customer&apos;s request is shared with up to 3 local businesses, only with the customer&apos;s consent. Businesses with a website subscription receive the contact free; others can buy it.</li>
+          <li>A purchased contact is refunded if the details are clearly fake (for example an email address that does not exist) and you tell us within 7 days. We do not guarantee that a customer hires you.</li>
+          <li>Use customer details only to answer that request; never add them to mailing lists or sell them.</li>
+        </ul>
+
+        <H>10. Lawyers and other regulated professions</H>
+        <P>Paid content for law firms is labelled &ldquo;Attorney Advertising&rdquo;. Law firms, doctors and other regulated professionals are responsible for making sure what they publish follows the rules of their state bar or licensing board. Nothing on {site.name} is legal, medical or financial advice.</P>
+
+        <H>11. Limits of our responsibility</H>
+        <P>The directory is provided as is. We work to keep it accurate but do not guarantee any listing, review, ranking or business. To the extent the law allows, our total liability for any paid service is limited to the amount you paid for it in the last 12 months. These terms are governed by the laws of the United States and of the state of the newspaper you used.</P>
+
+        <H>12. Contact</H>
         <P>Questions, corrections, removal requests or requests for the open data: use the <a href="/contact" className="underline">contact page</a> or the buttons on each business page.</P>
       </main>
       <Footer site={site} about={generateContent(site).footerAbout} />

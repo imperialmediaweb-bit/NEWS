@@ -103,6 +103,7 @@ export default async function BusinessSite({ params, searchParams }: { params: {
         </div>
       </header>
 
+      {b.category === "lawyers" && <p className="bg-gray-100 px-5 py-1.5 text-center text-[12px] font-bold uppercase tracking-wider text-gray-600">Attorney Advertising</p>}
       <main className="mx-auto max-w-[1100px] px-5">
         {show("services") && s.services.length > 0 && (
           <section id="services" className="scroll-mt-20 py-16">

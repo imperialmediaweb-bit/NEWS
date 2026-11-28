@@ -232,6 +232,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
                     <p className="mt-1 text-[16px] text-gray-800">{r.body}</p>
                     <p className="mt-1.5 text-[13px] text-gray-500">{r.name} · {new Date(r.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} · Verified email</p>
                     {r.owner_reply && <p className="mt-2 bg-gray-50 p-3 text-[14.5px]"><b>Owner&apos;s reply:</b> {r.owner_reply}</p>}
+                    <form action="/api/directory/review-report" method="post" className="mt-1.5"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={`/directory/listing/${b.slug}`} /><button className="text-[12px] text-gray-400 underline hover:text-gray-700">Report this review</button></form>
                   </li>
                 ))}
               </ul>
