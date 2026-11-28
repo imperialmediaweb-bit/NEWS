@@ -86,6 +86,7 @@ export function LiveTopBar({ site, capital }: { site: SiteConfig; capital?: City
           )}
           <span className="ml-auto hidden gap-5 sm:flex">
             <a href="/contact" className="hover:underline">Contact</a>
+            <a href="/directory/join" className="font-semibold hover:underline">Add or claim your business</a>
             <a href="/advertise" className="rounded-sm bg-[var(--lv-acc)] px-3 py-1 font-semibold">Advertise</a>
           </span>
         </div>
@@ -118,7 +119,7 @@ export function LiveFooter({ site }: { site: SiteConfig }) {
             </div>
             <div>
               <p className="mb-2 font-bold uppercase tracking-wide">Contact</p>
-              {[["Contact the newsroom", "/contact"], ["Advertise", "/advertise"], ["Promote your business", "/promote"], ["Place an obituary", "/obituaries/submit"], ["Alerts & closings", "/alerts"], ["Things to do", "/things-to-do"], ["Gas prices", "/gas-prices"], ["Privacy", "/privacy"], ["Terms", "/terms"]].map(([l, h]) => <a key={l} href={h} className="block py-0.5 text-white/80 hover:text-white">{l}</a>)}
+              {[["Contact the newsroom", "/contact"], ["Advertise", "/advertise"], ["Add or claim your business", "/directory/join"], ["Promote your business", "/promote"], ["Place an obituary", "/obituaries/submit"], ["Alerts & closings", "/alerts"], ["Things to do", "/things-to-do"], ["Gas prices", "/gas-prices"], ["Privacy", "/privacy"], ["Terms", "/terms"]].map(([l, h]) => <a key={l} href={h} className="block py-0.5 text-white/80 hover:text-white">{l}</a>)}
             </div>
           </div>
         </div>

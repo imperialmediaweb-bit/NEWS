@@ -90,7 +90,7 @@ async function submitToBing(domain: string, bingSites: Map<string, string>): Pro
   if (!siteUrl) return "NOT IN BING";
   if (bingThrottled) return "THROTTLED (next run)";
   try {
-    for (const feed of ["sitemap.xml", "news-sitemap.xml"]) {
+    for (const feed of ["sitemap.xml", "news-sitemap.xml", "directory-sitemap.xml"]) {
       const res = await fetch(`${BING_API}/SubmitFeed?apikey=${key}`, {
         method: "POST",
         headers: { "Content-Type": "application/json; charset=utf-8" },
@@ -142,7 +142,7 @@ async function submitSitemaps() {
 
     // 1. IndexNow — submit sitemap URL to Bing/Yandex (per-domain key, then legacy)
     try {
-      const ok = await submitToIndexNow(domain, [`https://${domain}/sitemap.xml`, `https://${domain}/news-sitemap.xml`]);
+      const ok = await submitToIndexNow(domain, [`https://${domain}/sitemap.xml`, `https://${domain}/news-sitemap.xml`, `https://${domain}/directory-sitemap.xml`, `https://${domain}/directory`]);
       if (!ok) indexnowStatus = "FAILED";
     } catch (err) {
       indexnowStatus = `ERROR: ${String(err).slice(0, 80)}`;
@@ -175,6 +175,8 @@ async function submitSitemaps() {
         domain,
         `https://${domain}/news-sitemap.xml`
       );
+      // the business directory (towns, fields, best-of lists, owner-run listings)
+      await submitToGSC(gscToken, domain, `https://${domain}/directory-sitemap.xml`).catch(() => null);
     }
 
     results.push({
