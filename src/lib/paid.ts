@@ -49,7 +49,8 @@ export function ensurePaidTable() {
        ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS listing_category TEXT;
        ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS stripe_subscription TEXT;
        ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS business_id INT;
-       ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS auto_publish_at TIMESTAMPTZ;`
+       ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS auto_publish_at TIMESTAMPTZ;
+       ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS source_info TEXT;`
     )
     .catch((e) => {
       ready = null;

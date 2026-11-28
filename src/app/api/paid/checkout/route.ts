@@ -61,9 +61,10 @@ export async function POST(req: NextRequest) {
   const addon = product === "featured" ? Number(process.env.PRICE_FEATURE_ADDON_CENTS || 10000) : 0;
   const cents = premium ? PREMIUM_CENTS + addon : p.cents;
   const { rows } = await pool.query(
-    `INSERT INTO paid_orders (site_slug, product, title, body, business, website, name, email, photo_url, cents, city, phone, listing_category)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
-    [site.slug, product, title, body, business || null, website || null, name, email, photoUrl, cents, city || null, phone || null, listingCategory || null]
+    `INSERT INTO paid_orders (site_slug, product, title, body, business, website, name, email, photo_url, cents, city, phone, listing_category, source_info)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
+    [site.slug, product, title, body, business || null, website || null, name, email, photoUrl, cents, city || null, phone || null, listingCategory || null,
+     String(form.get("src") || "").slice(0, 1500) || JSON.stringify({ ref: req.headers.get("referer") || "" })]
   );
   const id = rows[0].id;
   const back = product === "obituary" ? "obituaries/submit" : isListing ? "directory/join" : product === "press_release" ? "press-release" : "promote";

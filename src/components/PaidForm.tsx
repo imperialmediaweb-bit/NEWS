@@ -74,6 +74,11 @@ export default function PaidForm({ product, price, siteName, accent }: { product
     data.set("title", finalTitle.trim());
     data.set("body", finalBody.trim());
     if (photo) data.set("photo", photo);
+    // where the buyer came from (first page of this visit and its referrer)
+    try {
+      const first = JSON.parse(sessionStorage.getItem("dir_src") || "null") as { ref: string; page: string } | null;
+      data.set("src", JSON.stringify({ ref: first?.ref || document.referrer, landing: first?.page || location.href }).slice(0, 1500));
+    } catch { /* no storage */ }
     try {
       const r = await fetch("/api/paid/checkout", { method: "POST", body: data });
       const j = await r.json().catch(() => ({}));
