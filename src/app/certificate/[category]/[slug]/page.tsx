@@ -4,6 +4,7 @@ import pool from "@/lib/db";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { getSiteId } from "@/lib/site-id";
 import PrintButton from "@/components/directory/PrintButton";
+import QRCode from "qrcode";
 
 /** Certificate of Publication for a paid release, story or obituary: who, what, where, when. Printable like a diploma. */
 export const dynamic = "force-dynamic";
@@ -19,6 +20,8 @@ export default async function Certificate({ params }: { params: { category: stri
   const who = o[0]?.business || o[0]?.name || "";
   const kind = o[0]?.product === "obituary" ? "obituary" : o[0]?.product === "press_release" ? "press release" : "article";
   const date = new Date(a.published_at || Date.now()).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  // a QR code to the article instead of a printed link: scan it from the framed copy
+  const qr = await QRCode.toString(`https://${site.domain}/${params.category}/${params.slug}`, { type: "svg", margin: 0, color: { dark: "#14213d", light: "#00000000" }, errorCorrectionLevel: "M" });
   const seal = (
     <svg viewBox="0 0 200 200" width="150" height="150" aria-hidden style={{ display: "block" }}>
       <defs>
@@ -40,8 +43,10 @@ export default async function Certificate({ params }: { params: { category: stri
     </svg>
   );
   return (
-    <main style={{ background: "#d9d4c7", minHeight: "100vh", padding: "24px 12px", fontFamily: "Georgia, 'Times New Roman', serif", color: "#14213d" }}>
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cinzel:wght@600;800&display=swap');@page{size:letter landscape;margin:0}@media print{.noprint{display:none}main{background:#fff!important;padding:0!important}}`}</style>
+    <main style={{ background: "#d9d4c7", minHeight: "100vh", padding: "24px 12px", fontFamily: "'Cormorant Garamond', Georgia, serif", color: "#14213d" }}>
+      {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cinzel:wght@600;800&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&display=swap" />
+      <style>{`@page{size:letter landscape;margin:0}@media print{.noprint{display:none}main{background:#fff!important;padding:0!important}}`}</style>
       <div className="noprint" style={{ maxWidth: 1000, margin: "0 auto 12px", display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: "system-ui" }}>
         <span style={{ fontSize: 14, color: "#444" }}>Print it in landscape, or choose &ldquo;Save as PDF&rdquo;.</span><PrintButton />
       </div>
@@ -53,16 +58,22 @@ export default async function Certificate({ params }: { params: { category: stri
           <img src={`/logos/${site.slug}.svg`} alt={site.name} style={{ position: "relative", height: 58, margin: "0 auto 4px", display: "block" }} />
           <p style={{ position: "relative", letterSpacing: ".35em", fontSize: 12, fontWeight: 700, textTransform: "uppercase", margin: 0, color: "#8a6414" }}>{site.state} · {site.domain}</p>
           <h1 style={{ position: "relative", fontFamily: "Cinzel, Georgia, serif", fontSize: 46, fontWeight: 800, letterSpacing: ".06em", margin: "20px 0 0" }}>Certificate of Publication</h1>
-          <div aria-hidden style={{ position: "relative", margin: "10px auto 0", width: 260, height: 2, background: "linear-gradient(90deg,transparent,#b8892a,transparent)" }} />
+          <div aria-hidden style={{ position: "relative", margin: "12px auto 0", display: "flex", alignItems: "center", justifyContent: "center", gap: 10, color: "#b8892a" }}><span style={{ width: 120, height: 1.5, background: "linear-gradient(90deg,transparent,#b8892a)" }} />❦<span style={{ width: 120, height: 1.5, background: "linear-gradient(90deg,#b8892a,transparent)" }} /></div>
           <p style={{ position: "relative", fontSize: 17, margin: "22px 0 6px", fontStyle: "italic", color: "#444" }}>This is to certify that the {kind}</p>
-          <h2 style={{ position: "relative", fontSize: 27, lineHeight: 1.25, margin: "6px auto 10px", maxWidth: 800 }}>&ldquo;{a.title}&rdquo;</h2>
+          <h2 style={{ position: "relative", fontSize: 32, fontWeight: 700, lineHeight: 1.2, margin: "6px auto 10px", maxWidth: 800 }}>&ldquo;{a.title}&rdquo;</h2>
           {who && <p style={{ position: "relative", fontSize: 18, margin: "10px 0 2px", fontStyle: "italic", color: "#444" }}>submitted by</p>}
           {who && <p style={{ position: "relative", fontFamily: "'Great Vibes', cursive", fontSize: 46, lineHeight: 1.1, margin: "0 0 6px", color: "#14213d" }}>{who}</p>}
           <p style={{ position: "relative", fontSize: 18, margin: "8px 0" }}>was published in <b>{site.name}</b> on <b>{date}</b></p>
           <div style={{ position: "relative", display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "end", gap: 20, marginTop: 30 }}>
             <div style={{ textAlign: "center" }}><p style={{ fontFamily: "'Great Vibes', cursive", fontSize: 30, margin: 0 }}>{site.name}</p><p style={{ borderTop: "1.5px solid #14213d", margin: "2px 20px 0", paddingTop: 6, fontSize: 12, fontFamily: "system-ui", letterSpacing: ".12em", textTransform: "uppercase" }}>The newsroom</p></div>
             {seal}
-            <div style={{ textAlign: "center" }}><p style={{ fontSize: 18, margin: 0 }}>{date}</p><p style={{ borderTop: "1.5px solid #14213d", margin: "8px 20px 0", paddingTop: 6, fontSize: 12, fontFamily: "system-ui", letterSpacing: ".12em", textTransform: "uppercase" }}>Date of publication</p></div>
+            <div style={{ textAlign: "center" }}>
+              <div style={{ display: "inline-flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+                <span style={{ width: 70, height: 70, padding: 5, background: "#fff", border: "1.5px solid #b8892a", display: "inline-block" }} dangerouslySetInnerHTML={{ __html: qr.replace("<svg", '<svg width="58" height="58"') }} />
+                <span style={{ fontSize: 11, fontFamily: "system-ui", color: "#555", textAlign: "left", lineHeight: 1.3 }}>Scan to read<br />the original</span>
+              </div>
+              <p style={{ fontSize: 20, margin: 0 }}>{date}</p><p style={{ borderTop: "1.5px solid #14213d", margin: "6px 20px 0", paddingTop: 6, fontSize: 12, fontFamily: "system-ui", letterSpacing: ".12em", textTransform: "uppercase" }}>Date of publication</p>
+            </div>
           </div>
         </div>
       </div>
