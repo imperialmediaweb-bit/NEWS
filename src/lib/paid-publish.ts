@@ -74,7 +74,6 @@ export async function publishPaidOrder(o: PaidOrder): Promise<string | null> {
     const enc = encodeURIComponent(link), t = encodeURIComponent(o.title);
     // the other states the text itself names (offices, markets), with their papers
     const named = Object.values(sites).filter((x) => x.slug !== o.site_slug && new RegExp(`\\b${x.state}\\b`).test(`${o.title} ${o.body}`)).slice(0, 12);
-    const namedList = named.map((x) => `<b>${esc(x.name)}</b>`).join(", ");
     const kind = o.product === "obituary" ? "obituary" : release ? "press release" : "story";
     const share = (label: string, href: string, bg: string) => `<a href="${href}" style="display:inline-block;margin:0 6px 8px 0;background:${bg};color:#fff;padding:9px 14px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:bold">${label}</a>`;
     await new Resend(process.env.RESEND_API_KEY).emails.send({
