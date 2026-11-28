@@ -36,6 +36,25 @@ export async function GET(req: NextRequest) {
     const cur = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/bot_management`, { headers: H }).then((x) => x.json()).catch(() => null);
     return NextResponse.json(cur);
   }
+  // ?allowperplexity=1[&only=domain]: a first custom rule that lets PerplexityBot / Perplexity-User through
+  // (Cloudflare blocks them by default); added once, kept above the country block
+  if (req.nextUrl.searchParams.get("allowperplexity") === "1") {
+    const only = req.nextUrl.searchParams.get("only");
+    const res = [];
+    for (const z of zones.filter((x) => !only || x.name === only)) {
+      const ep = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/rulesets/phases/http_request_firewall_custom/entrypoint`, { headers: H }).then((x) => x.json()).catch(() => null);
+      const rules = (ep?.result?.rules || []) as { id: string; description?: string; expression: string; action: string; action_parameters?: unknown; enabled?: boolean }[];
+      if (rules.some((r) => r.description === "Allow Perplexity")) { res.push({ zone: z.name, ok: true, note: "exists" }); continue; }
+      const allow = { description: "Allow Perplexity", expression: '(http.user_agent contains "PerplexityBot") or (http.user_agent contains "Perplexity-User")', action: "skip", enabled: true,
+        action_parameters: { ruleset: "current", phases: ["http_request_firewall_managed", "http_request_sbfm"], products: ["bic", "hot", "securityLevel", "uaBlock", "zoneLockdown", "waf", "rateLimit"] }, logging: { enabled: true } };
+      const keep = rules.map((r) => ({ description: r.description, expression: r.expression, action: r.action, enabled: r.enabled, ...(r.action_parameters ? { action_parameters: r.action_parameters } : {}) }));
+      const put = ep?.result?.id
+        ? await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/rulesets/${ep.result.id}`, { method: "PUT", headers: H, body: JSON.stringify({ rules: [allow, ...keep] }) }).then((x) => x.json()).catch((e) => ({ success: false, errors: [String(e)] }))
+        : await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/rulesets`, { method: "POST", headers: H, body: JSON.stringify({ name: "default", kind: "zone", phase: "http_request_firewall_custom", rules: [allow] }) }).then((x) => x.json()).catch((e) => ({ success: false, errors: [String(e)] }));
+      res.push({ zone: z.name, ok: !!put?.success, error: put?.success ? undefined : JSON.stringify(put?.errors || "").slice(0, 300) });
+    }
+    return NextResponse.json({ zones: res.length, results: res });
+  }
   // ?rules=domain: the zone's custom/managed firewall rules that mention a crawler (read-only)
   const rz = req.nextUrl.searchParams.get("rules");
   if (rz) {
