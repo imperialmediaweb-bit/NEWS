@@ -39,6 +39,8 @@ export async function publishPaidOrder(o: PaidOrder): Promise<string | null> {
     const { rows: bc } = await pool.query("SELECT category FROM businesses WHERE id = $1", [o.business_id]).catch(() => ({ rows: [] }));
     lawyer = bc[0]?.category === "lawyers";
   }
+  // also law firms that bought without a directory listing (press releases, sponsored stories)
+  if (!lawyer && /\b(law firm|law office|attorneys? at law|attorneys?|lawyers?|esq\.|pllc)\b/i.test(`${o.business || ""} ${o.title} ${o.body.slice(0, 600)}`) && /\b(law|attorney|lawyer|legal)\b/i.test(`${o.business || ""} ${o.title}`)) lawyer = true;
   const attorney = lawyer ? `<p><strong>Attorney Advertising.</strong> Prior results do not guarantee a similar outcome.</p>\n` : "";
   const content = sponsored
     ? `${attorney}${label}\n${paras}${o.website ? `\n<p><a href="${esc(o.website)}" rel="sponsored noopener" target="_blank">Visit ${esc(o.business || "the website")}</a></p>` : ""}${bizLink}`
