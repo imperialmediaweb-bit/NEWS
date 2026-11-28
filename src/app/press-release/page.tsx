@@ -5,6 +5,7 @@ import { PRODUCTS } from "@/lib/paid";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import PaidForm from "@/components/PaidForm";
+import { IndustryLinks } from "@/lib/press-industry-page";
 import { generateContent } from "@/data/generate-content";
 
 /** Paid press release publishing: the release as submitted, labelled "Press release", reviewed before it goes live. */
@@ -56,6 +57,7 @@ export default function PressReleasePage({ searchParams }: { searchParams: { pai
           <span className="mt-2 shrink-0 bg-gray-900 px-4 py-2.5 text-[14px] font-black text-white sm:mt-0">All 50 states: $149 ›</span>
         </a>
         <a href="/press-release/law-firms" className="mt-4 block text-[15.5px] font-bold underline">⚖️ Law firm? See press releases for attorneys ›</a>
+        <IndustryLinks />
         <nav aria-label="By town" className="mt-6 flex flex-wrap gap-2">
           {citiesOf(site.state).map(([n]) => <a key={n} href={`/press-release/${slugOf(n)}`} className="border border-gray-300 bg-white px-3 py-1.5 text-[14px] font-semibold hover:border-gray-900">Press release in {n}</a>)}
         </nav>

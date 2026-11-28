@@ -1,3 +1,4 @@
+import { PRESS_INDUSTRIES } from "@/config/press-industries";
 import { STATE_CITIES, TEAMS } from "@/lib/pipeline/google-news";
 import { PLACES } from "@/lib/pipeline/relevance";
 import { STATE_FACTS } from "@/config/state-data";
@@ -81,6 +82,7 @@ export async function GET(request: NextRequest) {
   const topicPages: SitemapEntry[] = [
     ...citiesWx(site.state).map(([c]) => ({ url: `${baseUrl}/weather/${slug(c)}`, lastModified: now, changeFrequency: "hourly" as const, priority: 0.75 })),
     { url: `${baseUrl}/press-release/law-firms`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.6 },
+    ...PRESS_INDUSTRIES.map((i) => ({ url: `${baseUrl}/press-release/${i.slug}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.6 })),
     ...citiesWx(site.state).map(([c]) => ({ url: `${baseUrl}/press-release/${slug(c)}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.5 })),
     ...cityNames.map((c) => ({ url: `${baseUrl}/city/${slug(c)}`, lastModified: now, changeFrequency: "daily" as const, priority: 0.8 })),
     ...(STATE_FACTS[site.state]?.counties || countiesOf(site.state).slice(0, 10)).map((c) => ({ url: `${baseUrl}/county/${slug(`${c} ${unit}`)}`, lastModified: now, changeFrequency: "daily" as const, priority: 0.7 })),

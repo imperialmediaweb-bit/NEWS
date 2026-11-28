@@ -1,0 +1,97 @@
+/**
+ * Industry pages for press releases: /press-release/{slug} on every paper
+ * (one per state, never per town, so no near-duplicate pages). Each has its
+ * own topics, rules and questions. Law firms keep their own hand-made page.
+ */
+export type Industry = {
+  slug: string;
+  name: string; // "Medical practices"
+  who: string; // "medical and dental practices" (in a sentence)
+  icon: string;
+  topics: [string, string, string][]; // icon, title, examples
+  rule?: string; // the rule readers of that field expect us to know
+  faqs: [string, string][];
+  storiesPattern: string; // Postgres regex for related local news
+};
+
+export const PRESS_INDUSTRIES: Industry[] = [
+  {
+    slug: "medical-practices", name: "Medical and dental practices", who: "medical, dental and health practices", icon: "🩺",
+    topics: [["👩‍⚕️", "New doctors and dentists", "A new physician, dentist or nurse practitioner joins the practice."], ["🏥", "New clinics and services", "A second location, a new specialty, extended hours, telehealth."], ["🎓", "Certifications and awards", "Board certification, a top-doctor list, an accreditation."], ["🤝", "Community health", "Free screenings, vaccination days, health fairs, school programs."]],
+    rule: "Nothing that identifies a patient (HIPAA). Patient stories only with written consent, and no promises of medical results.",
+    faqs: [["Can a clinic announce a new doctor?", "Yes. New physicians, dentists and specialists are among the most common health press releases. Include their training and what patients they will see."], ["Can we mention a patient's story?", "Only with the patient's written consent, and without health details they did not agree to share. Our checker flags anything that looks like patient information."]],
+    storiesPattern: "\\m(hospital|clinic|doctor|dentist|health)\\M",
+  },
+  {
+    slug: "real-estate", name: "Real estate agents and brokerages", who: "real estate agents, brokerages and developers", icon: "🏡",
+    topics: [["🏆", "Sales milestones and awards", "Top producer awards, sales volume records, a designation like CRS or ABR."], ["🏢", "New offices and agents", "A brokerage opens an office or welcomes new agents."], ["🏗️", "New developments", "A new subdivision, apartment community or commercial project."], ["📊", "Market reports", "Your own local market numbers: prices, inventory, days on market."]],
+    rule: "Fair Housing rules: no wording that prefers or excludes buyers by race, religion, sex, disability, family status or national origin.",
+    faqs: [["Can an agent announce an award?", "Yes. Name the award, who gives it and the year. Releases about awards and new offices are published as written after a review."], ["Can we publish our local market report?", "Yes, if the numbers are yours or the source is named (MLS, a board of Realtors). Readers and AI search engines trust releases that cite their data."]],
+    storiesPattern: "\\m(real estate|housing|home sales|homes)\\M",
+  },
+  {
+    slug: "home-services", name: "Construction and home services", who: "builders, contractors, plumbers, HVAC, roofing and home service companies", icon: "🔨",
+    topics: [["🏗️", "Projects completed", "A school, a church, a commercial building or a big renovation finished."], ["👷", "Hiring and growth", "New jobs, a new service area, a new truck fleet or office."], ["🏅", "Licenses and awards", "Angi or BBB awards, manufacturer certifications, safety records."], ["❤️", "Community work", "Free repairs for veterans or seniors, Habitat for Humanity builds."]],
+    faqs: [["What news can a contractor publish?", "Finished projects, new jobs, new service areas, awards and certifications, and community work. A release with a town name and a date reads like local news."], ["Can we include photos of our work?", "Yes, one main photo with the release. Use photos you own or have permission to use."]],
+    storiesPattern: "\\m(construction|contractor|builder|renovation)\\M",
+  },
+  {
+    slug: "restaurants", name: "Restaurants, bars and cafes", who: "restaurants, bars, cafes, bakeries and breweries", icon: "🍽️",
+    topics: [["🎉", "Openings", "A new restaurant, a second location, a grand reopening after renovation."], ["📜", "New menus and chefs", "A new chef, a seasonal menu, brunch or late-night hours."], ["🏆", "Awards and features", "Best-of lists, a James Beard nod, a TV feature."], ["🎟️", "Events", "Tastings, live music, holiday dinners, fundraisers."]],
+    faqs: [["How early should a restaurant announce an opening?", "Two to three weeks before the date, with the address, opening hours and anything special about the first days. Then a second release for the first-year anniversary works well too."], ["Can a bar or brewery publish?", "Yes. Alcohol venues publish openings and events like anyone else; promotions must not target people under 21."]],
+    storiesPattern: "\\m(restaurant|cafe|brewery|bakery|chef)\\M",
+  },
+  {
+    slug: "hotels-tourism", name: "Hotels, tourism and attractions", who: "hotels, B&Bs, attractions, tour companies and visitor bureaus", icon: "🏨",
+    topics: [["🛎️", "Openings and renovations", "A new hotel, rooms renovated, a new pool, spa or restaurant."], ["🎡", "Seasons and events", "Summer season, festivals, holiday packages, new tours."], ["🏆", "Ratings and awards", "Travelers' Choice, a star rating, a green certification."], ["🤝", "Partnerships", "Packages with local attractions, wedding and meeting offers."]],
+    faqs: [["Can a visitor bureau publish events?", "Yes. Festivals, seasons and new attractions are published as written, with dates, addresses and a link for tickets or bookings."], ["Will travelers find it?", "Releases stay online permanently on the state news site, are listed in its sitemap and are announced to search engines, so they keep showing up for searches about the town."]],
+    storiesPattern: "\\m(hotel|tourism|visitors|festival|attraction)\\M",
+  },
+  {
+    slug: "nonprofits", name: "Nonprofits and churches", who: "nonprofits, charities, foundations and churches", icon: "🤲",
+    topics: [["💝", "Fundraisers and galas", "A gala, a 5K, a giving day, a matching gift."], ["📢", "Programs and milestones", "A new program, families served, an anniversary."], ["🙋", "Volunteers and board", "New director, board members, volunteer calls."], ["🎁", "Grants and donations", "A grant received or given, a major donation."]],
+    faqs: [["Is there a nonprofit price?", "The price is the same for everyone, $49. Many nonprofits use one release for the event and a second one after it with the results."], ["Can a church announce events?", "Yes: services, concerts, food drives, anniversaries and new pastors are published as written."]],
+    storiesPattern: "\\m(nonprofit|charity|church|foundation|volunteers)\\M",
+  },
+  {
+    slug: "schools", name: "Schools, colleges and training", who: "private schools, colleges, academies and training centers", icon: "🎓",
+    topics: [["🏫", "New programs", "A new degree, a certificate course, a STEM lab, a sports team."], ["🏆", "Student achievements", "Scholarships, competitions, graduation numbers (no minors' details without consent)."], ["👩‍🏫", "Leadership", "A new principal, president or dean."], ["📅", "Open houses and enrollment", "Enrollment dates, open houses, scholarships available."]],
+    rule: "No personal details of minors without a parent's consent (FERPA for student records).",
+    faqs: [["Can a school publish enrollment dates?", "Yes. Open houses and enrollment deadlines are published as written, with dates and a link to apply."], ["Can we name students?", "Adult students yes, with their agreement. For minors, only with a parent's consent."]],
+    storiesPattern: "\\m(school|college|students|university|academy)\\M",
+  },
+  {
+    slug: "auto-dealers", name: "Car dealers and auto shops", who: "car dealerships, auto repair shops and body shops", icon: "🚗",
+    topics: [["🏢", "Openings and expansions", "A new dealership, a new service center, more bays."], ["🏅", "Manufacturer awards", "President's Award, customer satisfaction honors, certified collision status."], ["👔", "New managers and hiring", "A new general manager, technician jobs, apprenticeships."], ["❤️", "Community", "Sponsorships, car shows, drives for local charities."]],
+    rule: "No advertised prices or financing offers in a press release: those belong in an ad, with the disclosures the FTC requires.",
+    faqs: [["Can a dealer announce a sale?", "A release is for news: openings, awards, new managers, community work. Price offers and financing go in a sponsored story with the required disclosures."], ["Can an auto shop publish?", "Yes. New services (EV repair, ADAS calibration), certifications and new locations are good news for local drivers."]],
+    storiesPattern: "\\m(dealership|auto|car|vehicle)\\M",
+  },
+  {
+    slug: "financial-services", name: "Financial advisors, insurance and accountants", who: "financial advisors, insurance agencies, CPAs and banks", icon: "💼",
+    topics: [["🤝", "New advisors and partners", "A new advisor, a partner, a merger of practices."], ["🏢", "New offices", "A new branch or office, a new service like retirement planning."], ["🏆", "Recognition", "Forbes or Barron's lists, a CFP or CPA milestone, an anniversary."], ["📚", "Free workshops", "Tax season seminars, retirement workshops, Medicare sessions."]],
+    rule: "Securities and insurance rules (FINRA, SEC, state insurance boards): no promised returns, and rankings must name the source and year. Many firms need compliance approval first: we publish exactly the approved text.",
+    faqs: [["Our compliance team must approve the text. Is that possible?", "Yes. We publish exactly the text you send, word for word, after our review, so the approved version is the one that goes live."], ["Can an insurance agency publish?", "Yes: new agents, new offices, awards and free information sessions are published as written."]],
+    storiesPattern: "\\m(bank|insurance|financial|accounting|tax)\\M",
+  },
+  {
+    slug: "startups-tech", name: "Startups and tech companies", who: "startups, software companies and tech firms", icon: "🚀",
+    topics: [["💰", "Funding rounds", "Seed, Series A, a grant, an accelerator."], ["🛠️", "Product launches", "A new app, a new feature, a partnership."], ["👥", "Hiring and offices", "New jobs in the state, a new office, a new executive."], ["🏆", "Awards and customers", "An award, a big customer, a milestone of users."]],
+    faqs: [["Why publish a startup release on a state news site?", "Local news sites are where investors, hires and customers in the state look, and AI search engines cite local news when people ask about companies in a town."], ["Can we embargo the release?", "Tell us the date and time in the notes and we publish it then, not before."]],
+    storiesPattern: "\\m(startup|tech|technology|software)\\M",
+  },
+  {
+    slug: "events", name: "Events and festivals", who: "event organizers, festivals, fairs and venues", icon: "🎟️",
+    topics: [["📅", "Event announcements", "Dates, place, tickets, the lineup."], ["🎤", "Speakers and performers", "Headliners, keynote speakers, special guests."], ["🤝", "Sponsors and vendors", "New sponsors, calls for vendors and volunteers."], ["📸", "After the event", "Attendance, money raised, winners, photos."]],
+    faqs: [["When should we announce an event?", "Four to six weeks before, then a reminder a week before. Include date, time, address, prices and where to buy tickets."], ["Can a venue publish a whole season?", "Yes: one release for the season lineup, then one per big show if you want."]],
+    storiesPattern: "\\m(festival|concert|fair|event)\\M",
+  },
+  {
+    slug: "small-business", name: "Small businesses and shops", who: "small businesses, shops, salons, gyms and local services", icon: "🏪",
+    topics: [["🎉", "Openings and anniversaries", "A grand opening, a new location, 10 or 25 years in business."], ["🆕", "New products and services", "A new line, a new service, longer hours."], ["👥", "People", "A new owner, new hires, an employee honored."], ["❤️", "Community", "Sponsoring a team, a charity drive, a free class."]],
+    faqs: [["Is a press release worth it for a small shop?", "Yes, if there is real news: an opening, an anniversary, a new service. It stays online permanently with a link to your website, and people searching the town find it."], ["Can you write it for us?", "Use “Write it for me”: give the facts and it drafts the release from them only. You change what you want before paying."]],
+    storiesPattern: "\\m(business|shop|store|owner)\\M",
+  },
+];
+
+export const industryBySlug = (s: string) => PRESS_INDUSTRIES.find((i) => i.slug === s) || null;

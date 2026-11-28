@@ -39,7 +39,7 @@ const FONTS: Record<string, [string, string]> = {
  */
 export type Faq = [string, string];
 
-export async function SpecialPage({ site, path, h1, answer, children, storiesTitle, storiesPattern, faqs, source }: {
+export async function SpecialPage({ site, path, h1, answer, children, storiesTitle, storiesPattern, faqs, source, offer }: {
   site: SiteConfig;
   path: string;
   h1: string;
@@ -49,6 +49,8 @@ export async function SpecialPage({ site, path, h1, answer, children, storiesTit
   storiesPattern: string;
   faqs: Faq[];
   source: string;
+  /** optional: the service sold on the page, as schema.org Service + Offer */
+  offer?: { name: string; cents: number; audience: string };
 }) {
   const stories = await siteStories(site.slug, storiesPattern, 30, 10);
   const tz = TZ[site.state] || "America/New_York";
@@ -56,6 +58,7 @@ export async function SpecialPage({ site, path, h1, answer, children, storiesTit
   const url = `https://${site.domain}${path}`;
   const ld = [
     { "@context": "https://schema.org", "@type": "WebPage", name: h1, url, dateModified: new Date().toISOString(), description: answer, publisher: { "@type": "NewsMediaOrganization", name: site.name, url: `https://${site.domain}` } },
+    ...(offer ? [{ "@context": "https://schema.org", "@type": "Service", name: offer.name, serviceType: "Press release distribution", areaServed: { "@type": "State", name: site.state }, audience: { "@type": "BusinessAudience", name: offer.audience }, provider: { "@type": "NewsMediaOrganization", name: site.name, url: `https://${site.domain}` }, offers: { "@type": "Offer", price: (offer.cents / 100).toFixed(2), priceCurrency: "USD", url, availability: "https://schema.org/InStock" } }] : []),
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
   ];
   const m = mockupOf(site.slug);

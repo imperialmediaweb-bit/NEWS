@@ -46,6 +46,7 @@ export default function LawFirmPressRelease() {
       storiesTitle={`Recent legal news on ${site.name}`}
       storiesPattern={`\\m(attorney|law firm|lawyer|court)\\M`}
       source={`${site.name} · press releases`}
+      offer={{ name: `Press release for law firms in ${site.state}`, cents: PRODUCTS.press_release.cents, audience: "law firms and attorneys" }}
       faqs={[
         [`Can a law firm publish a press release on ${site.name}?`, `Yes. Law firms publish awards, new attorneys, office openings and rankings for ${price}. The release is published as written, after a review, within one business day.`],
         ["Is it labelled as attorney advertising?", `Yes. Releases from law firms carry an "Attorney Advertising" label along with "Press release", so the firm stays on the right side of state bar advertising rules.`],
