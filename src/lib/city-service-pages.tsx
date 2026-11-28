@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteFromHeaders, slugOf } from "@/lib/topic-page";
-import { citiesOf } from "@/lib/local-data";
+import { serviceTownsOf } from "@/config/service-towns";
 import { siteStories } from "@/lib/related-stories";
 import { categoryCounts } from "@/lib/directory";
 import { PRODUCTS } from "@/lib/paid";
@@ -22,7 +22,7 @@ const BASE: Record<Kind, string> = { obituary: "/place-an-obituary", advertise: 
 
 function load(slug: string) {
   const site = siteFromHeaders();
-  const city = citiesOf(site.state).map(([n]) => n).find((n) => slugOf(n) === slug) || null;
+  const city = serviceTownsOf(site.state).find((n) => slugOf(n) === slug) || null;
   return { site, city };
 }
 
@@ -49,7 +49,7 @@ export async function cityServiceMeta(kind: Kind, slug: string): Promise<Metadat
 export async function CityServicePage({ kind, slug }: { kind: Kind; slug: string }) {
   const { site, city } = load(slug);
   if (!city) notFound();
-  const others = citiesOf(site.state).map(([n]) => n).filter((n) => n !== city);
+  const others = serviceTownsOf(site.state).filter((n) => n !== city);
   const nav = (
     <nav aria-label="Other towns" className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
       <b>{kind === "obituary" ? "Obituaries" : "Advertising"} in other {site.state} towns:</b>
@@ -146,7 +146,7 @@ export async function CityServicePage({ kind, slug }: { kind: Kind; slug: string
 /** Town links for the state-level obituary and advertising pages. */
 export function CityServiceLinks({ kind }: { kind: Kind }) {
   const site = siteFromHeaders();
-  const towns = citiesOf(site.state).map(([n]) => n);
+  const towns = serviceTownsOf(site.state);
   if (!towns.length) return null;
   return (
     <nav aria-label="By town" className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">

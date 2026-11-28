@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteFromHeaders, slugOf } from "@/lib/topic-page";
-import { citiesOf } from "@/lib/local-data";
+import { serviceTownsOf } from "@/config/service-towns";
 import { siteStories } from "@/lib/related-stories";
 import { categoryCounts } from "@/lib/directory";
 import { PRODUCTS } from "@/lib/paid";
@@ -20,7 +20,7 @@ const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 function load(slug: string) {
   const site = siteFromHeaders();
-  const city = citiesOf(site.state).map(([n]) => n).find((n) => slugOf(n) === slug) || null;
+  const city = serviceTownsOf(site.state).find((n) => slugOf(n) === slug) || null;
   return { site, city };
 }
 
@@ -43,7 +43,7 @@ export default async function CityPressRelease({ params }: { params: { city: str
   const counts = await categoryCounts(site.slug, params.city).catch(() => ({} as Record<string, number>));
   const listed = Object.values(counts).reduce((a, b) => a + b, 0);
   const price = `$${(PRODUCTS.press_release.cents / 100).toFixed(0)}`;
-  const others = citiesOf(site.state).map(([n]) => n).filter((n) => n !== city);
+  const others = serviceTownsOf(site.state).filter((n) => n !== city);
   const today = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   return (
     <SpecialPage
