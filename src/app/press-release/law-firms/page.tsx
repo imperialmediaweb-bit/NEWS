@@ -75,12 +75,13 @@ export default function LawFirmPressRelease() {
           <li>✅ Published permanently on {site.name}, the {site.state} news site</li>
           <li>✅ Link to your firm&apos;s website, your logo or photo</li>
           <li>✅ “Attorney Advertising” label added for you</li>
+          <li>✅ Free AI writing and a check against bar advertising rules before you pay</li>
           <li>✅ A Certificate of Publication for your records</li>
           <li>✅ Live within one business day; delivery report by email</li>
         </ul>
 
         <h2 className="mt-8 text-[24px] font-black">Publish your firm&apos;s news</h2>
-        <p className="mt-2 text-[16.5px] text-gray-700">No text yet? Click “Write it for me” and give the facts: the attorney, the award or the news, the date. You can change everything before paying.</p>
+        <p className="mt-2 text-[16.5px] text-gray-700">No text yet? Click “Write it for me” and give the facts: the attorney, the award or the news, the date. Then “Check my text” reviews it for typos and for what state bar advertising rules usually object to. You can change everything before paying.</p>
         <div className="mt-6"><PaidForm product="press_release" price={price} siteName={site.name} accent={site.accent || "#b91c1c"} /></div>
 
         <a href="/all-50-states" className="mt-6 flex flex-col gap-1 border-2 border-gray-900 bg-white p-5 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between">

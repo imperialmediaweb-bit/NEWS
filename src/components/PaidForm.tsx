@@ -22,6 +22,8 @@ export default function PaidForm({ product, price, siteName, accent }: { product
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [feature, setFeature] = useState(false);
   const [writing, setWriting] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [notes, setNotes] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -62,6 +64,14 @@ export default function PaidForm({ product, price, siteName, accent }: { product
     if (r.j.title && obituary && !title) setTitle(r.j.title);
     setBody(r.j.body);
     setMsg({ ok: true, text: "Done. Read it carefully and change anything that isn't exactly right." });
+  }
+
+  async function checkText() {
+    setChecking(true); setMsg(null); setNotes(null);
+    const r = await fetch("/api/paid/assist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "check", product, business: f.business || "", current_headline: finalTitle, current_text: body }) }).then(async (x) => ({ ok: x.ok, j: await x.json() })).catch(() => null);
+    setChecking(false);
+    if (!r?.ok) { setMsg({ ok: false, text: r?.j?.error || "The checker is busy. Try again in a minute." }); return; }
+    setNotes(r.j.notes || []);
   }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -175,6 +185,20 @@ export default function PaidForm({ product, price, siteName, accent }: { product
         <label className="block text-[14px] font-bold">{obituary ? "Obituary text" : release ? "Press release text" : "Your story"}
           <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={10} maxLength={6000} className={input} placeholder="Use “Write it for me”, or write it here." />
         </label>
+        {!obituary && body.trim().length >= 80 && (
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" onClick={checkText} disabled={checking} className="border-2 border-gray-900 bg-white px-4 py-2 text-[14.5px] font-black disabled:opacity-60">
+              {checking ? "Checking…" : "✅ Check my text"}
+            </button>
+            <span className="text-[13px] text-gray-500">Typos, a clear headline, missing details{release ? ", and for law firms: bar advertising rules" : ""}.</span>
+          </div>
+        )}
+        {notes && (
+          <div className="rounded-xl bg-amber-50 p-4 ring-1 ring-amber-200">
+            <p className="text-[14.5px] font-black">Suggestions (you decide what to change)</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-[14.5px] text-gray-800">{notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
+          </div>
+        )}
       </section>
 
       <section className="space-y-3 bg-white p-5 shadow-sm md:p-6">

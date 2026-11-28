@@ -20,6 +20,7 @@ export async function POST(req: NextRequest) {
   if (arr.length >= 15) return NextResponse.json({ error: "Too many requests. Try again later." }, { status: 429 });
   arr.push(now); hits.set(ip, arr);
   const b = (await req.json().catch(() => ({}))) as Record<string, string>;
+  if (b.mode === "check") return check(site.name, b);
   const facts = Object.entries(b).filter(([k, v]) => k !== "product" && typeof v === "string" && v.trim()).map(([k, v]) => `${k}: ${String(v).slice(0, 2500)}`).join("\n");
   if (facts.length < 40) return NextResponse.json({ error: "Write a few details first." }, { status: 400 });
   const kind = b.product === "obituary" ? "an obituary" : b.product === "press_release" ? "a press release" : "a sponsored news-style story";
@@ -36,4 +37,24 @@ FACTS FROM THE CUSTOMER:
 ${facts}`, 1800).catch(() => null);
   if (!out?.body) return NextResponse.json({ error: "The writing assistant is busy. Please try again in a minute." }, { status: 503 });
   return NextResponse.json({ title: String(out.title || "").slice(0, 160), body: String(out.body).slice(0, 6000) });
+}
+
+/** "Check my text": proofreading and, for law firms, attorney-advertising risks. Suggestions only. */
+async function check(siteName: string, b: Record<string, string>) {
+  const title = String(b.current_headline || "").slice(0, 200), text = String(b.current_text || "").slice(0, 6000);
+  if (text.trim().length < 80) return NextResponse.json({ error: "Write or generate the text first." }, { status: 400 });
+  const law = /\b(attorney|attorneys|law firm|lawyer|lawyers|esq\.?|legal services|counsel)\b/i.test(`${title} ${text} ${b.business || ""}`);
+  const out = await llmJson<{ notes: string[] }>(`You check ${b.product === "obituary" ? "an obituary" : "a press release"} before it is published on ${siteName}. Give short, concrete suggestions in plain English, at most 8, each one sentence. Check:
+- spelling, grammar and typos (quote the wrong word and give the fix);
+- headline: clear, under 100 characters, says what is new;
+- missing basics: who, what, when, where; a dateline; a way to contact the company;
+- hype words with nothing to back them ("best", "leading", "#1") and claims that could mislead readers.${law ? `
+This is from a LAW FIRM. Also flag what US state bar advertising rules usually object to: guarantees or predictions of results ("we always win", "you will get compensation"), past results without a note that they don't guarantee future results, "specialist"/"expert"/"certified" without naming the certifying body, comparisons with other lawyers that can't be verified, client testimonials without a disclaimer. (We add the "Attorney Advertising" label ourselves.)` : ""}
+Never invent facts. If the text is fine, return one note saying it is ready.
+Return JSON {"notes": ["..."]}.
+HEADLINE: ${title}
+TEXT:
+${text}`, 900).catch(() => null);
+  if (!out?.notes?.length) return NextResponse.json({ error: "The checker is busy. Please try again in a minute." }, { status: 503 });
+  return NextResponse.json({ notes: out.notes.slice(0, 8).map((n) => String(n).slice(0, 300)), law });
 }
