@@ -1,3 +1,4 @@
+import { sendCustomer } from "@/lib/customer-email";
 import { NextRequest, NextResponse } from "next/server";
 import pool from "@/lib/db";
 import { sites } from "@/config/sites";
@@ -104,8 +105,8 @@ export async function POST(req: NextRequest) {
     await pool.query("UPDATE paid_orders SET auto_publish_at = now() + interval '30 minutes', report_at = now() + interval '24 hours' WHERE id = $1", [o.id]);
     if (process.env.RESEND_API_KEY && o.email) {
       const site = sites[o.site_slug];
-      await new Resend(process.env.RESEND_API_KEY).emails.send({
-        from: `${site?.name || "Express"} <contact@alabama-express.com>`, to: o.email, replyTo: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
+      await sendCustomer(new Resend(process.env.RESEND_API_KEY), site?.name || "Express", {
+        to: o.email, replyTo: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
         subject: `${site?.name || "Express"}: thank you for your ${PRODUCTS[o.product as Product]?.name.toLowerCase() || "order"}`,
         html: `<p>Hello ${String(o.name || "").replace(/</g, "&lt;")},</p><p>We received your payment for <b>${String(o.title || "").replace(/</g, "&lt;")}</b>. It goes live on ${site?.name || "our site"} within about 30 minutes, and we'll email you the link as soon as it's published.</p><p>Need a change? Just reply to this email.</p><p>${site?.name || ""}</p>`,
       }).catch(() => null);

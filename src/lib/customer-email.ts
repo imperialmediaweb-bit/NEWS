@@ -16,3 +16,19 @@ ${o.body || ""}
 <tr><td style="padding:18px 28px;border-top:1px solid #eee;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#6b7280">${e(o.site)} · <a href="https://${o.domain}" style="color:#6b7280">${e(o.domain)}</a> · Questions? Just reply to this email.</td></tr>
 </table></td></tr></table></body></html>`;
 }
+
+/**
+ * Sender for emails to paying customers: the newspaper's name at
+ * contact@media-chief.com. If that address is refused, the same email goes
+ * out from the old address, so a customer never misses one.
+ */
+type Mail = { from: string; to: string; subject: string; html: string; replyTo?: string };
+type Sender = { emails: { send: (m: Mail) => Promise<{ error?: unknown } | unknown> } };
+export async function sendCustomer(resend: Sender, siteName: string, m: Omit<Mail, "from">) {
+  const primary = process.env.CUSTOMER_FROM_EMAIL || "contact@media-chief.com";
+  const r = (await resend.emails.send({ ...m, from: `${siteName} <${primary}>` }).catch((e) => ({ error: e }))) as { error?: unknown } | null;
+  if (r && r.error) {
+    console.error("[customer-email] primary sender refused, using fallback", r.error);
+    await resend.emails.send({ ...m, from: `${siteName} <contact@alabama-express.com>` }).catch(() => null);
+  }
+}

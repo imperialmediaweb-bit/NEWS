@@ -68,7 +68,7 @@ export async function publishPaidOrder(o: PaidOrder): Promise<string | null> {
   // the customer gets the live link, in a proper email with share buttons and what to do next
   if (process.env.RESEND_API_KEY && (o as PaidOrder & { email?: string }).email && o.product !== "monthly_article") {
     const { Resend } = await import("resend");
-    const { customerEmail } = await import("@/lib/customer-email");
+    const { customerEmail, sendCustomer } = await import("@/lib/customer-email");
     await pool.query("UPDATE paid_orders SET upgrade_offered_at = now() WHERE id = $1 AND upgrade_offered_at IS NULL", [o.id]).catch(() => null);
     const link = `https://${site?.domain}/${category}/${slug}`;
     const enc = encodeURIComponent(link), t = encodeURIComponent(o.title);
@@ -76,8 +76,8 @@ export async function publishPaidOrder(o: PaidOrder): Promise<string | null> {
     const named = Object.values(sites).filter((x) => x.slug !== o.site_slug && new RegExp(`\\b${x.state}\\b`).test(`${o.title} ${o.body}`)).slice(0, 12);
     const kind = o.product === "obituary" ? "obituary" : release ? "press release" : "story";
     const share = (label: string, href: string, bg: string) => `<a href="${href}" style="display:inline-block;margin:0 6px 8px 0;background:${bg};color:#fff;padding:9px 14px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:bold">${label}</a>`;
-    await new Resend(process.env.RESEND_API_KEY).emails.send({
-      from: `${site?.name || "Express"} <contact@alabama-express.com>`, to: (o as PaidOrder & { email?: string }).email!, replyTo: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
+    await sendCustomer(new Resend(process.env.RESEND_API_KEY), site?.name || "Express", {
+      to: (o as PaidOrder & { email?: string }).email!, replyTo: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
       subject: `${site?.name}: your ${kind} is live – ${o.title}`.slice(0, 180),
       html: customerEmail({
         site: site?.name || "", domain: site?.domain || "", accent: site?.accent,
@@ -118,10 +118,10 @@ export async function sendDeliveryReports(limit = 20): Promise<number> {
     const link = `https://${site.domain}/${o.article_slug}`;
     const release = o.product === "press_release", obit = o.product === "obituary";
     const { Resend } = await import("resend");
-    const { customerEmail } = await import("@/lib/customer-email");
+    const { customerEmail, sendCustomer } = await import("@/lib/customer-email");
     const li = (t: string) => `<li style="margin:0 0 6px">✅ ${t}</li>`;
-    await new Resend(process.env.RESEND_API_KEY).emails.send({
-      from: `${site.name} <contact@alabama-express.com>`, to: o.email, replyTo: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
+    await sendCustomer(new Resend(process.env.RESEND_API_KEY), site.name, {
+      to: o.email, replyTo: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
       subject: `${site.name}: delivery report – ${o.title}`.slice(0, 180),
       html: customerEmail({
         site: site.name, domain: site.domain, accent: site.accent,
