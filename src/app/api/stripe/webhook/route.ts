@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
       const site = sites[o.site_slug];
       await new Resend(process.env.RESEND_API_KEY).emails.send({
         from: `${site?.name || "Express"} <contact@alabama-express.com>`, to: o.email, replyTo: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
-        subject: `Thank you: your ${PRODUCTS[o.product as Product]?.name.toLowerCase() || "order"} on ${site?.name || "our site"}`,
+        subject: `${site?.name || "Express"}: thank you for your ${PRODUCTS[o.product as Product]?.name.toLowerCase() || "order"}`,
         html: `<p>Hello ${String(o.name || "").replace(/</g, "&lt;")},</p><p>We received your payment for <b>${String(o.title || "").replace(/</g, "&lt;")}</b>. It goes live on ${site?.name || "our site"} within about 30 minutes, and we'll email you the link as soon as it's published.</p><p>Need a change? Just reply to this email.</p><p>${site?.name || ""}</p>`,
       }).catch(() => null);
     }
