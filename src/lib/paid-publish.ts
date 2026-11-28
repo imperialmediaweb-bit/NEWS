@@ -97,3 +97,33 @@ export async function autoPublishSpotlights(): Promise<number> {
   for (const o of rows as PaidOrder[]) if (await publishPaidOrder(o)) n++;
   return n;
 }
+
+/** 24 hours after a paid story, release or obituary: a short delivery report for the customer (what was done, where it is). */
+export async function sendDeliveryReports(limit = 20): Promise<number> {
+  const { rows } = await pool.query(`SELECT * FROM paid_orders WHERE status = 'published' AND report_at IS NOT NULL AND report_at < now() AND article_slug IS NOT NULL LIMIT $1`, [limit]).catch(() => ({ rows: [] }));
+  let n = 0;
+  for (const o of rows as (PaidOrder & { email: string; article_slug: string })[]) {
+    await pool.query(`UPDATE paid_orders SET report_at = NULL WHERE id = $1`, [o.id]);
+    const site = sites[o.site_slug];
+    if (!site || !o.email || !process.env.RESEND_API_KEY) continue;
+    const link = `https://${site.domain}/${o.article_slug}`;
+    const release = o.product === "press_release", obit = o.product === "obituary";
+    const { Resend } = await import("resend");
+    const { customerEmail } = await import("@/lib/customer-email");
+    const li = (t: string) => `<li style="margin:0 0 6px">✅ ${t}</li>`;
+    await new Resend(process.env.RESEND_API_KEY).emails.send({
+      from: `${site.name} <contact@alabama-express.com>`, to: o.email, replyTo: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
+      subject: `Delivery report: ${o.title}`.slice(0, 180),
+      html: customerEmail({
+        site: site.name, domain: site.domain, accent: site.accent,
+        title: "Your delivery report",
+        intro: `<p>Hello ${esc(o.name || "")},</p><p>Here is what we did with <b>${esc(o.title)}</b>:</p>
+<ul style="padding-left:4px;list-style:none">${li(`Published permanently on <a href="${link}">${esc(site.name)}</a>, the ${esc(site.state)} news site`)}${li(`Listed in the ${obit ? "obituaries" : release ? "press releases" : "sponsored stories"} section and in the site's news sitemap, which search engines read`)}${li("Submitted to Bing, Yahoo and DuckDuckGo through IndexNow, and announced to Google through the sitemap")}${o.website && !obit ? li(`Your link to <a href="${esc(o.website)}">${esc(o.website.replace(/^https?:\/\//, ""))}</a> is in place, as the rules for paid content require (rel=&quot;sponsored&quot;)`) : ""}</ul>`,
+        button: { label: "See it live", href: link },
+        body: obit ? `<p>Our thoughts are with your family.</p>` : `<p>Need another release published? Reply to this email or publish it in two minutes at <a href="https://${site.domain}/press-release">${site.domain}/press-release</a>. To reach every state at once: <a href="https://${site.domain}/all-50-states">all our state newspapers for $149</a>.</p>`,
+      }),
+    }).catch(() => null);
+    n++;
+  }
+  return n;
+}
