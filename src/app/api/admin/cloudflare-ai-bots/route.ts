@@ -36,6 +36,18 @@ export async function GET(req: NextRequest) {
     const cur = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/bot_management`, { headers: H }).then((x) => x.json()).catch(() => null);
     return NextResponse.json(cur);
   }
+  // ?aiopen=1[&only=domain]: let AI assistants open pages when a person asks (ChatGPT-User, Perplexity-User,
+  // Claude-User) and stop Cloudflare from writing its own AI rules into robots.txt, so ours decides
+  // (src/config/crawlers.ts: training crawlers out; search, assistants and Google-Extended in)
+  if (req.nextUrl.searchParams.get("aiopen") === "1") {
+    const only = req.nextUrl.searchParams.get("only");
+    const res = [];
+    for (const z of zones.filter((x) => !only || x.name === only)) {
+      const put = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/bot_management`, { method: "PUT", headers: H, body: JSON.stringify({ ai_bots_protection: "disabled", ai_user: "disabled", ai_search: "disabled", bot_preference_sync_enabled: false, is_robots_txt_managed: false }) }).then((x) => x.json()).catch((e) => ({ success: false, errors: [String(e)] }));
+      res.push({ zone: z.name, ok: !!put?.success, ai_user: put?.result?.ai_user, sync: put?.result?.bot_preference_sync_enabled, error: put?.success ? undefined : JSON.stringify(put?.errors || "").slice(0, 200) });
+    }
+    return NextResponse.json({ zones: res.length, results: res });
+  }
   const out: { zone: string; before?: string; after?: string; error?: string }[] = [];
   for (const z of zones) {
     const cur = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/bot_management`, { headers: H }).then((x) => x.json()).catch(() => null);
