@@ -78,6 +78,13 @@ export async function POST(req: NextRequest) {
     if (b) await notify(ADMIN_TO(), `[Website] New ${level}: ${b.name} (${b.city})`, `<p><b>${esc(b.name)}</b>, ${esc(b.city)} bought <b>${esc(level)}</b> (${esc(plan === "year" ? "yearly" : "monthly")}) on ${esc(sites[b.site_slug]?.name)}.</p><p><a href="https://${esc(sites[b.site_slug]?.domain)}/b/${esc(b.web_slug)}">See the website</a></p>`);
     return NextResponse.json({ ok: true });
   }
+  // nationwide upgrade of a single-paper release or story
+  if (event.type === "checkout.session.completed" && event.data.object.metadata?.kind === "network_upgrade" && event.data.object.payment_status === "paid") {
+    const { fulfilUpgrade } = await import("@/lib/upgrade-offer");
+    const orderId = await fulfilUpgrade(Number(event.data.object.metadata.paid_order_id)).catch(() => null);
+    if (process.env.RESEND_API_KEY) await new Resend(process.env.RESEND_API_KEY).emails.send({ from: "Express Network <contact@alabama-express.com>", to: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com", subject: `[PAID] Nationwide upgrade of paid order #${event.data.object.metadata.paid_order_id}`, html: `<p>A customer upgraded to the whole network. Network order #${orderId} was created and is publishing automatically.</p>` }).catch(() => null);
+    return NextResponse.json({ ok: true });
+  }
   // a business paid for a customer's contact (quote request)
   if (event.type === "checkout.session.completed" && event.data.object.metadata?.kind === "lead_unlock" && event.data.object.payment_status === "paid") {
     const { unlockLead } = await import("@/lib/quotes");

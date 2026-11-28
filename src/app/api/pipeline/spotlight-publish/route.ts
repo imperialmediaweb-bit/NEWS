@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ensurePaidTable } from "@/lib/paid";
 import { autoPublishSpotlights, sendDeliveryReports } from "@/lib/paid-publish";
+import { sendUpgradeOffers } from "@/lib/upgrade-offer";
 import { writeMonthlyArticles } from "@/lib/monthly-article";
 import { sendMonthlyReports } from "@/lib/monthly-report";
 import { sendOwnerDrip } from "@/lib/owner-drip";
@@ -27,5 +28,6 @@ export async function GET(req: NextRequest) {
   // imported listings let into Google little by little, with a factual summary
   const indexed = await indexListingsTick().catch(() => 0);
   const deliveryReports = await sendDeliveryReports().catch(() => 0);
-  return NextResponse.json({ review, written, published, reports, followups, invites, indexed, deliveryReports });
+  const upgradeOffers = await sendUpgradeOffers().catch(() => 0);
+  return NextResponse.json({ review, written, published, reports, followups, invites, indexed, deliveryReports, upgradeOffers });
 }
