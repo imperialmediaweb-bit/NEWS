@@ -79,6 +79,7 @@ export default function ArticlePeach({
   const more = pick<LiveRelated>(related.concat(latest.map((a) => ({ img: a.img, title: a.title, summary: a.summary, category: a.category, date: a.date, slug: a.slug }))), 5);
   const headlines = pick(latest, 8);
   const img = article.featured_image;
+  const paidPiece = categorySlug === "sponsored" || categorySlug === "obituaries";
   const W = "mx-auto max-w-[1360px] px-4";
 
   return (
@@ -91,13 +92,15 @@ export default function ArticlePeach({
       <PeachHeader site={site} MobileMenu={MobileMenu} compact active={categorySlug} />
       <StateBand site={site} categorySlug={categorySlug} />
 
-      {/* magazine opening: the photo full width, the headline on it */}
-      <section className={`relative overflow-hidden bg-[var(--pc-ink)] text-white ${img ? "pc-parallax min-h-[560px] md:min-h-[680px]" : ""}`}>
-        {img && (
+      {/* magazine opening: the photo full width, the headline on it. Paid pieces (press releases,
+          sponsored stories) show their photo whole, under the headline: it is the client's own image
+          and often carries their name and text, which a dark overlay and a headline would hide. */}
+      <section className={`relative overflow-hidden bg-[var(--pc-ink)] text-white ${img && !paidPiece ? "pc-parallax min-h-[560px] md:min-h-[680px]" : ""}`}>
+        {img && !paidPiece && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={img} alt="" className="absolute inset-0 h-full w-full object-cover" />
         )}
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(30,12,8,.25),rgba(30,12,8,.35)_35%,rgba(30,12,8,.92)_80%),linear-gradient(90deg,rgba(30,12,8,.6),transparent_70%)]" />
+        {!paidPiece && <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(30,12,8,.25),rgba(30,12,8,.35)_35%,rgba(30,12,8,.92)_80%),linear-gradient(90deg,rgba(30,12,8,.6),transparent_70%)]" />}
         <div className={`${W} relative flex min-h-[inherit] flex-col justify-end pb-10 pt-24 md:pb-14`}>
           <nav aria-label="Breadcrumb" className="mb-4 text-[13px] text-white/75">
             <a href="/" className="hover:text-white">Home</a> <span className="mx-1">›</span> <a href={`/${categorySlug}`} className="hover:text-white">{categoryLabel}</a>
@@ -114,7 +117,13 @@ export default function ArticlePeach({
           </div>
         </div>
       </section>
-      {img && (
+      {img && paidPiece && (
+        <figure className={`${W} pt-6`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={img} alt={article.title} className="mx-auto max-h-[640px] w-auto max-w-full rounded-xl object-contain shadow-[0_20px_50px_-25px_rgba(0,0,0,.45)]" />
+        </figure>
+      )}
+      {img && !paidPiece && (
         <p className={`${W} pt-2 text-[12px] text-[#8a7a72]`}>
           {isStock(img) ? "Illustrative photo from a free stock library; it does not show the people or places in this story." : "Photo"}
         </p>
