@@ -9,7 +9,7 @@ import { sites } from "@/config/sites";
  */
 export type PaidOrder = {
   id: number; site_slug: string; product: string; title: string; body: string; business: string | null; website: string | null;
-  name: string; photo_url: string | null; status: string; business_id?: number | null; city?: string | null;
+  name: string; photo_url: string | null; status: string; business_id?: number | null; city?: string | null; cents?: number;
 };
 const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const slugify = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 120);
@@ -69,8 +69,13 @@ export async function publishPaidOrder(o: PaidOrder): Promise<string | null> {
   if (process.env.RESEND_API_KEY && (o as PaidOrder & { email?: string }).email && o.product !== "monthly_article") {
     const { Resend } = await import("resend");
     const { customerEmail } = await import("@/lib/customer-email");
+    const { NETWORK_CENTS: upgradeCents, upgradeSig: upgradeSigFor } = await import("@/lib/upgrade-offer");
+    await pool.query("UPDATE paid_orders SET upgrade_offered_at = now() WHERE id = $1 AND upgrade_offered_at IS NULL", [o.id]).catch(() => null);
     const link = `https://${site?.domain}/${category}/${slug}`;
     const enc = encodeURIComponent(link), t = encodeURIComponent(o.title);
+    // the other states the text itself names (offices, markets), with their papers
+    const named = Object.values(sites).filter((x) => x.slug !== o.site_slug && new RegExp(`\\b${x.state}\\b`).test(`${o.title} ${o.body}`)).slice(0, 12);
+    const namedList = named.map((x) => `<b>${esc(x.name)}</b>`).join(", ");
     const kind = o.product === "obituary" ? "obituary" : release ? "press release" : "story";
     const share = (label: string, href: string, bg: string) => `<a href="${href}" style="display:inline-block;margin:0 6px 8px 0;background:${bg};color:#fff;padding:9px 14px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:bold">${label}</a>`;
     await new Resend(process.env.RESEND_API_KEY).emails.send({
@@ -87,7 +92,7 @@ export async function publishPaidOrder(o: PaidOrder): Promise<string | null> {
 <p style="margin:14px 0 0"><a href="https://${site?.domain}/certificate/${category}/${slug}" style="font-weight:bold;color:#0b2545">🏛️ Your Certificate of Publication</a> <span style="color:#6b7280;font-size:14px">(print it or save it as PDF for your records)</span></p>
 ${["obituary", "spotlight", "spotlight_home", "featured"].includes(o.product) ? `<p style="margin:14px 0 0"><a href="https://${site?.domain}/print/${category}/${slug}" style="font-weight:bold;color:#0b2545">🖼 Print a framed copy</a> <span style="color:#6b7280;font-size:14px">(a newspaper-style page, ready to print or save as PDF)</span></p>` : ""}
 ${o.product !== "obituary" && o.business && !o.business_id ? `<div style="margin-top:22px;padding:18px;border-radius:12px;background:#0b2545;color:#fff"><p style="margin:0 0 6px;font-weight:bold;font-size:17px">A gift: ${esc(o.business)} in the ${esc(site?.state || "")} Business Guide, free</p><p style="margin:0 0 12px;font-size:15px;color:#e5e7eb">Readers looking for a business like yours search our guide every day. We've already filled in your details: add your firm in one click, and we'll build you a free page with your services, photos and a contact form.</p><a href="https://${site?.domain}/directory/join?name=${encodeURIComponent(o.business)}${o.website ? `&website=${encodeURIComponent(o.website)}` : ""}${(o as PaidOrder & { city?: string }).city ? `&city=${encodeURIComponent(String((o as PaidOrder & { city?: string }).city))}` : ""}" style="display:inline-block;background:#fff;color:#0b2545;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:bold">Add ${esc(o.business)} free ›</a></div>` : ""}
-${o.product !== "obituary" ? `<div style="margin-top:22px;padding:16px;border-radius:12px;background:#f8f5ee"><p style="margin:0 0 6px;font-weight:bold">Want more reach?</p><p style="margin:0;font-size:15px">Publish your next release on all our state newspapers nationwide for $149, or list your business free in the ${esc(site?.state || "")} business guide: <a href="https://${site?.domain}/all-50-states">nationwide</a> · <a href="https://${site?.domain}/directory/join">business guide</a>.</p></div>` : ""}
+${["press_release", "sponsored", "featured"].includes(o.product) && (o as PaidOrder & { cents?: number }).cents! > 0 ? `<div style="margin-top:22px;padding:16px;border-radius:12px;background:#f8f5ee"><p style="margin:0 0 6px;font-weight:bold">${named.length >= 2 ? `Your release mentions ${named.length} more states` : "Working in other states too?"}</p><p style="margin:0 0 10px;font-size:15px">${named.length >= 2 ? `We have a local news site in each of them: ${namedList}. ` : "Our network has a local news site in every U.S. state. "}If it's useful, we can publish this same text ${named.length >= 2 ? "there, and on all our other state sites," : "on all the others"} for <b>$${((upgradeCents - Number((o as PaidOrder & { cents?: number }).cents)) / 100).toFixed(0)}</b>: we credit the $${(Number((o as PaidOrder & { cents?: number }).cents) / 100).toFixed(0)} you paid, nothing to fill in again, and you get a report with every link.</p><a href="https://${site?.domain}/api/paid/upgrade?o=${o.id}&s=${upgradeSigFor(o.id)}" style="font-weight:bold;color:#0b2545">Publish it in every state ›</a></div>` : ""}
 <p style="margin-top:22px">Thank you for choosing ${esc(site?.name || "")}.</p>`,
       }),
     }).catch(() => null);
