@@ -3,7 +3,8 @@ import crypto from "crypto";
 import pool from "@/lib/db";
 import { getSiteByDomain } from "@/config/sites";
 import { r2Put, r2Ready, r2Url } from "@/lib/r2";
-import { ensurePaidTable, PRODUCTS, PREMIUM_CENTS, stripe, bannedReason, isPremium, LISTING_CATEGORIES, type Product } from "@/lib/paid";
+import { ensurePaidTable, PRODUCTS, PREMIUM_CENTS, stripe, bannedReason, isPremium, LISTING_CATEGORIES, SPOTLIGHT_ADDON_CENTS, type Product } from "@/lib/paid";
+import { catBySlug } from "@/lib/directory-categories";
 
 /** POST /api/paid/checkout (multipart) — saves the order, returns the Stripe Checkout URL. */
 export const dynamic = "force-dynamic";
@@ -59,12 +60,14 @@ export async function POST(req: NextRequest) {
   const isSponsored = product === "sponsored" || product === "featured" || product === "press_release";
   const premium = isSponsored && isPremium(title, body, business, website);
   const addon = product === "featured" ? Number(process.env.PRICE_FEATURE_ADDON_CENTS || 10000) : 0;
-  const cents = premium ? PREMIUM_CENTS + addon : p.cents;
+  const addonCat = product === "press_release" && form.get("addon_spotlight") === "on" ? clean(form.get("addon_category"), 60) : "";
+  if (addonCat && (!catBySlug(addonCat) || !city)) return NextResponse.json({ error: "For the launch pack, choose your field and give your city or town." }, { status: 400 });
+  const cents = (premium ? PREMIUM_CENTS + addon : p.cents) + (addonCat ? SPOTLIGHT_ADDON_CENTS : 0);
   const { rows } = await pool.query(
-    `INSERT INTO paid_orders (site_slug, product, title, body, business, website, name, email, photo_url, cents, city, phone, listing_category, source_info)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
+    `INSERT INTO paid_orders (site_slug, product, title, body, business, website, name, email, photo_url, cents, city, phone, listing_category, source_info, addon_spotlight)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id`,
     [site.slug, product, title, body, business || null, website || null, name, email, photoUrl, cents, city || null, phone || null, listingCategory || null,
-     String(form.get("src") || "").slice(0, 1500) || JSON.stringify({ ref: req.headers.get("referer") || "" })]
+     String(form.get("src") || "").slice(0, 1500) || JSON.stringify({ ref: req.headers.get("referer") || "" }), addonCat || null]
   );
   const id = rows[0].id;
   const back = product === "obituary" ? "obituaries/submit" : isListing ? "directory/join" : product === "press_release" ? "press-release" : "promote";
@@ -75,7 +78,7 @@ export async function POST(req: NextRequest) {
     "line_items[0][quantity]": "1",
     "line_items[0][price_data][currency]": "usd",
     "line_items[0][price_data][unit_amount]": String(cents),
-    "line_items[0][price_data][product_data][name]": `${p.name}${premium ? " (casino, gaming or 18+ entertainment)" : ""} — ${site.name}`,
+    "line_items[0][price_data][product_data][name]": `${p.name}${premium ? " (casino, gaming or 18+ entertainment)" : ""}${addonCat ? " + Business Spotlight, 12 months" : ""} — ${site.name}`,
     "metadata[order_id]": String(id),
     "metadata[site]": site.slug,
     success_url: `https://${site.domain}/${back}?paid=1`,

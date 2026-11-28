@@ -9,6 +9,8 @@ import pool from "@/lib/db";
  * business directory (/directory), live while the subscription is active.
  */
 export { LISTING_CATEGORIES } from "@/lib/listing-categories";
+/** Launch pack: a press release plus 12 months of Business Spotlight in the guide, for this much more. */
+export const SPOTLIGHT_ADDON_CENTS = Number(process.env.PRICE_SPOTLIGHT_ADDON_CENTS || 3000);
 export const PRODUCTS = {
   sponsored: { name: "Sponsored story", cents: Number(process.env.PRICE_SPONSORED_CENTS || 4900) },
   obituary: { name: "Obituary", cents: Number(process.env.PRICE_OBITUARY_CENTS || 2500) },
@@ -51,7 +53,8 @@ export function ensurePaidTable() {
        ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS business_id INT;
        ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS auto_publish_at TIMESTAMPTZ;
        ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS source_info TEXT;
-       ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS report_at TIMESTAMPTZ;`
+       ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS report_at TIMESTAMPTZ;
+       ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS addon_spotlight TEXT;`
     )
     .catch((e) => {
       ready = null;

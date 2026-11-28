@@ -1,3 +1,4 @@
+import { activateLaunchPack } from "@/lib/launch-pack";
 import { sendCustomer } from "@/lib/customer-email";
 import { NextRequest, NextResponse } from "next/server";
 import pool from "@/lib/db";
@@ -99,6 +100,8 @@ export async function POST(req: NextRequest) {
     [id, event.data.object.id, event.data.object.subscription || null]
   );
   const o = rows[0];
+  // launch pack: the company's guide listing goes to the top for 12 months right away
+  if (o && o.product === "press_release" && o.addon_spotlight) await activateLaunchPack(o).catch((e) => console.error("[launch-pack]", e));
   // sponsored stories, featured stories, press releases and obituaries go live by themselves 30 minutes
   // after payment (checked against the banned list before payment; the editor can still decline)
   if (o && ["sponsored", "featured", "press_release", "obituary"].includes(o.product)) {

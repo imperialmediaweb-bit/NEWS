@@ -1,5 +1,6 @@
 "use client";
 
+import { DIR_CATEGORIES } from "@/lib/directory-categories";
 import { useEffect, useMemo, useState } from "react";
 
 type Product = "sponsored" | "obituary" | "press_release";
@@ -21,6 +22,7 @@ export default function PaidForm({ product, price, siteName, accent }: { product
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [feature, setFeature] = useState(false);
+  const [addon, setAddon] = useState(false);
   const [writing, setWriting] = useState(false);
   const [checking, setChecking] = useState(false);
   const [notes, setNotes] = useState<string[] | null>(null);
@@ -107,7 +109,7 @@ export default function PaidForm({ product, price, siteName, accent }: { product
     </label>
   );
   const step = (n: number, t: string) => <h3 className="flex items-center gap-2 text-[18px] font-black"><span className="grid h-7 w-7 place-items-center rounded-full text-[14px] text-white" style={{ background: accent }}>{n}</span>{t}</h3>;
-  const total = product === "sponsored" && feature ? `${price} + $100` : price;
+  const total = product === "sponsored" && feature ? `${price} + $100` : release && addon ? `$${Number(price.replace(/\D/g, "")) + 30}` : price;
   const label = obituary ? "Obituary" : release ? "Press release" : "Sponsored";
 
   return (
@@ -200,6 +202,33 @@ export default function PaidForm({ product, price, siteName, accent }: { product
           </div>
         )}
       </section>
+
+      {release && (
+        <section className="space-y-3 bg-white p-5 shadow-sm ring-2 md:p-6" style={{ ["--tw-ring-color" as string]: accent }}>
+          <label className="flex cursor-pointer items-start gap-3">
+            <input type="checkbox" name="addon_spotlight" checked={addon} onChange={(e) => setAddon(e.target.checked)} className="mt-1 h-5 w-5" />
+            <span>
+              <b className="block text-[17px]">⭐ Launch pack: add 12 months at the top of the {siteName} Business Guide, +$30</b>
+              <span className="text-[14.5px] text-gray-700">Your company appears first in its field in your town, marked Spotlight, with a link to your website and to this release. Readers and AI search engines read the guide every day. ($49 on its own.)</span>
+            </span>
+          </label>
+          {addon && (
+            <label className="block text-[14px] font-bold">Your field in the guide
+              <select name="addon_category" required className={input} defaultValue="">
+                <option value="" disabled>Choose…</option>
+                {DIR_CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+              </select>
+            </label>
+          )}
+          {addon && !f.city && <p className="text-[13.5px] text-amber-800">Add your city or town above, so we place you in the right town.</p>}
+        </section>
+      )}
+      {release && (
+        <a href="/all-50-states" className="flex flex-col gap-1 border-2 border-gray-900 bg-white p-4 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between">
+          <span><b className="block text-[16px]">🇺🇸 National news? Publish it on all 50 state news sites instead.</b><span className="text-[14px] text-gray-700">One release on every state paper of the network, live within 24 hours, with a report of every link.</span></span>
+          <span className="mt-2 shrink-0 bg-gray-900 px-4 py-2 text-[14px] font-black text-white sm:mt-0">All 50 states: $149 ›</span>
+        </a>
+      )}
 
       <section className="space-y-3 bg-white p-5 shadow-sm md:p-6">
         {step(4, "Preview")}
