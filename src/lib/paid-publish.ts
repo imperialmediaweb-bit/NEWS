@@ -9,7 +9,7 @@ import { sites } from "@/config/sites";
  */
 export type PaidOrder = {
   id: number; site_slug: string; product: string; title: string; body: string; business: string | null; website: string | null;
-  name: string; photo_url: string | null; status: string; business_id?: number | null;
+  name: string; photo_url: string | null; status: string; business_id?: number | null; city?: string | null;
 };
 const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const slugify = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 120);
@@ -42,8 +42,13 @@ export async function publishPaidOrder(o: PaidOrder): Promise<string | null> {
   // also law firms that bought without a directory listing (press releases, sponsored stories)
   if (!lawyer && /\b(law firm|law office|attorneys? at law|attorneys?|lawyers?|esq\.|pllc)\b/i.test(`${o.business || ""} ${o.title} ${o.body.slice(0, 600)}`) && /\b(law|attorney|lawyer|legal)\b/i.test(`${o.business || ""} ${o.title}`)) lawyer = true;
   const attorney = lawyer ? `<p><strong>Attorney Advertising.</strong> Prior results do not guarantee a similar outcome.</p>\n` : "";
+  // a box with the company's name under releases and sponsored stories: who they are, their site, the business guide
+  const company = o.business || (release ? o.name : "");
+  const companyBox = sponsored && company && !spotlight
+    ? `\n<aside class="pr-offer"><b>About ${esc(company)}</b><br>${esc(company)}${o.website ? ` · <a href="${esc(o.website)}" rel="sponsored noopener" target="_blank">${esc(o.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</a>` : ""}${o.city ? ` · ${esc(String(o.city))}` : ""}<br><a href="/directory?q=${encodeURIComponent(company)}">Find ${esc(company)} in the ${esc(site?.state || "")} Business Guide</a> · <a href="/press-release">Publish your own press release</a></aside>`
+    : "";
   const content = sponsored
-    ? `${attorney}${label}\n${paras}${o.website ? `\n<p><a href="${esc(o.website)}" rel="sponsored noopener" target="_blank">Visit ${esc(o.business || "the website")}</a></p>` : ""}${bizLink}`
+    ? `${attorney}${label}\n${paras}${o.website && !companyBox ? `\n<p><a href="${esc(o.website)}" rel="sponsored noopener" target="_blank">Visit ${esc(o.business || "the website")}</a></p>` : ""}${companyBox}${bizLink}`
     : paras;
   const slug = `${slugify(o.title)}-${o.id}`;
   const category = sponsored ? "sponsored" : "obituaries";
