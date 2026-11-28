@@ -7,7 +7,9 @@ import { sites } from "@/config/sites";
  * network while Cloudflare's managed robots.txt keeps asking training crawlers
  * (GPTBot, ClaudeBot, Google-Extended...) to stay out.
  *   GET ?key=CRON_SECRET            -> show the current setting per zone
- *   GET ?key=CRON_SECRET&apply=1    -> set ai_bots_protection = "disabled"
+ *   GET ?key=CRON_SECRET&apply=1    -> set ai_bots_protection = "disabled" and stop Cloudflare's
+ *                                     managed robots.txt, so our own (src/config/crawlers.ts) decides:
+ *                                     training crawlers out, Google-Extended and AI search crawlers in
  */
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -31,8 +33,8 @@ export async function GET(req: NextRequest) {
     const cur = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/bot_management`, { headers: H }).then((x) => x.json()).catch(() => null);
     const before = cur?.result?.ai_bots_protection;
     if (!apply) { out.push({ zone: z.name, before, error: cur?.success ? undefined : JSON.stringify(cur?.errors || "").slice(0, 160) }); continue; }
-    const put = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/bot_management`, { method: "PUT", headers: H, body: JSON.stringify({ ai_bots_protection: "disabled" }) }).then((x) => x.json()).catch(() => null);
-    out.push({ zone: z.name, before, after: put?.result?.ai_bots_protection, error: put?.success ? undefined : JSON.stringify(put?.errors || "").slice(0, 160) });
+    const put = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/bot_management`, { method: "PUT", headers: H, body: JSON.stringify({ ai_bots_protection: "disabled", is_robots_txt_managed: false }) }).then((x) => x.json()).catch(() => null);
+    out.push({ zone: z.name, before, after: `${put?.result?.ai_bots_protection} robots_managed=${put?.result?.is_robots_txt_managed}`, error: put?.success ? undefined : JSON.stringify(put?.errors || "").slice(0, 160) });
   }
   return NextResponse.json({ zones: zones.length, applied: apply, results: out });
 }

@@ -46,6 +46,16 @@ export const BLOCKED_AI_CRAWLERS = [
   "Bytespider",
   "Omgilibot",
   "cohere-ai",
+  // the rest of what Cloudflare's managed robots.txt used to refuse (training
+  // crawlers); Google-Extended is NOT here on purpose: it lets Gemini answers
+  // cite the papers, and PerplexityBot / OAI-SearchBot / ChatGPT-User stay open
+  "Amazonbot",
+  "Applebot-Extended",
+  "meta-externalagent",
+  "Diffbot",
+  "MistralAI-Training",
+  "Google-CloudVertexBot",
+  "GoogleOther",
 ];
 
 /**
