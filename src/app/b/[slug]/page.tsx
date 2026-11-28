@@ -176,7 +176,7 @@ export default async function BusinessSite({ params, searchParams }: { params: {
         </section>}
       </main>
       <footer className="mt-10 py-8 text-center text-[13px] text-white/80" style={{ background: ink }}>
-        © {new Date().getFullYear()} {b.name} · {fullAddress} · Website by <a href="/directory" className="underline">{site.name}</a>
+        © {new Date().getFullYear()} {b.name} · {fullAddress} · Website by <a href="/directory" className="underline">{site.name}</a> · <a href="/directory/join" className="font-bold underline">Get a free website for your business</a>
       </footer>
       <style dangerouslySetInnerHTML={{ __html: `.bsite{background:#f6f5f2;color:#16181d;font-family:Inter,system-ui,sans-serif}.bsite-minimal{background:#fff}.bsite-h2{font-size:34px;font-weight:900;line-height:1.1}.bsite-bold .bsite-h2{text-transform:uppercase;letter-spacing:-.01em}.bsite-minimal .bsite-h2{font-family:Georgia,serif;font-weight:700}.bsite-h2:after{content:"";display:block;width:56px;height:5px;margin-top:10px;background:var(--acc);border-radius:3px}.bsite-hero{animation:bsZoom 24s ease-in-out infinite alternate}@keyframes bsZoom{from{transform:scale(1.03)}to{transform:scale(1.12)}}.bsite-btn,.bsite-card{transition:transform .25s ease,box-shadow .25s ease}.bsite-btn:hover{transform:translateY(-2px)}.bsite-card:hover{transform:translateY(-5px);box-shadow:0 26px 50px -28px rgba(0,0,0,.55)}.bsite-photo{transition:transform .7s ease}.bsite-photo:hover{transform:scale(1.06)}@media (prefers-reduced-motion:reduce){.bsite-hero,.bsite-photo,.bsite-card,.bsite-btn{animation:none;transition:none}}` }} />
     </div>

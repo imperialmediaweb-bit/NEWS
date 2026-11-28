@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { getBusiness, reviewsOf, listBusinesses, isSpotlight, ratingOf, bizHref, collapseChains, categoryPhoto, nearby, storiesAbout, liveDeals } from "@/lib/directory";
 import { catBySlug } from "@/lib/directory-categories";
+import { ownerStats } from "@/lib/directory-owner";
 import { parseHours, openNow, rangeText, DAY_NAMES } from "@/lib/opening-hours";
 import { TZ } from "@/config/timezones";
 import { mockupOf } from "@/config/design-cfg";
@@ -56,6 +57,8 @@ export default async function BusinessPage({ params, searchParams }: { params: {
     storiesAbout(site.slug, b.name).catch(() => []),
   ]);
   const deals = await liveDeals(site.slug, { businessId: b.id }).catch(() => []);
+  // unclaimed listings show the owner how many people looked at them (a reason to claim)
+  const views30 = b.claimed ? 0 : ((await ownerStats(b.id, 30).catch(() => ({} as Record<string, number>))).view || 0);
   const bsite = await bizSiteFor(b.id).catch(() => null);
   const siteLive = !!bsite && isLive(bsite);
   const m = mockupOf(site.slug);
@@ -271,9 +274,10 @@ export default async function BusinessPage({ params, searchParams }: { params: {
           )}
 
           <div className="p-5 text-white" style={{ background: ink }}>
+            {!b.claimed && views30 >= 3 && <p className="mb-3 rounded-lg bg-white/10 px-3 py-2 text-[14px] font-bold ring-1 ring-white/20">👀 {views30} people viewed this business on {site.name} in the last 30 days.</p>}
             <h2 className="text-[17px] font-black">{b.claimed ? "Is this your business?" : "Own this business?"}</h2>
             <p className="mt-1.5 text-[14.5px] opacity-90">{b.claimed ? "Update your details or get to the top of the list with Business Spotlight." : "Claim it free to add photos, hours and a description, or get Business Spotlight: top of the list for 12 months plus a profile article."}</p>
-            <a href={`/directory/join?b=${b.slug}`} className="mt-3 inline-block px-4 py-2.5 text-[14px] font-black" style={{ background: acc }}>{b.claimed ? "Update or upgrade ›" : "Claim this listing ›"}</a>
+            <a href={`/directory/join?b=${b.slug}`} className="mt-3 inline-block rounded-full px-5 py-2.5 text-[14px] font-black shadow" style={{ background: acc }}>{b.claimed ? "Update or upgrade ›" : "Claim it free and see who's looking ›"}</a>
             <a href={`/directory/deal?b=${b.slug}`} className="mt-3 block rounded-lg bg-white/10 p-2.5 text-[13.5px] font-bold ring-1 ring-white/20 hover:bg-white/15">🏷 Post a deal or coupon on this page ($19) ›</a>
             <a href={`/api/directory/qr?b=${b.slug}&format=sign`} target="_blank" rel="noopener" className="mt-3 flex items-center gap-3 rounded-lg bg-white/10 p-2.5 text-[13.5px] font-bold ring-1 ring-white/20 hover:bg-white/15">
               {/* eslint-disable-next-line @next/next/no-img-element */}
