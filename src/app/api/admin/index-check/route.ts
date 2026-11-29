@@ -55,6 +55,13 @@ export async function GET(req: NextRequest) {
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 });
   }
+  // ?url=https://...: inspect that one page
+  const one = req.nextUrl.searchParams.get("url");
+  if (one) {
+    const host = new URL(one).hostname.replace(/^www\./, "");
+    const prop = (properties.get(host) || [])[0]?.siteUrl || `sc-domain:${host}`;
+    return NextResponse.json({ url: one, property: prop, result: await inspectUrl(token, prop, one) });
+  }
 
   const targets = (onlySlug
     ? Object.values(sites).filter((s) => s.slug === onlySlug)
