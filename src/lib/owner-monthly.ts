@@ -5,6 +5,7 @@ import { pressPageFor } from "@/config/press-industries";
 import { newOwnerToken } from "@/lib/directory-owner";
 import { optoutSig } from "@/lib/owner-drip";
 import { Resend } from "resend";
+import { isBotSubmitter } from "@/lib/bot-submitter";
 
 /**
  * "This month in your field": at most one email a month to an owner, and only
@@ -38,6 +39,7 @@ export async function sendOwnerMonthly(limit = 30): Promise<number> {
   for (const b of rows) {
     const site = sites[b.site_slug];
     if (!site) continue;
+    if (isBotSubmitter(b.owner_email)) continue;
     const q = async (sql: string) => Number((await pool.query(sql, [b.site_slug, b.city_slug, b.category, b.id]).catch(() => ({ rows: [{ n: 0 }] }))).rows[0]?.n || 0);
     const joined = await q(`SELECT COUNT(*)::int n FROM businesses WHERE site_slug = $1 AND city_slug = $2 AND category = $3 AND id <> $4 AND source = 'owner' AND status = 'active' AND created_at > now() - interval '30 days'`);
     const spot = await q(`SELECT COUNT(*)::int n FROM businesses WHERE site_slug = $1 AND city_slug = $2 AND category = $3 AND id <> $4 AND tier <> 'free' AND tier_until > now() AND tier_until - interval '12 months' > now() - interval '30 days'`);

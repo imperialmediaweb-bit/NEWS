@@ -5,6 +5,7 @@ import { newOwnerToken } from "@/lib/directory-owner";
 import { catBySlug } from "@/lib/directory-categories";
 import { pressPageFor } from "@/config/press-industries";
 import { Resend } from "resend";
+import { isBotSubmitter } from "@/lib/bot-submitter";
 
 /**
  * One follow-up email, 3 days after an owner listed or claimed their business
@@ -49,6 +50,7 @@ export async function sendOwnerDrip(limit = 40): Promise<number> {
      LIMIT $1`, [limit]).catch(() => ({ rows: [] as Row[] }));
   let n = 0;
   for (const b of rows) {
+    if (isBotSubmitter(b.owner_email)) continue;
     const step = [...STEPS].reverse().find((d) => b.days >= d);
     if (!step) continue;
     // one email per run, the latest step due, and never the same step twice

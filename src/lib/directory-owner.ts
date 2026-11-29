@@ -36,6 +36,7 @@ export async function sendOwnerWelcome(siteSlug: string, businessId: number) {
   const { rows } = await pool.query(`SELECT name, slug, city, owner_email FROM businesses WHERE id = $1`, [businessId]);
   const b = rows[0];
   if (!site || !b?.owner_email) return false;
+  if ((await import("@/lib/bot-submitter")).isBotSubmitter(b.owner_email)) return false;
   const token = await newOwnerToken(b.owner_email, siteSlug);
   const dash = `https://${site.domain}/directory/owner?t=${token}`;
   const page = `https://${site.domain}/directory/listing/${b.slug}`;
