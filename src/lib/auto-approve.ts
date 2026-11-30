@@ -51,6 +51,7 @@ export async function autoReviewClaims(): Promise<{ approved: number; duplicates
       await pool.query(`UPDATE business_claims SET status = 'rejected', reviewed_by = 'auto', reviewed_at = now() WHERE id = $1`, [c.id]);
       await pool.query(`UPDATE businesses SET status = 'hidden' WHERE id = $1 AND status = 'pending'`, [c.business_id]);
       duplicates++;
+      await duplicateNotice(c.site_slug, c.name, d.name || "").catch(() => null);
       continue;
     }
     // one person sending many listings (lead-gen networks) always goes to a person
@@ -78,4 +79,33 @@ export async function autoReviewClaims(): Promise<{ approved: number; duplicates
     }
   }
   return { approved, duplicates };
+}
+
+/**
+ * Someone sent the same business twice: one email, once, with the page that is
+ * already live (or waiting) and the paid way to the top of the list.
+ */
+async function duplicateNotice(siteSlug: string, sender: string, bizName: string) {
+  if (!process.env.RESEND_API_KEY || !bizName) return;
+  const { rows } = await pool.query(
+    `SELECT b.slug, b.status, c.email FROM business_claims c JOIN businesses b ON b.id = c.business_id
+      WHERE c.site_slug = $1 AND lower(c.data->>'name') = lower($2) AND b.status IN ('active', 'pending') ORDER BY c.id LIMIT 1`, [siteSlug, bizName]);
+  const r = rows[0];
+  if (!r?.email || (await import("@/lib/bot-submitter")).isBotSubmitter(r.email)) return;
+  await pool.query(`CREATE TABLE IF NOT EXISTS bulk_notices (sender TEXT PRIMARY KEY, sent_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+  const { rowCount } = await pool.query(`INSERT INTO bulk_notices (sender) VALUES ($1) ON CONFLICT DO NOTHING`, [`dup:${siteSlug}:${String(r.email).toLowerCase()}`]);
+  if (!rowCount) return;
+  const { sites } = await import("@/config/sites");
+  const { Resend } = await import("resend");
+  const site = sites[siteSlug];
+  if (!site) return;
+  const page = `https://${site.domain}/directory/listing/${r.slug}`;
+  const e = (x: string) => x.replace(/</g, "&lt;");
+  await new Resend(process.env.RESEND_API_KEY).emails.send({
+    from: `${site.name} <contact@alabama-express.com>`, to: r.email, replyTo: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
+    subject: `${bizName}: your listing is already ${r.status === "active" ? "live" : "with us"}`.slice(0, 180),
+    html: `<p>Hello${sender ? ` ${e(sender)}` : ""},</p><p>We received ${e(bizName)} more than once, so we kept one listing: each business gets <b>one free listing</b> in the ${e(site.state)} Business Guide.${r.status === "active" ? ` It's live here: <a href="${page}">${page}</a>` : " It goes live as soon as it's checked."}</p>
+<p>Want to be <b>first in your town</b>? Business Spotlight puts ${e(bizName)} at the top of its field for 12 months, with a profile article: $49, one-time. <a href="https://${site.domain}/directory/join?b=${r.slug}">Get Spotlight</a></p>
+<p>${e(site.name)}</p>`,
+  }).catch(() => null);
 }
