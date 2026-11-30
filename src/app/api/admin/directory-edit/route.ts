@@ -11,6 +11,21 @@ export async function GET(req: NextRequest) {
   const p = req.nextUrl.searchParams;
   const key = p.get("key") || req.headers.get("authorization")?.replace("Bearer ", "");
   if (!process.env.CRON_SECRET || key !== process.env.CRON_SECRET) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  // ?create=1&site=...&name=...&category=...&city=...: a listing requested by its owner (verified, active)
+  if (p.get("create") === "1") {
+    const { dirSchema, uniqueSlug } = await import("@/lib/directory");
+    const { catBySlug } = await import("@/lib/directory-categories");
+    const { slugOf } = await import("@/lib/topic-page");
+    await dirSchema();
+    const site = p.get("site") || "", name = (p.get("name") || "").slice(0, 160), city = (p.get("city") || "").slice(0, 120), cat = p.get("category") || "";
+    if (!site || !name || !city || !catBySlug(cat)) return NextResponse.json({ error: "site, name, city and a valid category are required" }, { status: 400 });
+    const slug = await uniqueSlug(site, name, slugOf(city));
+    const { rows } = await pool.query(
+      `INSERT INTO businesses (site_slug, slug, name, category, city, city_slug, address, zip, phone, website, description, owner_email, source, status, claimed)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'owner','active',TRUE) RETURNING id, slug`,
+      [site, slug, name, cat, city, slugOf(city), p.get("address"), p.get("zip"), p.get("phone"), p.get("website"), p.get("description"), p.get("owner_email")]);
+    return NextResponse.json({ created: rows[0] });
+  }
   const id = Number(p.get("id"));
   if (!id) {
     const { rows } = await pool.query(`SELECT id, name, slug, city, website, phone, owner_email, status FROM businesses WHERE site_slug = $1 AND name ILIKE $2 ORDER BY id LIMIT 20`, [p.get("site") || "", `%${p.get("q") || "§"}%`]);
