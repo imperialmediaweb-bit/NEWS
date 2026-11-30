@@ -127,7 +127,7 @@ export async function GET(request: NextRequest) {
         "SELECT slug, category, published_at FROM articles WHERE site_id = $1 ORDER BY published_at DESC LIMIT 10000",
         [siteId]
       );
-      const articlePages: SitemapEntry[] = articles.map((row: Record<string, unknown>) => ({
+      const articlePages: SitemapEntry[] = articles.filter((row: Record<string, unknown>) => /^[a-z0-9-]+$/i.test(String(row.slug))).map((row: Record<string, unknown>) => ({
         url: `${baseUrl}/${row.category}/${row.slug}`,
         lastModified: new Date(row.published_at as string),
         changeFrequency: "weekly",
