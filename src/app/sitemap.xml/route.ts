@@ -1,3 +1,4 @@
+import { siteStories } from "@/lib/related-stories";
 import { serviceTownsOf } from "@/config/service-towns";
 import { PRESS_INDUSTRIES } from "@/config/press-industries";
 import { STATE_CITIES, TEAMS } from "@/lib/pipeline/google-news";
@@ -80,14 +81,17 @@ export async function GET(request: NextRequest) {
   const cityNames = Array.from(new Set((STATE_CITIES[site.state] || []).concat(PLACES[site.state] || [])));
   const teamNames = (TEAMS[site.state] || STATE_FACTS[site.state]?.teams || []).filter((t) => t.length >= 4);
   const unit = site.state === "Louisiana" ? "parish" : "county";
+  // town service pages are noindex until the paper has 3+ recent stories from the town: list only those that aren't
+  const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const towns = (await Promise.all(serviceTownsOf(site.state).map(async (c) => ((await siteStories(site.slug, `\\m${esc(c)}\\M`, 30, 10).catch(() => [])).length >= 3 ? c : null)))).filter((c): c is string => !!c);
   const topicPages: SitemapEntry[] = [
     ...citiesWx(site.state).map(([c]) => ({ url: `${baseUrl}/weather/${slug(c)}`, lastModified: now, changeFrequency: "hourly" as const, priority: 0.75 })),
     { url: `${baseUrl}/press-release/law-firms`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.6 },
     { url: `${baseUrl}/sponsored-posts`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.6 },
-    ...serviceTownsOf(site.state).map((c) => ({ url: `${baseUrl}/place-an-obituary/${slug(c)}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.5 })),
-    ...serviceTownsOf(site.state).map((c) => ({ url: `${baseUrl}/advertise/${slug(c)}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.5 })),
+    ...towns.map((c) => ({ url: `${baseUrl}/place-an-obituary/${slug(c)}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.5 })),
+    ...towns.map((c) => ({ url: `${baseUrl}/advertise/${slug(c)}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.5 })),
     ...PRESS_INDUSTRIES.map((i) => ({ url: `${baseUrl}/press-release/${i.slug}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.6 })),
-    ...serviceTownsOf(site.state).map((c) => ({ url: `${baseUrl}/press-release/${slug(c)}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.5 })),
+    ...towns.map((c) => ({ url: `${baseUrl}/press-release/${slug(c)}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.5 })),
     ...cityNames.map((c) => ({ url: `${baseUrl}/city/${slug(c)}`, lastModified: now, changeFrequency: "daily" as const, priority: 0.8 })),
     ...(STATE_FACTS[site.state]?.counties || countiesOf(site.state).slice(0, 10)).map((c) => ({ url: `${baseUrl}/county/${slug(`${c} ${unit}`)}`, lastModified: now, changeFrequency: "daily" as const, priority: 0.7 })),
     ...teamNames.map((t) => ({ url: `${baseUrl}/team/${slug(t)}`, lastModified: now, changeFrequency: "daily" as const, priority: 0.75 })),
