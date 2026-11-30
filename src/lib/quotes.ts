@@ -32,7 +32,7 @@ export function quoteSchema() {
 type Pro = { id: number; name: string; phone: string | null; slug: string; owner_email: string | null; subscriber: boolean };
 const e = (x: unknown) => String(x ?? "").replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]!);
 
-export async function createQuote(q: { site: string; city_slug: string; city: string; category: string; name: string; email: string; phone: string; zip: string; details: string; ipHash: string }) {
+export async function createQuote(q: { site: string; city_slug: string; city: string; category: string; name: string; email: string; phone: string; zip: string; details: string; ipHash: string; hold?: boolean }) {
   await quoteSchema();
   const site = sites[q.site];
   const { rows } = await pool.query(`INSERT INTO quote_requests (site_slug, city_slug, city, category, name, email, phone, zip, details, ip_hash) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
@@ -47,7 +47,7 @@ export async function createQuote(q: { site: string; city_slug: string; city: st
      ORDER BY (b.owner_email IS NOT NULL) DESC, subscriber DESC, (b.tier <> 'free') DESC, b.rating_count > 0 DESC,
               (b.rating_sum::float / NULLIF(b.rating_count, 0)) DESC NULLS LAST, (b.phone IS NOT NULL) DESC, b.name
      LIMIT 6`, [q.site, q.city_slug, q.category]).catch(() => ({ rows: [] as Pro[] }));
-  const reachable = pros.filter((p) => p.owner_email).slice(0, 3);
+  const reachable = q.hold ? [] : pros.filter((p) => p.owner_email).slice(0, 3);
   const cat = catBySlug(q.category);
   const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
@@ -78,7 +78,7 @@ export async function createQuote(q: { site: string; city_slug: string; city: st
 ${callList.length ? `<p>Want to call now? These ${e(cat?.name.toLowerCase() || "businesses")} are listed in ${e(q.city)}:</p><ul>${callList.map((p) => `<li><a href="https://${site.domain}/directory/listing/${e(p.slug)}">${e(p.name)}</a>${p.phone ? ` · ${e(p.phone)}` : ""}</li>`).join("")}</ul>` : ""}
 <p>${site.name}</p>`,
     }).catch(() => null);
-    await resend.emails.send({ from: `${site.name} <contact@alabama-express.com>`, to: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com", subject: `[Quotes] ${cat?.one || q.category} in ${q.city}: sent to ${reachable.length}`, html: `<p>${e(q.details)}</p><p>${e(q.name)} &lt;${e(q.email)}&gt; ${e(q.phone)}</p><p>Sent to: ${reachable.map((p) => `${e(p.name)} (${p.subscriber ? "full" : "teaser"})`).join(", ") || "nobody reachable yet"}</p>` }).catch(() => null);
+    await resend.emails.send({ from: `${site.name} <contact@alabama-express.com>`, to: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com", subject: `[Quotes]${q.hold ? " [held: burst, likely a bot]" : ""} ${cat?.one || q.category} in ${q.city}: sent to ${reachable.length}`, html: `<p>${e(q.details)}</p><p>${e(q.name)} &lt;${e(q.email)}&gt; ${e(q.phone)}</p><p>Sent to: ${reachable.map((p) => `${e(p.name)} (${p.subscriber ? "full" : "teaser"})`).join(", ") || "nobody reachable yet"}</p>` }).catch(() => null);
   }
   return { sent: reachable.length, call: callList.map((p) => ({ name: p.name, phone: p.phone, slug: p.slug })) };
 }

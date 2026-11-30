@@ -22,10 +22,14 @@ export async function POST(req: NextRequest) {
   if (details.length < 15) return NextResponse.json({ error: "Tell us a little about the job (a sentence or two)." }, { status: 400 });
   if (b.consent !== true) return NextResponse.json({ error: "Please tick the box so we can share your request with local businesses." }, { status: 400 });
   await quoteSchema();
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const ipHash = crypto.createHash("sha256").update(ip).digest("hex");
   const { rows } = await pool.query(`SELECT COUNT(*)::int n FROM quote_requests WHERE (ip_hash = $1 OR lower(email) = lower($2)) AND created_at > now() - interval '24 hours'`, [ipHash, email]);
   if ((rows[0]?.n || 0) >= 3) return NextResponse.json({ error: "You've sent several requests today. Please try again tomorrow." }, { status: 429 });
-  const out = await createQuote({ site: site.slug, city_slug, city, category, name, email, phone, zip, details, ipHash });
+  // a burst of "different people" asking the same thing in the same town is a bot testing the form:
+  // keep it for the admin, send nothing to businesses
+  const { rows: burst } = await pool.query(`SELECT COUNT(*)::int n FROM quote_requests WHERE site_slug = $1 AND city_slug = $2 AND category = $3 AND created_at > now() - interval '2 hours'`, [site.slug, city_slug, category]);
+  const hold = (burst[0]?.n || 0) >= 2;
+  const out = await createQuote({ site: site.slug, city_slug, city, category, name, email, phone, zip, details, ipHash, hold });
   return NextResponse.json({ ok: true, ...out });
 }
