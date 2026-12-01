@@ -80,7 +80,9 @@ export async function POST(req: NextRequest) {
   const claimId = cl[0].id;
 
   if (tier === "free") {
-    if (process.env.RESEND_API_KEY) {
+    // free listings and claims are approved automatically (src/lib/auto-approve.ts): no email to the admin;
+    // the doubtful ones wait in /admin/directory
+    if (process.env.RESEND_API_KEY && process.env.NOTIFY_FREE_LISTINGS === "1") {
       await new Resend(process.env.RESEND_API_KEY).emails.send({
         from: `${site.name} <contact@alabama-express.com>`, to: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
         subject: `[Directory] ${mode === "claim" ? "Claim" : "New free listing"}: ${d.name} (${d.city})`.slice(0, 180),
