@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
   if (!biz) return NextResponse.json({ error: "Listing not found." }, { status: 404 });
   await dirSchema();
   await pool.query(`INSERT INTO business_removals (business_id, name, email, reason) VALUES ($1,$2,$3,$4)`, [biz.id, name, email, reason || null]);
-  if (process.env.RESEND_API_KEY) {
+  if (process.env.RESEND_API_KEY && process.env.NOTIFY_REMOVALS === "1") {
     await new Resend(process.env.RESEND_API_KEY).emails.send({
       from: `${site.name} <contact@alabama-express.com>`, to: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
       subject: `[Directory] Removal request: ${biz.name} (${biz.city})`.slice(0, 180),

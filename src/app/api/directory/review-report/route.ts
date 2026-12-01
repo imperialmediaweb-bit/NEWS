@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
   const { rowCount } = await pool.query(`INSERT INTO review_reports (review_id, ip_hash, reason) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, [id, ipHash, reason || null]);
   if (rowCount) {
     const { rows } = await pool.query(`UPDATE business_reviews r SET reports = reports + 1 FROM businesses b WHERE r.id = $1 AND b.id = r.business_id RETURNING r.body, r.rating, b.name, b.slug`, [id]);
-    if (rows[0] && process.env.RESEND_API_KEY) {
+    if (rows[0] && process.env.RESEND_API_KEY && process.env.NOTIFY_REVIEW_REPORTS === "1") {
       const e = (x: unknown) => String(x ?? "").replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]!);
       await new Resend(process.env.RESEND_API_KEY).emails.send({
         from: `${site.name} <contact@alabama-express.com>`, to: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
