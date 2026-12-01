@@ -111,8 +111,8 @@ export async function POST(req: NextRequest) {
       .catch(() => null);
   }
 
-  // tell the newsroom; a failed email never fails the submission
-  if (process.env.RESEND_API_KEY) {
+  // tell the newsroom only when asked (NOTIFY_SUBMISSIONS=1); the submissions wait in /admin/submissions
+  if (process.env.RESEND_API_KEY && process.env.NOTIFY_SUBMISSIONS === "1") {
     try {
       await new Resend(process.env.RESEND_API_KEY).emails.send({
         from: `${site.name} <contact@alabama-express.com>`,
