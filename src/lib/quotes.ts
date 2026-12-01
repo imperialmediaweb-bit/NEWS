@@ -78,7 +78,7 @@ export async function createQuote(q: { site: string; city_slug: string; city: st
 ${callList.length ? `<p>Want to call now? These ${e(cat?.name.toLowerCase() || "businesses")} are listed in ${e(q.city)}:</p><ul>${callList.map((p) => `<li><a href="https://${site.domain}/directory/listing/${e(p.slug)}">${e(p.name)}</a>${p.phone ? ` · ${e(p.phone)}` : ""}</li>`).join("")}</ul>` : ""}
 <p>${site.name}</p>`,
     }).catch(() => null);
-    await resend.emails.send({ from: `${site.name} <contact@alabama-express.com>`, to: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com", subject: `[Quotes]${q.hold ? " [held: burst, likely a bot]" : ""} ${cat?.one || q.category} in ${q.city}: sent to ${reachable.length}`, html: `<p>${e(q.details)}</p><p>${e(q.name)} &lt;${e(q.email)}&gt; ${e(q.phone)}</p><p>Sent to: ${reachable.map((p) => `${e(p.name)} (${p.subscriber ? "full" : "teaser"})`).join(", ") || "nobody reachable yet"}</p>` }).catch(() => null);
+    if (process.env.NOTIFY_QUOTES === "1") await resend.emails.send({ from: `${site.name} <contact@alabama-express.com>`, to: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com", subject: `[Quotes]${q.hold ? " [held: burst, likely a bot]" : ""} ${cat?.one || q.category} in ${q.city}: sent to ${reachable.length}`, html: `<p>${e(q.details)}</p><p>${e(q.name)} &lt;${e(q.email)}&gt; ${e(q.phone)}</p><p>Sent to: ${reachable.map((p) => `${e(p.name)} (${p.subscriber ? "full" : "teaser"})`).join(", ") || "nobody reachable yet"}</p>` }).catch(() => null);
   }
   return { sent: reachable.length, call: callList.map((p) => ({ name: p.name, phone: p.phone, slug: p.slug })) };
 }
