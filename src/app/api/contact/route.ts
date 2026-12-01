@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
+import pool from "@/lib/db";
 import { sites as siteConfigs, getSiteByDomain } from "@/config/sites";
 import { looksCommercial } from "@/lib/commercial-pitch";
 import { PRODUCTS } from "@/lib/paid";
@@ -23,7 +24,12 @@ export async function POST(req: NextRequest) {
 
     const fromAddress = `${siteName} <contact@alabama-express.com>`;
 
-    await resend.emails.send({
+    // every message is kept in /admin/contact; the email to the admin only when asked (NOTIFY_CONTACT=1)
+    await pool.query(`CREATE TABLE IF NOT EXISTS contact_messages (id SERIAL PRIMARY KEY, site TEXT, domain TEXT, department TEXT, name TEXT, email TEXT, subject TEXT, message TEXT, handled BOOLEAN NOT NULL DEFAULT FALSE, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+    await pool.query(`INSERT INTO contact_messages (site, domain, department, name, email, subject, message) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+      [String(siteName).slice(0, 100), String(siteDomain || "").slice(0, 100), String(department).slice(0, 60), String(name).slice(0, 200), String(email).slice(0, 200), String(subject).slice(0, 300), String(message).slice(0, 8000)]);
+
+    if (process.env.NOTIFY_CONTACT === "1") await resend.emails.send({
       from: fromAddress,
       to: CONTACT_EMAIL,
       replyTo: email,
@@ -75,7 +81,7 @@ export async function POST(req: NextRequest) {
     });
 
     // A business pitching its own website as a "tip" gets the sponsored offer by email
-    // (the newsroom still gets the message above).
+    // (the message itself is kept in /admin/contact).
     const host = (req.headers.get("host") || "").split(":")[0].replace(/^www\./, "");
     const site = getSiteByDomain(host);
     const e = (x: unknown) => String(x ?? "").replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]!);

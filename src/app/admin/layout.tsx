@@ -12,6 +12,7 @@ const navItems = [
   { href: "/admin/publish", label: "Publish", icon: Send },
   { href: "/admin/sales", label: "Sales", icon: TrendingUp },
   { href: "/admin/submissions", label: "News tips", icon: Inbox },
+  { href: "/admin/contact", label: "Contact messages", icon: Inbox },
   { href: "/admin/directory", label: "Directory", icon: Store },
   { href: "/admin/paid", label: "Paid & sponsored", icon: DollarSign },
   { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
