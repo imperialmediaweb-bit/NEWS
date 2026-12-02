@@ -44,6 +44,8 @@ type OvResult = {
 };
 
 let pausedUntil = 0;
+/** Photos picked lately (this process), so the same town photo is not reused story after story. */
+const recentPicks = new Set<string>();
 
 /**
  * Best landscape photo of at least 1000px for a query, or null.
@@ -81,9 +83,18 @@ export async function searchOpenverse(query: string, sources?: string): Promise<
     }
     if (!res.ok) return null;
     const data = (await res.json()) as { results?: OvResult[] };
-    const pick = (data.results || []).find(
+    // all photos that fit; then one not handed out recently, so every story about the same town
+    // doesn't get the same picture (it did: four Las Vegas stories in a row showed one shop front)
+    const ok = (data.results || []).filter(
       (r) => !r.mature && okPhoto(r) && (r.width || 0) >= 1000 && (r.width || 0) >= (r.height || 0) * 1.25 && LICENSE_NAMES[r.license] && /^https:\/\//.test(r.url)
     );
+    const fresh = ok.filter((r) => !recentPicks.has(r.url));
+    const pool = fresh.length ? fresh : ok;
+    const pick = pool[Math.floor(Math.random() * Math.min(pool.length, 8))];
+    if (pick) {
+      recentPicks.add(pick.url);
+      if (recentPicks.size > 400) recentPicks.delete(recentPicks.values().next().value as string);
+    }
     if (!pick) return null;
     const lic = `${LICENSE_NAMES[pick.license]}${pick.license_version && pick.license !== "pdm" && pick.license !== "cc0" ? ` ${pick.license_version}` : ""}`;
     const who = (pick.creator || "").replace(/\s+/g, " ").trim().slice(0, 80);
