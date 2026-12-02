@@ -27,16 +27,21 @@ export async function GET(req: NextRequest) {
        SELECT a.id, a.title, a.category, s.slug AS site, a.image_credit, a.published_at,
               substring(a.featured_image from '-([0-9a-f]{8,})-[0-9]+\\.webp$') AS h, a.site_id
          FROM articles a JOIN sites s ON s.id = a.site_id
-        WHERE a.published_at > now() - interval '30 days' AND a.featured_image IS NOT NULL)
+        WHERE coalesce(a.published_at, a.created_at, now()) > now() - ($2::int * interval '1 day') AND a.featured_image IS NOT NULL)
      SELECT id, title, category, site, image_credit FROM (
        SELECT x.*, row_number() OVER (PARTITION BY site_id, h ORDER BY published_at) AS rn FROM x WHERE h IS NOT NULL) y
-      WHERE rn > 1 ORDER BY published_at DESC LIMIT $1`,
-    [p.get("dry") ? 2000 : limit]) : await pool.query(
+      WHERE rn > 1 ORDER BY published_at DESC NULLS LAST LIMIT $1`,
+    [p.get("dry") ? 5000 : limit, Number(p.get("days") || 30)]) : await pool.query(
     `SELECT a.id, a.title, a.category, s.slug AS site, a.image_credit FROM articles a JOIN sites s ON s.id = a.site_id
       WHERE a.image_credit ~* $1 OR (a.image_credit ILIKE '%Public domain%' AND a.image_credit ~* '(Wikimedia|Flickr)')
       ORDER BY a.published_at DESC LIMIT $2`,
     [BAD, p.get("dry") ? 500 : limit]
   );
+  if (p.get("dry") && dupes) {
+    const per: Record<string, number> = {};
+    for (const r of rows) per[r.site] = (per[r.site] || 0) + 1;
+    return NextResponse.json({ found: rows.length, perSite: per });
+  }
   if (p.get("dry")) return NextResponse.json({ found: rows.length, sample: rows.slice(0, 15).map((r) => [r.site, r.title, r.image_credit]) });
   const done: Array<[number, string, string | null]> = [];
   for (const r of rows) {
