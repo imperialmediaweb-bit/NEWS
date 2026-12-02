@@ -77,7 +77,9 @@ export async function POST(req: NextRequest) {
   // Placed at the top: a reader who arrives from a search result showing the
   // old headline should see immediately that it was wrong, not discover it in
   // a footnote after reading the whole thing.
-  const notice = `<p><strong>Correction — ${noticeDate}:</strong> ${escapeHtml(
+  // label "Update" for added information (e.g. a statement from the other side), "Correction" for errors
+  const label = body.label === "Update" ? "Update" : "Correction";
+  const notice = `<p><strong>${label} — ${noticeDate}:</strong> ${escapeHtml(
     String(correction).trim()
   )}</p><hr />`;
 
@@ -97,6 +99,10 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // `append`: extra paragraphs added at the end of the article (plain text, one paragraph per blank line)
+  if (typeof body.append === "string" && body.append.trim()) {
+    base += String(body.append).trim().split(/\n\s*\n/).map((x) => `<p>${escapeHtml(x.trim())}</p>`).join("");
+  }
   const newContent = notice + base;
 
   const sets: string[] = ["content = $2"];
@@ -123,7 +129,7 @@ export async function POST(req: NextRequest) {
   const url = `https://${existing.domain}/${existing.category || "local-news"}/${existing.slug}`;
 
   // Ask Google to re-crawl so the corrected version replaces the cached one.
-  const reindexed = await submitGoogleIndexing(url, "URL_UPDATED").catch(() => false);
+  const reindexed = body.reindex === false ? false : await submitGoogleIndexing(url, "URL_UPDATED").catch(() => false);
 
   return NextResponse.json({
     ok: true,
