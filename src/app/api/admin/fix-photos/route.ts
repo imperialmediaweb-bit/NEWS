@@ -19,7 +19,19 @@ export async function GET(req: NextRequest) {
   const token = p.get("key") || req.headers.get("authorization")?.replace("Bearer ", "");
   if (!process.env.CRON_SECRET || token !== process.env.CRON_SECRET) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const limit = Math.min(Number(p.get("limit") || 40), 200);
-  const { rows } = await pool.query(
+  // ?dupes=1: stories of the last 30 days on the same paper that share one photo (same source, same
+  // stored hash); the oldest keeps it, the others get a new pick
+  const dupes = p.get("dupes") === "1";
+  const { rows } = dupes ? await pool.query(
+    `WITH x AS (
+       SELECT a.id, a.title, a.category, s.slug AS site, a.image_credit, a.published_at,
+              substring(a.featured_image from '-([0-9a-f]{8,})-[0-9]+\\.webp$') AS h, a.site_id
+         FROM articles a JOIN sites s ON s.id = a.site_id
+        WHERE a.published_at > now() - interval '30 days' AND a.featured_image IS NOT NULL)
+     SELECT id, title, category, site, image_credit FROM (
+       SELECT x.*, row_number() OVER (PARTITION BY site_id, h ORDER BY published_at) AS rn FROM x WHERE h IS NOT NULL) y
+      WHERE rn > 1 ORDER BY published_at DESC LIMIT $1`,
+    [p.get("dry") ? 2000 : limit]) : await pool.query(
     `SELECT a.id, a.title, a.category, s.slug AS site, a.image_credit FROM articles a JOIN sites s ON s.id = a.site_id
       WHERE a.image_credit ~* $1 OR (a.image_credit ILIKE '%Public domain%' AND a.image_credit ~* '(Wikimedia|Flickr)')
       ORDER BY a.published_at DESC LIMIT $2`,
