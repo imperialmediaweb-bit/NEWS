@@ -32,6 +32,8 @@ export default function AgencyPlans({ searchParams }: { searchParams: { paid?: s
       offer={{ name: `${a.name} press release plan`, cents: a.cents, audience: "PR agencies" }}
       faqs={[
         ["How do we send articles?", "After payment you get a private link to your agency page. There you pick the newspaper from the list of 50, paste the text, add a photo and send it. It goes live in about 30 minutes and you get the link by email, with a certificate and a delivery report. The page shows how many articles you have left this month."],
+        ["Can you decline an article?", "Yes. We review every article and may decline one that breaks our rules (banned subjects, misleading or unlawful content). A declined article counts toward the monthly total and the plan is not refunded."],
+        ["Can we put the same article on several papers?", "Each article of a plan is a different release on one paper. To publish one article on all 50 papers, each version rewritten, use All 50 States for $149."],
         ["Is there a contract?", "No. The plan renews monthly and you can cancel any time; it stays active until the end of the paid month."],
         ["Do unused articles carry over?", "No, the count starts again on the 1st of every month. A few days before the month ends we email you if you still have articles left."],
         ["What is not accepted?", "Cannabis and CBD, vaping, drugs or supplements, crypto offers, payday loans, adult content and weapons. Casino content is published at the separate 18+ price."],

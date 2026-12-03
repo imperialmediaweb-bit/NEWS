@@ -14,6 +14,7 @@ const ERRORS: Record<string, string> = {
   text: "Please give the client's name, a headline (8+ characters) and the article text (a few sentences at least).",
   website: "The website must start with http:// or https://",
   photo: "The photo must be JPG, PNG or WebP, up to 8 MB.",
+  same: "You already sent this article. Each article of the plan must be a different release. To publish one article on all 50 papers, use All 50 States ($149) below.",
 };
 
 export default async function AgencySubmit({ searchParams }: { searchParams: { a?: string; t?: string; sent?: string; error?: string; what?: string } }) {
@@ -48,9 +49,14 @@ export default async function AgencySubmit({ searchParams }: { searchParams: { a
           <label className="block text-[14px] font-semibold">Article text<textarea name="body" required minLength={80} maxLength={12000} rows={14} className={input} /></label>
           <label className="block text-[14px] font-semibold">Photo (optional, JPG/PNG/WebP up to 8 MB)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block text-[14px]" /></label>
           <button className="px-5 py-3 text-[16px] font-black text-white" style={{ background: site.accent || "#b91c1c" }}>Publish article ›</button>
-          <p className="text-[13px] text-gray-600">Published as a press release, labelled, links marked rel=&quot;sponsored&quot;. Not accepted: cannabis and CBD, vaping, drugs or supplements, crypto offers, payday loans, adult content, weapons.</p>
+          <p className="text-[13px] text-gray-600">Published as a press release, labelled, links marked rel=&quot;sponsored&quot;. Each article must be a different release. Not accepted: cannabis and CBD, vaping, drugs or supplements, crypto offers, payday loans, adult content, weapons.</p>
         </form>
       )}
+      <a href="/all-50-states" className="mt-8 flex flex-col gap-1 border-2 border-gray-900 bg-white p-5 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between">
+        <span><b className="block text-[17px]">One article on all 50 state papers</b><span className="text-[14.5px] text-gray-700">The same release on every paper, each version rewritten. Paid separately, not counted in your plan.</span></span>
+        <span className="mt-2 shrink-0 bg-gray-900 px-4 py-2.5 text-[14px] font-black text-white sm:mt-0">All 50 states: $149 ›</span>
+      </a>
+      <p className="mt-6 text-[13px] text-gray-600">We review every article and may decline one that breaks our rules (banned subjects, misleading or unlawful content). A declined article counts toward your monthly total, and the plan is not refunded.</p>
       <p className="mt-8 text-[14px] text-gray-600">Keep this page&apos;s link private: it is your key. To cancel the plan, reply to your welcome email.</p>
     </main>
   );

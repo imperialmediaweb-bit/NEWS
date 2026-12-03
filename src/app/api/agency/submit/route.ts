@@ -34,6 +34,12 @@ export async function POST(req: NextRequest) {
   if (!paper) return back("error=paper");
   if (title.length < 8 || body.length < 80 || !client) return back("error=text");
   if (website && !/^https?:\/\//i.test(website)) return back("error=website");
+  // each article of the plan is a different release: the same one again is refused (one article on
+  // many papers is the All 50 States product)
+  const { rows: same } = await pool.query(
+    `SELECT 1 FROM paid_orders WHERE source_info = $1 AND (lower(title) = lower($2) OR left(regexp_replace(lower(body), '\\s+', ' ', 'g'), 400) = left(regexp_replace(lower($3), '\\s+', ' ', 'g'), 400)) LIMIT 1`,
+    [`agency:${ag.id}`, title, body]).catch(() => ({ rows: [] }));
+  if (same.length) return back("error=same");
   const banned = bannedReason(title, body, client, website);
   if (banned) return back(`error=banned&what=${encodeURIComponent(banned)}`);
 
