@@ -6,7 +6,7 @@ import { sites } from "@/config/sites";
 import { ensurePaidTable, verifyStripe, PRODUCTS, type Product } from "@/lib/paid";
 import { Resend } from "resend";
 import { applyClaim } from "@/lib/directory";
-import { agencyPlan } from "@/lib/agency-plans";
+import { agencyPlan, ensureAgencyTable, agencyLink } from "@/lib/agency-plans";
 
 /** Stripe webhook: checkout.session.completed marks the order paid and tells the newsroom. */
 export const dynamic = "force-dynamic";
@@ -43,6 +43,8 @@ export async function POST(req: NextRequest) {
   // a directory listing's subscription ended (cancelled or unpaid): take it off the site
   if (event.type === "customer.subscription.deleted" && event.data.object.metadata?.kind === "agency_plan") {
     const m = event.data.object.metadata;
+    await ensureAgencyTable().catch(() => null);
+    await pool.query(`UPDATE agency_subs SET status = 'canceled' WHERE stripe_subscription = $1`, [event.data.object.id]).catch(() => null);
     await notify(ADMIN_TO(), `[Agency plan] Canceled: ${m.agency || ""} (${agencyPlan(m.plan)?.name || m.plan})`, `<p>The ${esc(agencyPlan(m.plan)?.name || m.plan)} plan of <b>${esc(m.agency)}</b> ended.</p>`);
     return NextResponse.json({ ok: true });
   }
@@ -80,11 +82,17 @@ export async function POST(req: NextRequest) {
     const o = event.data.object, m = o.metadata!;
     const plan = agencyPlan(m.plan), site = sites[m.site] || Object.values(sites)[0];
     const email = o.customer_details?.email || o.customer_email || "";
-    await notify(ADMIN_TO(), `[PAID] Agency plan: ${m.agency} – ${plan?.name || m.plan}`, `<p><b>${esc(m.agency)}</b> (${esc(email)}) started <b>${esc(plan?.name || m.plan)}</b>, $${((o.amount_total || plan?.cents || 0) / 100).toFixed(0)}/month, from ${esc(site.name)}.</p><p>They will send releases to releases@${esc(site.domain)}; publish them from the admin without a charge.</p>`);
+    await ensureAgencyTable().catch(() => null);
+    const { rows: sub } = await pool.query<{ id: number }>(
+      `INSERT INTO agency_subs (email, agency, plan, site_slug, stripe_subscription) VALUES ($1,$2,$3,$4,$5)
+       ON CONFLICT (stripe_subscription) DO UPDATE SET status = 'active' RETURNING id`,
+      [email, m.agency || "Agency", m.plan, site.slug, o.subscription || `session:${o.id}`]).catch(() => ({ rows: [] as { id: number }[] }));
+    const link = sub[0] ? agencyLink(site.domain, sub[0].id) : "";
+    await notify(ADMIN_TO(), `[PAID] Agency plan: ${m.agency} – ${plan?.name || m.plan}`, `<p><b>${esc(m.agency)}</b> (${esc(email)}) started <b>${esc(plan?.name || m.plan)}</b>, $${((o.amount_total || plan?.cents || 0) / 100).toFixed(0)}/month, from ${esc(site.name)}.</p><p>They send releases from their own page; each goes live by itself in about 30 minutes, like a paid release (you can still stop it in /admin/paid).</p>`);
     if (process.env.RESEND_API_KEY && email && plan) await sendCustomer(new Resend(process.env.RESEND_API_KEY), site.name, {
-      to: email, replyTo: `releases@${site.domain}`,
+      to: email, replyTo: ADMIN_TO(),
       subject: `${site.name}: your ${plan.name} plan is active`,
-      html: `<p>Hello ${esc(m.agency)},</p><p>Thank you, your <b>${esc(plan.name)}</b> plan is active: ${esc(plan.short)}, $${(plan.cents / 100).toFixed(0)} a month.</p><p><b>To publish a release</b>, reply to this email or write to <a href="mailto:releases@${esc(site.domain)}">releases@${esc(site.domain)}</a> with:</p><ul><li>the text of the release (headline and body)</li><li>a photo, if you have one, and its credit</li><li>the state paper you want it on${plan.id === "national" ? " (or \"all 50\")" : ""}</li></ul><p>Releases are reviewed and published within one business day. You'll get the link, a certificate of publication and a delivery report for each one.</p><p>The plan renews monthly; you can cancel any time by replying to this email.</p><p>${esc(site.name)}</p>`,
+      html: `<p>Hello ${esc(m.agency)},</p><p>Thank you, your <b>${esc(plan.name)}</b> plan is active: ${plan.quota} articles a month, $${(plan.cents / 100).toFixed(0)} a month.</p><p><b>To publish an article</b>, open your agency page, choose the newspaper from the list of 50, paste the text and send it. It goes live within about 30 minutes, and you get the link by email, with a certificate of publication and a delivery report.</p><p style="margin:22px 0"><a href="${link}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Open my agency page</a></p><p>Keep this email: the button is your private link. The page also shows how many articles you have left this month.</p><p>The plan renews monthly; to cancel, just reply to this email.</p><p>${esc(site.name)}</p>`,
     }).catch(() => null);
     return NextResponse.json({ ok: true });
   }

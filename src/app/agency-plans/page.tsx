@@ -31,9 +31,9 @@ export default function AgencyPlans({ searchParams }: { searchParams: { paid?: s
       source={`${site.name} · agency plans`}
       offer={{ name: `${a.name} press release plan`, cents: a.cents, audience: "PR agencies" }}
       faqs={[
-        ["How do we send releases?", `Reply to the welcome email or write to releases@${site.domain} with the text, photo and the paper you want. Releases are reviewed and published within one business day.`],
+        ["How do we send articles?", "After payment you get a private link to your agency page. There you pick the newspaper from the list of 50, paste the text, add a photo and send it. It goes live in about 30 minutes and you get the link by email, with a certificate and a delivery report. The page shows how many articles you have left this month."],
         ["Is there a contract?", "No. The plan renews monthly and you can cancel any time; it stays active until the end of the paid month."],
-        ["Do unused releases carry over?", "No, the count resets every month."],
+        ["Do unused articles carry over?", "No, the count starts again on the 1st of every month. A few days before the month ends we email you if you still have articles left."],
         ["What is not accepted?", "Cannabis and CBD, vaping, drugs or supplements, crypto offers, payday loans, adult content and weapons. Casino content is published at the separate 18+ price."],
         ["Are links do-follow?", `Links in paid content are marked rel="sponsored", as Google requires. That keeps your clients and our sites safe from penalties.`],
       ]}
@@ -59,7 +59,7 @@ export default function AgencyPlans({ searchParams }: { searchParams: { paid?: s
         </div>
         <div id="network" className="mt-8 scroll-mt-24">
           <h2 className="text-[22px] font-black">The 50 state news sites you can choose from</h2>
-          <p className="mt-1 text-[15px] text-gray-700">Pick one for each release; tell us which in your email.</p>
+          <p className="mt-1 text-[15px] text-gray-700">After payment you pick one from this list for each article, on your agency page.</p>
           <ul className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-[15px] sm:grid-cols-2 md:grid-cols-3">
             {Object.values(sites).sort((x, y) => x.state.localeCompare(y.state)).map((x) => (
               <li key={x.slug}><b>{x.state}</b>: <a href={`https://${x.domain}`} className="underline">{x.name}</a> <span className="text-gray-500">({x.domain})</span></li>
