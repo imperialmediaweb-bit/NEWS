@@ -24,7 +24,7 @@ export default function AgencyPlans({ searchParams }: { searchParams: { paid?: s
     <SpecialPage
       site={site}
       path="/agency-plans"
-      h1="Monthly press release plans for PR agencies"
+      h1="Monthly press release plans for PR agencies: all 50 state news sites, not just one"
       answer={`PR agencies publish their clients' press releases and sponsored stories on ${site.name} and the other 49 state news sites of the Express network with a monthly plan: ${usd(a.cents)} a month for up to 5 releases, ${usd(b.cents)} for 10 or ${usd(c.cents)} for 15, each on the state paper that fits the client. Paid by card, cancel any time. Every release gets a certificate of publication and a delivery report.`}
       storiesTitle={`Recent business news on ${site.name}`}
       storiesPattern={`\\m(business|company|announces)\\M`}
