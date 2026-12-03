@@ -88,6 +88,7 @@ export async function GET(request: NextRequest) {
     ...citiesWx(site.state).map(([c]) => ({ url: `${baseUrl}/weather/${slug(c)}`, lastModified: now, changeFrequency: "hourly" as const, priority: 0.75 })),
     { url: `${baseUrl}/press-release/law-firms`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.6 },
     { url: `${baseUrl}/sponsored-posts`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.6 },
+    { url: `${baseUrl}/agency-plans`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.5 },
     ...towns.map((c) => ({ url: `${baseUrl}/place-an-obituary/${slug(c)}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.5 })),
     ...towns.map((c) => ({ url: `${baseUrl}/advertise/${slug(c)}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.5 })),
     ...PRESS_INDUSTRIES.map((i) => ({ url: `${baseUrl}/press-release/${i.slug}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.6 })),

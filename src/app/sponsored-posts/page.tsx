@@ -39,7 +39,7 @@ export default function SponsoredPosts() {
         ["How much is a sponsored post?", `${p} per article on ${site.name}, ${feat} with 7 days on the homepage, or $149 for the same article on all 50 state news sites. One-time, no contract.`],
         ["Are the links do-follow?", `No. Links in paid content are marked rel="sponsored", as Google's rules require. That keeps your client and our sites safe from penalties; the value is the placement on a real state news site, its readers and search visibility.`],
         ["Is the article labelled?", `Yes, "Sponsored" (or "Press release" for releases). We never pass paid content off as our own reporting.`],
-        ["Do you offer agency volume?", "Yes. Order each article here, or write to us for a monthly batch across several states; you get one invoice and a report with every link."],
+        ["Do you offer agency volume?", "Yes: monthly agency plans from $299 for 10 releases, on the Agency plans page. Or order each article here."],
         ["What is not accepted?", "Cannabis, vaping, drugs or supplements, crypto offers, payday loans, adult content, weapons, and casino content except at the separate 18+ price."],
         ["Can you write the article?", "Use “Write it for me” in the form: it drafts the article from your facts only, and “Check my text” reviews it before you pay."],
       ]}
@@ -56,6 +56,10 @@ export default function SponsoredPosts() {
         <a href="/all-50-states" className="mt-6 flex flex-col gap-1 border-2 border-gray-900 bg-white p-5 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between">
           <span><b className="block text-[17px]">One article on all 50 state news sites</b><span className="text-[14.5px] text-gray-700">Live within 24 hours, with a report of every link.</span></span>
           <span className="mt-2 shrink-0 bg-gray-900 px-4 py-2.5 text-[14px] font-black text-white sm:mt-0">All 50 states: $149 ›</span>
+        </a>
+        <a href="/agency-plans" className="mt-4 flex flex-col gap-1 border-2 border-gray-900 bg-white p-5 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between">
+          <span><b className="block text-[17px]">An agency with many clients?</b><span className="text-[14.5px] text-gray-700">Monthly plans: 10 releases for $299, unlimited for $599.</span></span>
+          <span className="mt-2 shrink-0 bg-gray-900 px-4 py-2.5 text-[14px] font-black text-white sm:mt-0">Agency plans ›</span>
         </a>
         <nav aria-label="Network" className="mt-8 flex flex-wrap gap-x-4 gap-y-2 text-[14.5px]">
           <b>The network:</b>

@@ -1,0 +1,63 @@
+import type { Metadata } from "next";
+import { siteFromHeaders } from "@/lib/topic-page";
+import { SpecialPage } from "@/lib/special-page";
+import { AGENCY_PLANS } from "@/lib/agency-plans";
+
+/** Monthly plans for PR agencies: card payment through Stripe, releases sent by email. */
+export const dynamic = "force-dynamic";
+const usd = (c: number) => `$${(c / 100).toFixed(0)}`;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const site = siteFromHeaders();
+  return {
+    title: `Press Release Plans for PR Agencies: 50 U.S. State News Sites from ${usd(AGENCY_PLANS[0].cents)}/month`,
+    description: `Monthly plans for PR agencies on ${site.name} and the 50-state Express news network: 10 releases a month for ${usd(AGENCY_PLANS[0].cents)}, unlimited for ${usd(AGENCY_PLANS[1].cents)}, or 10 releases on all 50 papers for ${usd(AGENCY_PLANS[2].cents)}. Cancel any time.`,
+    alternates: { canonical: `https://${site.domain}/agency-plans` },
+  };
+}
+
+export default function AgencyPlans({ searchParams }: { searchParams: { paid?: string; cancelled?: string; error?: string } }) {
+  const site = siteFromHeaders();
+  const [a, u, n] = AGENCY_PLANS;
+  return (
+    <SpecialPage
+      site={site}
+      path="/agency-plans"
+      h1="Monthly press release plans for PR agencies"
+      answer={`PR agencies publish their clients' press releases and sponsored stories on ${site.name} and the other 49 state news sites of the Express network with a monthly plan: ${a.name}, ${usd(a.cents)} a month for up to 10 releases on any one paper; ${u.name}, ${usd(u.cents)} a month for unlimited releases; ${n.name}, ${usd(n.cents)} a month for 10 releases, each on all 50 papers. Paid by card, cancel any time. Every release gets a certificate of publication and a delivery report.`}
+      storiesTitle={`Recent business news on ${site.name}`}
+      storiesPattern={`\\m(business|company|announces)\\M`}
+      source={`${site.name} · agency plans`}
+      offer={{ name: `${a.name} press release plan`, cents: a.cents, audience: "PR agencies" }}
+      faqs={[
+        ["How do we send releases?", `Reply to the welcome email or write to releases@${site.domain} with the text, photo and the paper you want. Releases are reviewed and published within one business day.`],
+        ["Is there a contract?", "No. The plan renews monthly and you can cancel any time; it stays active until the end of the paid month."],
+        ["Do unused releases carry over?", "No, the count resets every month."],
+        ["What is not accepted?", "Cannabis and CBD, vaping, drugs or supplements, crypto offers, payday loans, adult content and weapons. Casino content is published at the separate 18+ price."],
+        ["Are links do-follow?", `Links in paid content are marked rel="sponsored", as Google requires. That keeps your clients and our sites safe from penalties.`],
+      ]}
+    >
+      <section id="plans">
+        {searchParams.paid && <p className="mb-6 rounded bg-green-50 p-4 font-semibold text-green-900">Payment received, thank you. Your plan is active; we have emailed you how to send your first release.</p>}
+        {searchParams.cancelled && <p className="mb-6 rounded bg-yellow-50 p-4 text-yellow-900">Payment was cancelled; nothing was charged.</p>}
+        {searchParams.error && <p className="mb-6 rounded bg-red-50 p-4 text-red-900">Please fill in your agency name and a valid email, then try again.</p>}
+        <h2 className="text-[24px] font-black">Choose a plan</h2>
+        <div className="mt-5 grid gap-5 md:grid-cols-3">
+          {AGENCY_PLANS.map((p) => (
+            <form key={p.id} method="post" action="/api/agency/checkout" className="flex flex-col border-2 border-gray-900 bg-white p-5">
+              <input type="hidden" name="plan" value={p.id} />
+              <b className="text-[19px]">{p.name}</b>
+              <span className="mt-1 text-[28px] font-black">{usd(p.cents)}<span className="text-[15px] font-semibold text-gray-600">/month</span></span>
+              <ul className="mt-3 flex-1 space-y-1.5 text-[15px]">{p.points.map((x) => <li key={x}>✅ {x}</li>)}</ul>
+              <label className="mt-4 text-[13px] font-semibold">Agency name<input name="agency" required maxLength={120} className="mt-1 block w-full border border-gray-400 px-3 py-2 text-[15px] font-normal" /></label>
+              <label className="mt-2 text-[13px] font-semibold">Email<input name="email" type="email" required maxLength={200} className="mt-1 block w-full border border-gray-400 px-3 py-2 text-[15px] font-normal" /></label>
+              <button className="mt-4 px-4 py-3 text-[15px] font-black text-white" style={{ background: site.accent || "#b91c1c" }}>Start {p.name} ›</button>
+            </form>
+          ))}
+        </div>
+        <p className="mt-4 text-[14px] text-gray-600">Secure card payment by Stripe. Renews monthly, cancel any time.</p>
+        <p className="mt-6 text-[15px]">Just one release? <a href="/press-release" className="font-semibold underline">Press release, $49</a> · <a href="/sponsored-posts" className="font-semibold underline">Sponsored post</a> · <a href="/all-50-states" className="font-semibold underline">All 50 states, $149</a></p>
+      </section>
+    </SpecialPage>
+  );
+}

@@ -6,6 +6,7 @@ import { sites } from "@/config/sites";
 import { ensurePaidTable, verifyStripe, PRODUCTS, type Product } from "@/lib/paid";
 import { Resend } from "resend";
 import { applyClaim } from "@/lib/directory";
+import { agencyPlan } from "@/lib/agency-plans";
 
 /** Stripe webhook: checkout.session.completed marks the order paid and tells the newsroom. */
 export const dynamic = "force-dynamic";
@@ -37,9 +38,14 @@ export async function POST(req: NextRequest) {
   const raw = await req.text();
   const secret = process.env.STRIPE_NEWS_WEBHOOK_SECRET;
   if (!secret || !verifyStripe(raw, req.headers.get("stripe-signature") || "", secret)) return NextResponse.json({ error: "bad signature" }, { status: 400 });
-  const event = JSON.parse(raw) as { type: string; data: { object: { id: string; payment_status?: string; subscription?: string | null; metadata?: Record<string, string> } } };
+  const event = JSON.parse(raw) as { type: string; data: { object: { id: string; payment_status?: string; subscription?: string | null; metadata?: Record<string, string>; customer_email?: string | null; customer_details?: { email?: string | null } | null; amount_total?: number | null } } };
   await ensurePaidTable();
   // a directory listing's subscription ended (cancelled or unpaid): take it off the site
+  if (event.type === "customer.subscription.deleted" && event.data.object.metadata?.kind === "agency_plan") {
+    const m = event.data.object.metadata;
+    await notify(ADMIN_TO(), `[Agency plan] Canceled: ${m.agency || ""} (${agencyPlan(m.plan)?.name || m.plan})`, `<p>The ${esc(agencyPlan(m.plan)?.name || m.plan)} plan of <b>${esc(m.agency)}</b> ended.</p>`);
+    return NextResponse.json({ ok: true });
+  }
   if (event.type === "customer.subscription.deleted") {
     await pool.query("UPDATE paid_orders SET status = 'ended' WHERE stripe_subscription = $1 AND product = 'listing'", [event.data.object.id]);
     await pool.query("UPDATE business_sites SET status = 'canceled' WHERE stripe_subscription = $1", [event.data.object.id]).catch(() => null);
@@ -67,6 +73,19 @@ export async function POST(req: NextRequest) {
     if (sub) await pool.query("UPDATE business_sites SET status = 'active' WHERE stripe_subscription = $1 AND status IN ('past_due', 'active')", [sub]).catch(() => null);
     const b = sub ? await siteBySub(sub) : undefined;
     if (b?.level === "premium") await extendPremium(b.business_id, b.plan);
+    return NextResponse.json({ ok: true });
+  }
+  // PR agency monthly plan started: tell the newsroom, and the agency how to send releases
+  if (event.type === "checkout.session.completed" && event.data.object.metadata?.kind === "agency_plan") {
+    const o = event.data.object, m = o.metadata!;
+    const plan = agencyPlan(m.plan), site = sites[m.site] || Object.values(sites)[0];
+    const email = o.customer_details?.email || o.customer_email || "";
+    await notify(ADMIN_TO(), `[PAID] Agency plan: ${m.agency} – ${plan?.name || m.plan}`, `<p><b>${esc(m.agency)}</b> (${esc(email)}) started <b>${esc(plan?.name || m.plan)}</b>, $${((o.amount_total || plan?.cents || 0) / 100).toFixed(0)}/month, from ${esc(site.name)}.</p><p>They will send releases to releases@${esc(site.domain)}; publish them from the admin without a charge.</p>`);
+    if (process.env.RESEND_API_KEY && email && plan) await sendCustomer(new Resend(process.env.RESEND_API_KEY), site.name, {
+      to: email, replyTo: `releases@${site.domain}`,
+      subject: `${site.name}: your ${plan.name} plan is active`,
+      html: `<p>Hello ${esc(m.agency)},</p><p>Thank you, your <b>${esc(plan.name)}</b> plan is active: ${esc(plan.short)}, $${(plan.cents / 100).toFixed(0)} a month.</p><p><b>To publish a release</b>, reply to this email or write to <a href="mailto:releases@${esc(site.domain)}">releases@${esc(site.domain)}</a> with:</p><ul><li>the text of the release (headline and body)</li><li>a photo, if you have one, and its credit</li><li>the state paper you want it on${plan.id === "national" ? " (or \"all 50\")" : ""}</li></ul><p>Releases are reviewed and published within one business day. You'll get the link, a certificate of publication and a delivery report for each one.</p><p>The plan renews monthly; you can cancel any time by replying to this email.</p><p>${esc(site.name)}</p>`,
+    }).catch(() => null);
     return NextResponse.json({ ok: true });
   }
   // Business Website subscription started
