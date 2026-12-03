@@ -7,15 +7,15 @@ export type AgencyPlan = { id: string; name: string; cents: number; short: strin
 export const AGENCY_PLANS: AgencyPlan[] = [
   {
     id: "agency5", name: "Agency 5", cents: 9900, short: "5 releases a month on any of the 50 papers",
-    points: ["Up to 5 press releases or sponsored stories a month", "On any of the 50 state papers, your choice each time", "About $20 per release instead of $49"],
+    points: ["5 articles a month (press releases or sponsored stories)", "Each article is published on one newspaper you pick, in any of the 50 states", "You pay about $20 per article instead of $49"],
   },
   {
     id: "agency10", name: "Agency 10", cents: 16900, short: "10 releases a month on any of the 50 papers", popular: true,
-    points: ["Up to 10 press releases or sponsored stories a month", "On any of the 50 state papers, your choice each time", "About $17 per release instead of $49"],
+    points: ["10 articles a month (press releases or sponsored stories)", "Each article is published on one newspaper you pick, in any of the 50 states", "You pay about $17 per article instead of $49"],
   },
   {
     id: "agency15", name: "Agency 15", cents: 22900, short: "15 releases a month on any of the 50 papers",
-    points: ["Up to 15 press releases or sponsored stories a month", "On any of the 50 state papers, your choice each time", "About $15 per release instead of $49"],
+    points: ["15 articles a month (press releases or sponsored stories)", "Each article is published on one newspaper you pick, in any of the 50 states", "You pay about $15 per article instead of $49"],
   },
 ];
 
