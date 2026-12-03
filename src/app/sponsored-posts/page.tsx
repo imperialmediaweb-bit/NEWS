@@ -39,7 +39,7 @@ export default function SponsoredPosts() {
         ["How much is a sponsored post?", `${p} per article on ${site.name}, ${feat} with 7 days on the homepage, or $149 for the same article on all 50 state news sites. One-time, no contract.`],
         ["Are the links do-follow?", `No. Links in paid content are marked rel="sponsored", as Google's rules require. That keeps your client and our sites safe from penalties; the value is the placement on a real state news site, its readers and search visibility.`],
         ["Is the article labelled?", `Yes, "Sponsored" (or "Press release" for releases). We never pass paid content off as our own reporting.`],
-        ["Do you offer agency volume?", "Yes: monthly agency plans for 5, 10 or 15 releases, from $179, on the Agency plans page. Or order each article here."],
+        ["Do you offer agency volume?", "Yes: monthly agency plans for 5, 10 or 15 releases, from $99, on the Agency plans page. Or order each article here."],
         ["What is not accepted?", "Cannabis, vaping, drugs or supplements, crypto offers, payday loans, adult content, weapons, and casino content except at the separate 18+ price."],
         ["Can you write the article?", "Use “Write it for me” in the form: it drafts the article from your facts only, and “Check my text” reviews it before you pay."],
       ]}
