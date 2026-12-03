@@ -31,7 +31,11 @@ export function ensureAgencyTable() {
       id SERIAL PRIMARY KEY, email TEXT NOT NULL, agency TEXT NOT NULL, plan VARCHAR(20) NOT NULL,
       site_slug VARCHAR(100), stripe_subscription TEXT UNIQUE, status VARCHAR(20) NOT NULL DEFAULT 'active',
       created_at TIMESTAMPTZ NOT NULL DEFAULT now())`)
-    .then(() => pool.query(`ALTER TABLE agency_subs ADD COLUMN IF NOT EXISTS reminded_month TEXT`))
+    .then(() => pool.query(`ALTER TABLE agency_subs ADD COLUMN IF NOT EXISTS reminded_month TEXT;
+      ALTER TABLE agency_subs ADD COLUMN IF NOT EXISTS logo_url TEXT;
+      ALTER TABLE agency_subs ADD COLUMN IF NOT EXISTS display_name TEXT;
+      ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS units INT;
+      ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS upgraded_order_id INT`))
     .catch((e) => { ready = null; throw e; });
   return ready;
 }
@@ -42,7 +46,7 @@ export const agencyToken = (id: number) =>
 
 export const agencyLink = (domain: string, id: number) => `https://${domain}/agency-plans/submit?a=${id}&t=${agencyToken(id)}`;
 
-export type AgencySub = { id: number; email: string; agency: string; plan: string; site_slug: string | null; status: string };
+export type AgencySub = { id: number; email: string; agency: string; plan: string; site_slug: string | null; status: string; logo_url: string | null; display_name: string | null };
 
 /** The agency behind a submit link, if the key is right; with how many releases it has sent this month. */
 export async function agencyFromLink(a: string | null | undefined, t: string | null | undefined): Promise<(AgencySub & { used: number }) | null> {
@@ -51,16 +55,16 @@ export async function agencyFromLink(a: string | null | undefined, t: string | n
   const want = agencyToken(id);
   if (!crypto.timingSafeEqual(Buffer.from(want), Buffer.from(t))) return null;
   await ensureAgencyTable();
-  const { rows } = await pool.query<AgencySub>(`SELECT id, email, agency, plan, site_slug, status FROM agency_subs WHERE id = $1`, [id]);
+  const { rows } = await pool.query<AgencySub>(`SELECT id, email, agency, plan, site_slug, status, logo_url, display_name FROM agency_subs WHERE id = $1`, [id]);
   if (!rows[0]) return null;
   const used = await agencyUsed(id);
   return { ...rows[0], used };
 }
 
-/** Releases sent this calendar month (UTC). */
+/** Articles used this calendar month (UTC); casino, betting and 18+ articles count as 2. All-50 orders are paid apart. */
 export async function agencyUsed(id: number): Promise<number> {
   const { rows } = await pool.query<{ n: number }>(
-    `SELECT COUNT(*)::int n FROM paid_orders WHERE source_info = $1 AND created_at >= date_trunc('month', now())`, [`agency:${id}`]).catch(() => ({ rows: [{ n: 0 }] }));
+    `SELECT COALESCE(SUM(COALESCE(units, 1)), 0)::int n FROM paid_orders WHERE source_info = $1 AND created_at >= date_trunc('month', now())`, [`agency:${id}`]).catch(() => ({ rows: [{ n: 0 }] }));
   return rows[0]?.n || 0;
 }
 
@@ -75,7 +79,7 @@ export async function sendAgencyReminders(): Promise<number> {
   const month = now.toISOString().slice(0, 7);
   await ensureAgencyTable();
   const { rows } = await pool.query<AgencySub>(
-    `SELECT id, email, agency, plan, site_slug, status FROM agency_subs WHERE status = 'active' AND coalesce(reminded_month, '') <> $1 LIMIT 50`, [month]);
+    `SELECT id, email, agency, plan, site_slug, status, logo_url, display_name FROM agency_subs WHERE status = 'active' AND coalesce(reminded_month, '') <> $1 LIMIT 50`, [month]);
   const { sites } = await import("@/config/sites");
   const { sendCustomer } = await import("@/lib/customer-email");
   const { Resend } = await import("resend");
@@ -98,4 +102,62 @@ export async function sendAgencyReminders(): Promise<number> {
     n++;
   }
   return n;
+}
+
+/** Line added to every casino, betting or 18+ article, as US rules expect. */
+export const GAMBLING_LINE = "21+. Gambling problem? Call 1-800-GAMBLER.";
+
+/**
+ * An agency's article on all 50 papers: the paper it was sent from publishes it through the usual
+ * paid pipeline; every other paper gets its own rewritten version through a network order.
+ */
+export async function agencyNetworkOrder(paidOrderId: number): Promise<number | null> {
+  await ensureAgencyTable();
+  const { rows } = await pool.query(`SELECT * FROM paid_orders WHERE id = $1 AND upgraded_order_id IS NULL`, [paidOrderId]);
+  const o = rows[0];
+  if (!o) return null;
+  const { sites } = await import("@/config/sites");
+  const { ensureOrdersSchema } = await import("@/lib/orders-schema");
+  await ensureOrdersSchema();
+  const others = Object.values(sites).filter((x) => x.slug !== o.site_slug);
+  const { rows: ord } = await pool.query(
+    `INSERT INTO orders (client, email, client_url, package, price, currency, paid, title, material, notes, status, token, pace_per_run, pace_every_minutes, next_publish_at)
+     VALUES ($1,$2,$3,$4,$5,'USD',TRUE,$6,$7,$8,'publishing',$9,10,30,now()) RETURNING id`,
+    [String(o.business || o.name).slice(0, 200), o.email, o.website || `https://${sites[o.site_slug]?.domain}`, "All 50 states (agency)", o.cents / 100, o.title, o.body,
+     `Agency all-50 order, paid order #${o.id} (${o.source_info}); ${o.site_slug} publishes it itself`, crypto.randomBytes(16).toString("hex")]);
+  const orderId = ord[0].id as number;
+  await pool.query(`INSERT INTO order_placements (order_id, site_slug, url) VALUES ($1, $2, NULL) ON CONFLICT DO NOTHING`, [orderId, o.site_slug]);
+  await pool.query(`UPDATE paid_orders SET upgraded_order_id = $2 WHERE id = $1`, [o.id, orderId]);
+  return others.length ? orderId : null;
+}
+
+export type AgencyArticle = {
+  id: number; title: string; client: string; paper: string; status: string; cents: number; units: number;
+  all50: boolean; created_at: string; published_at: string | null; url: string | null; body: string; photo_url: string | null;
+  placements: Array<{ paper: string; url: string | null; placed_at: string | null }>;
+};
+
+/** Everything an agency sent, newest first, with the live address on each paper. */
+export async function agencyArticles(id: number, month?: string): Promise<AgencyArticle[]> {
+  const { sites } = await import("@/config/sites");
+  const { rows } = await pool.query(
+    `SELECT id, title, business, site_slug, status, cents, COALESCE(units, 1) units, source_info, created_at, published_at, article_slug, body, photo_url, upgraded_order_id
+       FROM paid_orders WHERE (source_info = $1 OR source_info = $2) AND status <> 'awaiting_payment'
+        AND ($3::text IS NULL OR to_char(created_at, 'YYYY-MM') = $3)
+      ORDER BY created_at DESC LIMIT 300`, [`agency:${id}`, `agency:${id}:all50`, month || null]).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  const out: AgencyArticle[] = [];
+  for (const r of rows as Array<Record<string, any>>) { // eslint-disable-line @typescript-eslint/no-explicit-any
+    const site = sites[r.site_slug];
+    const url = r.article_slug && site ? `https://${site.domain}/${r.article_slug}` : null;
+    const placements: AgencyArticle["placements"] = [{ paper: site?.name || r.site_slug, url, placed_at: r.published_at }];
+    if (r.upgraded_order_id) {
+      const { rows: pl } = await pool.query(`SELECT site_slug, url, placed_at FROM order_placements WHERE order_id = $1 AND site_slug <> $2 ORDER BY site_slug`, [r.upgraded_order_id, r.site_slug]).catch(() => ({ rows: [] as Record<string, any>[] })); // eslint-disable-line @typescript-eslint/no-explicit-any
+      for (const p of pl) placements.push({ paper: sites[p.site_slug]?.name || p.site_slug, url: p.url, placed_at: p.placed_at });
+    }
+    out.push({
+      id: r.id, title: r.title, client: r.business || "", paper: site?.name || r.site_slug, status: r.status, cents: r.cents, units: r.units,
+      all50: String(r.source_info).endsWith(":all50"), created_at: r.created_at, published_at: r.published_at, url, body: r.body, photo_url: r.photo_url, placements,
+    });
+  }
+  return out;
 }

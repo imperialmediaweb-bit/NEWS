@@ -6,7 +6,7 @@ import { sites } from "@/config/sites";
 import { ensurePaidTable, verifyStripe, PRODUCTS, type Product } from "@/lib/paid";
 import { Resend } from "resend";
 import { applyClaim } from "@/lib/directory";
-import { agencyPlan, ensureAgencyTable, agencyLink } from "@/lib/agency-plans";
+import { agencyPlan, ensureAgencyTable, agencyLink, agencyNetworkOrder } from "@/lib/agency-plans";
 
 /** Stripe webhook: checkout.session.completed marks the order paid and tells the newsroom. */
 export const dynamic = "force-dynamic";
@@ -127,6 +127,8 @@ export async function POST(req: NextRequest) {
     [id, event.data.object.id, event.data.object.subscription || null]
   );
   const o = rows[0];
+  // an agency's article on all 50 papers: the other 49 get it through a network order
+  if (o && event.data.object.metadata?.agency_all50 === "1") await agencyNetworkOrder(o.id).catch((e) => console.error("[agency-all50]", e));
   // launch pack: the company's guide listing goes to the top for 12 months right away
   if (o && o.product === "press_release" && o.addon_spotlight) await activateLaunchPack(o).catch((e) => console.error("[launch-pack]", e));
   // sponsored stories, featured stories, press releases and obituaries go live by themselves 30 minutes
