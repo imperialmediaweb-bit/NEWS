@@ -11,20 +11,20 @@ export async function generateMetadata(): Promise<Metadata> {
   const site = siteFromHeaders();
   return {
     title: `Press Release Plans for PR Agencies: 50 U.S. State News Sites from ${usd(AGENCY_PLANS[0].cents)}/month`,
-    description: `Monthly plans for PR agencies on ${site.name} and the 50-state Express news network: 10 releases a month for ${usd(AGENCY_PLANS[0].cents)}, unlimited for ${usd(AGENCY_PLANS[1].cents)}, or 10 releases on all 50 papers for ${usd(AGENCY_PLANS[2].cents)}. Cancel any time.`,
+    description: `Monthly plans for PR agencies on ${site.name} and the 50-state Express news network: 5 releases a month for ${usd(AGENCY_PLANS[0].cents)}, 10 for ${usd(AGENCY_PLANS[1].cents)} or 15 for ${usd(AGENCY_PLANS[2].cents)}. Cancel any time.`,
     alternates: { canonical: `https://${site.domain}/agency-plans` },
   };
 }
 
 export default function AgencyPlans({ searchParams }: { searchParams: { paid?: string; cancelled?: string; error?: string } }) {
   const site = siteFromHeaders();
-  const [a, u, n] = AGENCY_PLANS;
+  const [a, b, c] = AGENCY_PLANS;
   return (
     <SpecialPage
       site={site}
       path="/agency-plans"
       h1="Monthly press release plans for PR agencies"
-      answer={`PR agencies publish their clients' press releases and sponsored stories on ${site.name} and the other 49 state news sites of the Express network with a monthly plan: ${a.name}, ${usd(a.cents)} a month for up to 10 releases on any one paper; ${u.name}, ${usd(u.cents)} a month for unlimited releases; ${n.name}, ${usd(n.cents)} a month for 10 releases, each on all 50 papers. Paid by card, cancel any time. Every release gets a certificate of publication and a delivery report.`}
+      answer={`PR agencies publish their clients' press releases and sponsored stories on ${site.name} and the other 49 state news sites of the Express network with a monthly plan: ${usd(a.cents)} a month for up to 5 releases, ${usd(b.cents)} for 10 or ${usd(c.cents)} for 15, each on the state paper that fits the client. Paid by card, cancel any time. Every release gets a certificate of publication and a delivery report.`}
       storiesTitle={`Recent business news on ${site.name}`}
       storiesPattern={`\\m(business|company|announces)\\M`}
       source={`${site.name} · agency plans`}
@@ -46,7 +46,7 @@ export default function AgencyPlans({ searchParams }: { searchParams: { paid?: s
           {AGENCY_PLANS.map((p) => (
             <form key={p.id} method="post" action="/api/agency/checkout" className="flex flex-col border-2 border-gray-900 bg-white p-5">
               <input type="hidden" name="plan" value={p.id} />
-              <b className="text-[19px]">{p.name}</b>
+              <b className="text-[19px]">{p.name}{p.popular && <span className="ml-2 bg-gray-900 px-2 py-0.5 align-middle text-[11px] font-black uppercase text-white">Most popular</span>}</b>
               <span className="mt-1 text-[28px] font-black">{usd(p.cents)}<span className="text-[15px] font-semibold text-gray-600">/month</span></span>
               <ul className="mt-3 flex-1 space-y-1.5 text-[15px]">{p.points.map((x) => <li key={x}>✅ {x}</li>)}</ul>
               <label className="mt-4 text-[13px] font-semibold">Agency name<input name="agency" required maxLength={120} className="mt-1 block w-full border border-gray-400 px-3 py-2 text-[15px] font-normal" /></label>
