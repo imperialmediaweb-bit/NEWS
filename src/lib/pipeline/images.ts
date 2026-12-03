@@ -1,4 +1,5 @@
 import { searchOpenverse, REAL_PHOTO_SUBJECT } from "./free-images";
+import { srcHash } from "./image-store";
 import { PLACES } from "./relevance";
 import { TEAMS } from "./google-news";
 import { STATE_FACTS } from "@/config/state-data";
@@ -12,16 +13,26 @@ interface ImageResult {
 
 const imageCache = new Map<string, ImageResult | null>();
 
-async function searchPixabay(query: string): Promise<ImageResult | null> {
+/**
+ * One of the first results the paper doesn't use yet (random among up to 5, so two stories with
+ * the same query don't get the same photo). Without `avoid`, any of the first 5.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function freshOf(list: any[], urlOf: (x: any) => string, avoid?: Set<string>): any {
+  const ok = list.filter((x) => urlOf(x) && !avoid?.has(srcHash(urlOf(x)))).slice(0, 5);
+  return ok[Math.floor(Math.random() * ok.length)];
+}
+
+async function searchPixabay(query: string, avoid?: Set<string>): Promise<ImageResult | null> {
   const apiKey = process.env.PIXABAY_API_KEY;
   if (!apiKey) return null;
 
-  const url = `https://pixabay.com/api/?key=${apiKey}&q=${encodeURIComponent(query)}&image_type=photo&orientation=horizontal&min_width=1200&per_page=5&safesearch=true`;
+  const url = `https://pixabay.com/api/?key=${apiKey}&q=${encodeURIComponent(query)}&image_type=photo&orientation=horizontal&min_width=1200&per_page=15&safesearch=true`;
   const res = await fetch(url);
   if (!res.ok) return null;
 
   const data = await res.json();
-  const hit = data.hits?.[0];
+  const hit = freshOf(data.hits || [], (h) => h.webformatURL || h.largeImageURL || "", avoid);
   if (!hit) return null;
 
   return {
@@ -31,18 +42,18 @@ async function searchPixabay(query: string): Promise<ImageResult | null> {
   };
 }
 
-export async function searchPexels(query: string): Promise<ImageResult | null> {
+export async function searchPexels(query: string, avoid?: Set<string>): Promise<ImageResult | null> {
   const apiKey = process.env.PEXELS_API_KEY;
   if (!apiKey) return null;
 
-  const url = `https://api.pexels.com/v1/search?query=${encodeURIComponent(query)}&orientation=landscape&size=large&per_page=5`;
+  const url = `https://api.pexels.com/v1/search?query=${encodeURIComponent(query)}&orientation=landscape&size=large&per_page=15`;
   const res = await fetch(url, {
     headers: { Authorization: apiKey },
   });
   if (!res.ok) return null;
 
   const data = await res.json();
-  const photo = data.photos?.[0];
+  const photo = freshOf(data.photos || [], (x) => x.src.large || x.src.medium || x.src.original || "", avoid);
   if (!photo) return null;
 
   return {
@@ -52,18 +63,18 @@ export async function searchPexels(query: string): Promise<ImageResult | null> {
   };
 }
 
-async function searchUnsplash(query: string): Promise<ImageResult | null> {
+async function searchUnsplash(query: string, avoid?: Set<string>): Promise<ImageResult | null> {
   const accessKey = process.env.UNSPLASH_ACCESS_KEY;
   if (!accessKey) return null;
 
-  const url = `https://api.unsplash.com/search/photos?query=${encodeURIComponent(query)}&orientation=landscape&per_page=5`;
+  const url = `https://api.unsplash.com/search/photos?query=${encodeURIComponent(query)}&orientation=landscape&per_page=15`;
   const res = await fetch(url, {
     headers: { Authorization: `Client-ID ${accessKey}` },
   });
   if (!res.ok) return null;
 
   const data = await res.json();
-  const photo = data.results?.[0];
+  const photo = freshOf(data.results || [], (x) => x.urls.small || x.urls.regular || "", avoid);
   if (!photo) return null;
 
   return {
@@ -73,7 +84,7 @@ async function searchUnsplash(query: string): Promise<ImageResult | null> {
   };
 }
 
-type ImageProvider = (query: string) => Promise<ImageResult | null>;
+type ImageProvider = (query: string, avoid?: Set<string>) => Promise<ImageResult | null>;
 
 // Pexels & Unsplash allow hotlinking, Pixabay as fallback only
 const providers: ImageProvider[] = [searchPexels, searchUnsplash, searchPixabay];
@@ -81,10 +92,10 @@ const providers: ImageProvider[] = [searchPexels, searchUnsplash, searchPixabay]
 /**
  * Try a single query across all 3 providers.
  */
-async function tryQuery(query: string): Promise<ImageResult | null> {
+async function tryQuery(query: string, avoid?: Set<string>): Promise<ImageResult | null> {
   for (const provider of providers) {
     try {
-      const result = await provider(query);
+      const result = await provider(query, avoid);
       if (result) return result;
     } catch {
       continue;
@@ -183,8 +194,11 @@ function placeOf(title: string, state: string): string | null {
 export async function findImage(
   query: string,
   category?: string,
-  ctx?: { title?: string; state?: string }
+  ctx?: { title?: string; state?: string; avoid?: Set<string> }
 ): Promise<ImageResult | null> {
+  // photos the paper already shows (see usedPhotos); when the town has none left, the story's
+  // own subject is used instead of repeating a town photo
+  const avoid = ctx?.avoid;
   if (!query && !category) return null;
 
   // 1. A real photo of the place the story is about (Wikimedia, Flickr CC)
@@ -195,24 +209,24 @@ export async function findImage(
     const team = teamIn(ctx.title, ctx.state);
     const sports = (category || "").toLowerCase().includes("sport");
     if (team) {
-      const t = await searchOpenverse(team, "wikimedia,flickr");
+      const t = await searchOpenverse(team, "wikimedia,flickr", avoid);
       if (t) return t;
     }
     const place = sports ? null : placeOf(ctx.title, ctx.state);
     if (place) {
       // the town itself: skyline, downtown, landmarks (people and archive photos are filtered out)
-      const real = await searchOpenverse(`${place} ${ctx.state} downtown`, "wikimedia,flickr") || await searchOpenverse(`${place} ${ctx.state}`, "wikimedia,flickr");
+      const real = await searchOpenverse(`${place} ${ctx.state} downtown`, "wikimedia,flickr", avoid) || await searchOpenverse(`${place} ${ctx.state}`, "wikimedia,flickr", avoid);
       if (real) return real;
     }
     if (REAL_PHOTO_SUBJECT.test(`${ctx.title} ${query}`)) {
-      const subject = await searchOpenverse(query);
+      const subject = await searchOpenverse(query, undefined, avoid);
       if (subject) return subject;
     }
   }
 
   // Check cache with category context
   const cacheKey = `${query}|${category || ""}`;
-  const cached = imageCache.get(cacheKey);
+  const cached = avoid ? undefined : imageCache.get(cacheKey);
   if (cached !== undefined) return cached;
 
   const queries = buildQueryCascade(query || "news", category);
@@ -221,16 +235,16 @@ export async function findImage(
     // Skip empty queries
     if (!q.trim()) continue;
 
-    const result = await tryQuery(q.trim());
+    const result = await tryQuery(q.trim(), avoid);
     if (result) {
       // Use original query as alt text, not the simplified one
       result.alt = query || category || "News image";
-      imageCache.set(cacheKey, result);
+      if (!avoid) imageCache.set(cacheKey, result);
       return result;
     }
   }
 
-  imageCache.set(cacheKey, null);
+  if (!avoid) imageCache.set(cacheKey, null);
   return null;
 }
 

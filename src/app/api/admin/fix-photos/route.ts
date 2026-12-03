@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import pool from "@/lib/db";
 import { sites } from "@/config/sites";
 import { findImage } from "@/lib/pipeline/images";
-import { storeImage } from "@/lib/pipeline/image-store";
+import { storeImage, srcHash } from "@/lib/pipeline/image-store";
+import { usedPhotos } from "@/lib/pipeline/used-photos";
 
 /**
  * Re-pick the photo of published stories that got an archive picture from
@@ -44,9 +45,14 @@ export async function GET(req: NextRequest) {
   }
   if (p.get("dry")) return NextResponse.json({ found: rows.length, sample: rows.slice(0, 15).map((r) => [r.site, r.title, r.image_credit]) });
   const done: Array<[number, string, string | null]> = [];
+  // each paper's photos in use; a new pick skips them and joins the set, so fixes don't create new pairs
+  const used = new Map<string, Set<string>>();
   for (const r of rows) {
     const state = sites[r.site]?.state;
-    const img = await findImage(r.title, r.category, { title: r.title, state }).catch(() => null);
+    if (!used.has(r.site)) used.set(r.site, await usedPhotos(r.site));
+    const avoid = used.get(r.site)!;
+    const img = await findImage(r.title, r.category, { title: r.title, state, avoid }).catch(() => null);
+    if (img?.url) avoid.add(srcHash(img.url));
     if (!img?.url) { done.push([r.id, r.title, null]); continue; }
     const stored = await storeImage(img.url, r.title).catch(() => null);
     await pool.query(`UPDATE articles SET featured_image = $2, image_credit = $3 WHERE id = $1`, [r.id, stored || img.url, img.credit || null]);

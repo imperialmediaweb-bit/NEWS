@@ -9,6 +9,7 @@ import { storeImage } from "@/lib/pipeline/image-store";
 import { publishArticle } from "@/lib/pipeline/publisher";
 import { logRunStart, logRunEnd, isPipelineEnabled } from "@/lib/pipeline/scheduler";
 import { sites } from "@/config/sites";
+import { usedPhotos } from "@/lib/pipeline/used-photos";
 
 /**
  * Minimum characters of real source material before an article is worth
@@ -270,7 +271,7 @@ export async function POST(req: NextRequest) {
       const releasePhoto = String(item.description || "").match(/<!--img:(https:[^>\s]+)-->/)?.[1];
       const image = releasePhoto
         ? { url: releasePhoto, alt: rewrite.title, credit: `Photo: ${item.source_feed || "official release"}` }
-        : await findImage(rewrite.suggestedImageQuery, category, { title: rewrite.title, state: item.state });
+        : await findImage(rewrite.suggestedImageQuery, category, { title: rewrite.title, state: item.state, avoid: await usedPhotos(siteEntry.slug) });
       // our own WebP copy on R2 for free-licence photos; the original if that fails
       const stored = image?.url ? await storeImage(image.url, rewrite.title, !!releasePhoto).catch(() => null) : null;
 

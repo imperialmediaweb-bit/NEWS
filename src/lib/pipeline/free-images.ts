@@ -1,3 +1,4 @@
+import { srcHash } from "./image-store";
 /**
  * Real photos under free licences, found through Openverse (it indexes
  * Wikimedia Commons, Flickr Creative Commons, museums and government
@@ -61,7 +62,8 @@ const BAD_PHOTO = /\b(1[0-8]\d\d|19[0-7]\d)s?\b|child labou?r|lewis hine|vintage
 const BAD_CREATOR = /library of congress|national archives|lewis (wickes )?hine|smithsonian|internet archive|nypl|new york public library|gage skidmore|the white house/i;
 const okPhoto = (r: OvResult) => !BAD_PHOTO.test(`${r.title || ""} ${(r.tags || []).map((t) => t.name || "").join(" ")}`) && !BAD_CREATOR.test(r.creator || "");
 
-export async function searchOpenverse(query: string, sources?: string): Promise<FreeImage | null> {
+/** `avoid`: photos (stored hashes) the paper already uses; with it, an empty pool returns null instead of repeating. */
+export async function searchOpenverse(query: string, sources?: string, avoid?: Set<string>): Promise<FreeImage | null> {
   if (!query.trim() || Date.now() < pausedUntil) return null;
   const params = new URLSearchParams({
     q: query,
@@ -88,8 +90,8 @@ export async function searchOpenverse(query: string, sources?: string): Promise<
     const ok = (data.results || []).filter(
       (r) => !r.mature && okPhoto(r) && (r.width || 0) >= 1000 && (r.width || 0) >= (r.height || 0) * 1.25 && LICENSE_NAMES[r.license] && /^https:\/\//.test(r.url)
     );
-    const fresh = ok.filter((r) => !recentPicks.has(r.url));
-    const pool = fresh.length ? fresh : ok;
+    const fresh = ok.filter((r) => !recentPicks.has(r.url) && !avoid?.has(srcHash(r.url)));
+    const pool = fresh.length || avoid ? fresh : ok;
     const pick = pool[Math.floor(Math.random() * Math.min(pool.length, 8))];
     if (pick) {
       recentPicks.add(pick.url);
