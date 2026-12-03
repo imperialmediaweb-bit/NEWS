@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { SpecialPage } from "@/lib/special-page";
 import { AGENCY_PLANS } from "@/lib/agency-plans";
+import { sites } from "@/config/sites";
 
 /** Monthly plans for PR agencies: card payment through Stripe, releases sent by email. */
 export const dynamic = "force-dynamic";
@@ -54,6 +55,15 @@ export default function AgencyPlans({ searchParams }: { searchParams: { paid?: s
               <button className="mt-4 px-4 py-3 text-[15px] font-black text-white" style={{ background: site.accent || "#b91c1c" }}>Start {p.name} ›</button>
             </form>
           ))}
+        </div>
+        <div className="mt-8">
+          <h2 className="text-[22px] font-black">The 50 state news sites you can choose from</h2>
+          <p className="mt-1 text-[15px] text-gray-700">Pick one for each release; tell us which in your email.</p>
+          <ul className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-[15px] sm:grid-cols-2 md:grid-cols-3">
+            {Object.values(sites).sort((x, y) => x.state.localeCompare(y.state)).map((x) => (
+              <li key={x.slug}><b>{x.state}</b>: <a href={`https://${x.domain}`} className="underline">{x.name}</a> <span className="text-gray-500">({x.domain})</span></li>
+            ))}
+          </ul>
         </div>
         <p className="mt-4 text-[14px] text-gray-600">Secure card payment by Stripe. Renews monthly, cancel any time.</p>
         <p className="mt-6 text-[15px]">Just one release? <a href="/press-release" className="font-semibold underline">Press release, $49</a> · <a href="/sponsored-posts" className="font-semibold underline">Sponsored post</a> · <a href="/all-50-states" className="font-semibold underline">All 50 states, $149</a></p>
