@@ -43,6 +43,7 @@ export default function AgencyPlans({ searchParams }: { searchParams: { paid?: s
         {searchParams.cancelled && <p className="mb-6 rounded bg-yellow-50 p-4 text-yellow-900">Payment was cancelled; nothing was charged.</p>}
         {searchParams.error && <p className="mb-6 rounded bg-red-50 p-4 text-red-900">Please fill in your agency name and a valid email, then try again.</p>}
         <h2 className="text-[24px] font-black">Choose a plan</h2>
+        <a href="#network" className="mt-2 inline-block text-[15px] font-semibold underline">See the 50 newspapers in the network ↓</a>
         <div className="mt-5 grid gap-5 md:grid-cols-3">
           {AGENCY_PLANS.map((p) => (
             <form key={p.id} method="post" action="/api/agency/checkout" className="flex flex-col border-2 border-gray-900 bg-white p-5">
@@ -56,7 +57,7 @@ export default function AgencyPlans({ searchParams }: { searchParams: { paid?: s
             </form>
           ))}
         </div>
-        <div className="mt-8">
+        <div id="network" className="mt-8 scroll-mt-24">
           <h2 className="text-[22px] font-black">The 50 state news sites you can choose from</h2>
           <p className="mt-1 text-[15px] text-gray-700">Pick one for each release; tell us which in your email.</p>
           <ul className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-[15px] sm:grid-cols-2 md:grid-cols-3">
