@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSiteByDomain } from "@/config/sites";
 import { ownerBusinesses } from "@/lib/directory-owner";
-import { agentDraft, agentAnswer, welcomeEligible } from "@/lib/owner-agent";
+import { agentDraft, agentAnswer, welcomeEligible, UPSELL } from "@/lib/owner-agent";
 
 /**
  * The owner's assistant. POST {t, b, mode: "draft"} → the prepared article (+ ideas, welcome price);
@@ -26,6 +26,6 @@ export async function POST(req: NextRequest) {
   if (q.length < 2) return NextResponse.json({ error: "Ask a question." }, { status: 400 });
   const history = Array.isArray(body.history) ? body.history.filter((h: unknown) => h && typeof h === "object").slice(-4) : [];
   const r = await agentAnswer(b, site.slug, q, history);
-  if ("limit" in r) return NextResponse.json({ answer: "That's all the questions for today. I'll be here tomorrow!", action: null });
+  if ("limit" in r) return NextResponse.json({ answer: UPSELL, action: "spotlight" });
   return NextResponse.json(r);
 }
