@@ -31,6 +31,14 @@ export async function GET(req: NextRequest) {
     const { rows } = await pool.query(`SELECT id, name, slug, city, website, phone, owner_email, status FROM businesses WHERE site_slug = $1 AND name ILIKE $2 ORDER BY id LIMIT 20`, [p.get("site") || "", `%${p.get("q") || "§"}%`]);
     return NextResponse.json({ found: rows });
   }
+  // ?id=&ownerlink=1: a fresh 7-day account link for the business's owner (to send by hand, or to check the account)
+  if (p.get("ownerlink") === "1") {
+    const { rows: o } = await pool.query(`SELECT owner_email, site_slug FROM businesses WHERE id = $1`, [id]);
+    if (!o[0]?.owner_email) return NextResponse.json({ error: "no owner email" }, { status: 400 });
+    const { newOwnerToken } = await import("@/lib/directory-owner");
+    const { sites } = await import("@/config/sites");
+    return NextResponse.json({ link: `https://${sites[o[0].site_slug]?.domain}/directory/owner?t=${await newOwnerToken(o[0].owner_email, o[0].site_slug)}` });
+  }
   const sets: string[] = [], vals: unknown[] = [id];
   for (const f of ["name", "website", "phone", "address", "owner_email"]) {
     const v = p.get(f);
