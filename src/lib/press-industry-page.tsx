@@ -23,7 +23,7 @@ export function industryMeta(slug: string): Metadata {
   const ind = industryBySlug(slug);
   if (!ind) return { robots: { index: false } };
   return {
-    title: `Press Releases for ${ind.name} in ${site.state} (${price()}) | ${site.name}`,
+    title: `Press Releases for ${ind.name} in ${site.state} (${price()})`,
     description: `Publish news from ${ind.who} on ${site.name}, the ${site.state} news site: ${price()}, live within one business day, permanent, with your website link. Free AI writing help and a check before you pay.`,
     alternates: { canonical: `https://${site.domain}/press-release/${slug}` },
   };
@@ -136,7 +136,7 @@ export async function industryCityMeta(slug: string, townSlug: string): Promise<
   if (!x) return { robots: { index: false } };
   const { site, ind, town } = x;
   return {
-    title: `Press Releases for ${ind.name} in ${town}, ${site.stateAbbr} (${price()}) | ${site.name}`,
+    title: `Press Releases for ${ind.name} in ${town}, ${site.stateAbbr} (${price()})`,
     description: `${town} ${ind.who}: publish your news on ${site.name}, the ${site.state} news site, for ${price()}. Live within one business day, permanent, with your website link. Free writing help and a check before you pay.`,
     alternates: { canonical: `https://${site.domain}/press-release/${slug}/${townSlug}` },
     robots: fieldTownIndexable(x) ? undefined : { index: false, follow: true },
