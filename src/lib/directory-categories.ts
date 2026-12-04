@@ -68,7 +68,7 @@ export const DIR_CATEGORIES: DirCategory[] = [
   { slug: "grocery-stores", name: "Grocery Stores", one: "grocery store", group: "Shopping", schema: "GroceryStore", osm: ["shop=supermarket", "shop=greengrocer"], icon: "🛒" },
   // Travel & Fun
   { slug: "hotels", name: "Hotels & Motels", one: "hotel", group: "Travel & Fun", schema: "Hotel", osm: ["tourism=hotel", "tourism=motel"], icon: "🏨" },
-  { slug: "travel-transportation", name: "Travel & Transportation", one: "travel or transportation company", group: "Travel & Fun", schema: "TravelAgency", osm: ["shop=travel_agency", "office=travel_agent", "amenity=taxi"], icon: "✈️" },
+  { slug: "travel-transportation", name: "Travel & Transportation", one: "travel or transportation company", group: "Travel & Fun", schema: "TravelAgency", osm: ["shop=travel_agency", "office=travel_agent"], icon: "✈️" },
   { slug: "bed-and-breakfasts", name: "Bed & Breakfasts", one: "B&B", group: "Travel & Fun", schema: "BedAndBreakfast", osm: ["tourism=guest_house"], icon: "🛏️" },
   { slug: "event-venues", name: "Event Venues", one: "event venue", group: "Travel & Fun", schema: "EventVenue", osm: ["amenity=events_venue"], icon: "🎉" },
   // Pets
