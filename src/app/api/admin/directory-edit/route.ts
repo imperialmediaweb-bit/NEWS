@@ -36,6 +36,9 @@ export async function GET(req: NextRequest) {
     const v = p.get(f);
     if (v !== null) { vals.push(v.slice(0, 300) || null); sets.push(`${f} = $${vals.length}`); }
   }
+  // the description is longer than the other fields
+  const desc = p.get("description");
+  if (desc !== null) { vals.push(desc.slice(0, 2000) || null); sets.push(`description = $${vals.length}`); }
   if (!sets.length) return NextResponse.json({ error: "nothing to change" }, { status: 400 });
   const { rows } = await pool.query(`UPDATE businesses SET ${sets.join(", ")}, updated_at = now() WHERE id = $1 RETURNING id, name, slug, city, website, phone`, vals);
   return NextResponse.json({ updated: rows[0] || null });
