@@ -115,13 +115,27 @@ ${out.body}
 
 Remove every sentence or phrase that states anything not directly written in the FACTS: experience in years, free consultations, offers, events, "top-rated", "#1", awards, news or laws, numbers, dates, plans. Keep the rest unchanged, in the same order, still reading naturally. If the title has an unsupported claim, rewrite the title from the facts. Answer only JSON: {"title": "...", "body": "..."}`, 1800).catch(() => null);
   if (!checked?.title || !checked?.body || checked.body.length < 200) return null;
-  out.title = checked.title; out.body = checked.body;
+  out.title = checked.title; out.body = numbersOnlyFrom(checked.body, facts);
+  if (out.body.length < 200) return null;
   const ideas = Array.isArray(out.ideas) ? out.ideas.map(String).slice(0, 3) : [];
   await pool.query(`INSERT INTO owner_agent (business_id, draft_title, draft_body, ideas, draft_at) VALUES ($1,$2,$3,$4,now())
     ON CONFLICT (business_id) DO UPDATE SET draft_title = $2, draft_body = $3, ideas = $4, draft_at = now()`,
     [b.id, String(out.title).slice(0, 160), String(out.body).replace(/\*\*/g, "").slice(0, 6000), JSON.stringify(ideas)]);
   return { title: String(out.title).slice(0, 160), body: String(out.body).replace(/\*\*/g, ""), ideas };
 }
+
+/**
+ * Code check, no AI: a sentence with a number that is not in the facts (years, %, $, dates,
+ * counts) is dropped. Phone numbers, street numbers and zip codes come from the facts, so they stay.
+ */
+export function numbersOnlyFrom(text: string, facts: string): string {
+  const known = new Set((facts.match(/\d[\d,.]*/g) || []).map((n) => n.replace(/[,.]+$/, "").replace(/,/g, "")));
+  return text.split(/\n\s*\n/).map((para) => para.split(/(?<=[.!?])\s+/).filter((sent) =>
+    (sent.match(/\d[\d,.]*/g) || []).every((n) => known.has(n.replace(/[,.]+$/, "").replace(/,/g, "")))).join(" ")).filter((p) => p.trim()).join("\n\n");
+}
+
+/** Prices the assistant may say: ours, nothing else. */
+const OUR_PRICES = new Set(["9", "19", "25", "29", "49", "79", "99", "119", "149", "179", "299"]);
 
 /** One question to the assistant (counted against the daily limit). */
 export async function agentAnswer(b: Biz, siteSlug: string, q: string, history: Array<{ q: string; a: string }>): Promise<{ answer: string; action: string | null } | { limit: true }> {
@@ -143,6 +157,10 @@ The owner asks: ${q.slice(0, 600)}
 
 If a next step fits, set "action" to one of: "draft" (publish the prepared article), "spotlight", "pack", "photos", "hours", "website"; else null. Reviews and points are on our business guide (not Google). Never predict that they will reach the top or get customers; say what each step adds. If you don't know something, say so. Answer only JSON: {"answer": "...", "action": "draft"|"spotlight"|"pack"|"photos"|"hours"|"website"|null}`, 700).catch(() => null);
   if (!out?.answer) return { answer: "Sorry, I couldn't answer just now. Please try again in a minute.", action: null };
+  // a price that is not ours means the answer is not to be trusted
+  const prices = (String(out.answer).match(/\$\s?(\d+)/g) || []).map((x) => x.replace(/\D/g, ""));
+  if (prices.some((x) => !OUR_PRICES.has(x)))
+    return { answer: "Here is what we offer: a news article on our paper for $49 ($29 for new listings in their first 7 days), packs of 3, 5 or 10 releases ($119, $179, $299), Business Spotlight for $49 a year, and one article on all 50 state papers for $149. Photos, hours and reviews on your free listing help you at no cost. Ask me about any of them!", action: null };
   return { answer: String(out.answer).replace(/\*\*/g, "").slice(0, 1200), action: out.action || null };
 }
 
