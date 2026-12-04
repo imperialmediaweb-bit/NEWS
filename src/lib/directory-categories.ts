@@ -32,6 +32,7 @@ export const DIR_CATEGORIES: DirCategory[] = [
   { slug: "hvac", name: "HVAC & Heating", one: "HVAC company", group: "Home Services", schema: "HVACBusiness", osm: ["craft=hvac", "craft=heating_engineer"], icon: "❄️" },
   { slug: "roofers", name: "Roofers", one: "roofer", group: "Home Services", schema: "RoofingContractor", osm: ["craft=roofer"], icon: "🏠" },
   { slug: "contractors", name: "General Contractors", one: "contractor", group: "Home Services", schema: "GeneralContractor", osm: ["office=construction_company", "craft=builder"], icon: "🏗️" },
+  { slug: "home-inspectors", name: "Home Inspectors", one: "home inspector", group: "Home Services", schema: "ProfessionalService", osm: ["office=home_inspector"], icon: "🔍" },
   { slug: "landscapers", name: "Landscaping", one: "landscaper", group: "Home Services", schema: "HomeAndConstructionBusiness", osm: ["craft=gardener"], icon: "🌳" },
   { slug: "locksmiths", name: "Locksmiths", one: "locksmith", group: "Home Services", schema: "Locksmith", osm: ["shop=locksmith", "craft=locksmith"], icon: "🔑" },
   { slug: "hardware-stores", name: "Hardware Stores", one: "hardware store", group: "Home Services", schema: "HardwareStore", osm: ["shop=hardware", "shop=doityourself"], icon: "🔨" },
