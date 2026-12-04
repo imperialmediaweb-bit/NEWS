@@ -6,7 +6,7 @@ import pool from "@/lib/db";
  * After payment the agency gets a private link to its submit page: it picks the paper from the
  * 50, sends the release, and it goes live by itself like any paid release (counted per month).
  */
-export type AgencyPlan = { id: string; name: string; cents: number; quota: number; short: string; points: string[]; popular?: boolean };
+export type AgencyPlan = { id: string; name: string; cents: number; quota: number; short: string; points: string[]; popular?: boolean; pack?: boolean };
 
 export const AGENCY_PLANS: AgencyPlan[] = [
   {
@@ -23,7 +23,17 @@ export const AGENCY_PLANS: AgencyPlan[] = [
   },
 ];
 
-export const agencyPlan = (id: string) => AGENCY_PLANS.find((p) => p.id === id);
+/**
+ * Press release packs for companies (a law firm, a clinic): paid once, used within 12 months,
+ * through the same panel as the agencies. Not a subscription, no monthly count.
+ */
+export const RELEASE_PACKS: AgencyPlan[] = [
+  { id: "pack3", name: "3 press releases", cents: 11900, quota: 3, pack: true, short: "3 press releases, used within 12 months", points: ["3 press releases on any of the 50 state papers", "Use them whenever you like within 12 months", "About $40 each instead of $49"] },
+  { id: "pack5", name: "5 press releases", cents: 17900, quota: 5, pack: true, popular: true, short: "5 press releases, used within 12 months", points: ["5 press releases on any of the 50 state papers", "Use them whenever you like within 12 months", "About $36 each instead of $49"] },
+  { id: "pack10", name: "10 press releases", cents: 29900, quota: 10, pack: true, short: "10 press releases, used within 12 months", points: ["10 press releases on any of the 50 state papers", "Use them whenever you like within 12 months", "About $30 each instead of $49"] },
+];
+
+export const agencyPlan = (id: string) => AGENCY_PLANS.find((p) => p.id === id) || RELEASE_PACKS.find((p) => p.id === id);
 
 let ready: Promise<unknown> | null = null;
 export function ensureAgencyTable() {
@@ -34,6 +44,7 @@ export function ensureAgencyTable() {
     .then(() => pool.query(`ALTER TABLE agency_subs ADD COLUMN IF NOT EXISTS reminded_month TEXT;
       ALTER TABLE agency_subs ADD COLUMN IF NOT EXISTS logo_url TEXT;
       ALTER TABLE agency_subs ADD COLUMN IF NOT EXISTS display_name TEXT;
+      ALTER TABLE agency_subs ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
       ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS units INT;
       ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS upgraded_order_id INT`))
     .catch((e) => { ready = null; throw e; });
@@ -46,7 +57,7 @@ export const agencyToken = (id: number) =>
 
 export const agencyLink = (domain: string, id: number) => `https://${domain}/agency-plans/submit?a=${id}&t=${agencyToken(id)}`;
 
-export type AgencySub = { id: number; email: string; agency: string; plan: string; site_slug: string | null; status: string; logo_url: string | null; display_name: string | null };
+export type AgencySub = { id: number; email: string; agency: string; plan: string; site_slug: string | null; status: string; logo_url: string | null; display_name: string | null; expires_at: string | null };
 
 /** The agency behind a submit link, if the key is right; with how many releases it has sent this month. */
 export async function agencyFromLink(a: string | null | undefined, t: string | null | undefined): Promise<(AgencySub & { used: number }) | null> {
@@ -55,16 +66,16 @@ export async function agencyFromLink(a: string | null | undefined, t: string | n
   const want = agencyToken(id);
   if (!crypto.timingSafeEqual(Buffer.from(want), Buffer.from(t))) return null;
   await ensureAgencyTable();
-  const { rows } = await pool.query<AgencySub>(`SELECT id, email, agency, plan, site_slug, status, logo_url, display_name FROM agency_subs WHERE id = $1`, [id]);
+  const { rows } = await pool.query<AgencySub>(`SELECT id, email, agency, plan, site_slug, CASE WHEN expires_at IS NOT NULL AND expires_at < now() THEN 'expired' ELSE status END AS status, logo_url, display_name, expires_at FROM agency_subs WHERE id = $1`, [id]);
   if (!rows[0]) return null;
-  const used = await agencyUsed(id);
+  const used = await agencyUsed(id, !!agencyPlan(rows[0].plan)?.pack);
   return { ...rows[0], used };
 }
 
 /** Articles used this calendar month (UTC); casino, betting and 18+ articles count as 2. All-50 orders are paid apart. */
-export async function agencyUsed(id: number): Promise<number> {
+export async function agencyUsed(id: number, pack = false): Promise<number> {
   const { rows } = await pool.query<{ n: number }>(
-    `SELECT COALESCE(SUM(COALESCE(units, 1)), 0)::int n FROM paid_orders WHERE source_info = $1 AND created_at >= date_trunc('month', now())`, [`agency:${id}`]).catch(() => ({ rows: [{ n: 0 }] }));
+    `SELECT COALESCE(SUM(COALESCE(units, 1)), 0)::int n FROM paid_orders WHERE source_info = $1 AND ($2 OR created_at >= date_trunc('month', now()))`, [`agency:${id}`, pack]).catch(() => ({ rows: [{ n: 0 }] }));
   return rows[0]?.n || 0;
 }
 
@@ -79,7 +90,7 @@ export async function sendAgencyReminders(): Promise<number> {
   const month = now.toISOString().slice(0, 7);
   await ensureAgencyTable();
   const { rows } = await pool.query<AgencySub>(
-    `SELECT id, email, agency, plan, site_slug, status, logo_url, display_name FROM agency_subs WHERE status = 'active' AND coalesce(reminded_month, '') <> $1 LIMIT 50`, [month]);
+    `SELECT id, email, agency, plan, site_slug, status, logo_url, display_name, expires_at FROM agency_subs WHERE status = 'active' AND expires_at IS NULL AND coalesce(reminded_month, '') <> $1 LIMIT 50`, [month]);
   const { sites } = await import("@/config/sites");
   const { sendCustomer } = await import("@/lib/customer-email");
   const { Resend } = await import("resend");
@@ -89,7 +100,7 @@ export async function sendAgencyReminders(): Promise<number> {
   for (const ag of rows) {
     await pool.query(`UPDATE agency_subs SET reminded_month = $2 WHERE id = $1`, [ag.id, month]);
     const plan = agencyPlan(ag.plan);
-    if (!plan) continue;
+    if (!plan || plan.pack) continue;
     const left = plan.quota - (await agencyUsed(ag.id));
     if (left <= 0) continue;
     const site = sites[ag.site_slug || ""] || Object.values(sites)[0];

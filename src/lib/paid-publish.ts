@@ -1,3 +1,4 @@
+import { clearToPublish } from "@/lib/legal-check";
 import { mdParagraph, mdSummary } from "@/lib/markdown-lite";
 import pool from "@/lib/db";
 import { sites } from "@/config/sites";
@@ -107,7 +108,11 @@ ${(await agencyButton(o as PaidOrder & { source_info?: string | null }, site?.do
 export async function autoPublishSpotlights(): Promise<number> {
   const { rows } = await pool.query(`SELECT * FROM paid_orders WHERE product IN ('spotlight', 'spotlight_home', 'monthly_article', 'news_brief', 'sponsored', 'featured', 'press_release', 'obituary') AND status = 'paid' AND auto_publish_at IS NOT NULL AND auto_publish_at < now() LIMIT 20`).catch(() => ({ rows: [] }));
   let n = 0;
-  for (const o of rows as PaidOrder[]) if (await publishPaidOrder(o)) n++;
+  for (const o of rows as PaidOrder[]) {
+    // releases, sponsored stories, briefs and obituaries: a legal check first; a hold waits for the editor
+    if (["press_release", "sponsored", "featured", "news_brief", "obituary"].includes(o.product) && !(await clearToPublish(o as PaidOrder & { id: number; site_slug: string }).catch(() => false))) continue;
+    if (await publishPaidOrder(o)) n++;
+  }
   return n;
 }
 

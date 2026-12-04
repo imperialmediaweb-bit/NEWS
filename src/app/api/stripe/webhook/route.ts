@@ -78,21 +78,21 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true });
   }
   // PR agency monthly plan started: tell the newsroom, and the agency how to send releases
-  if (event.type === "checkout.session.completed" && event.data.object.metadata?.kind === "agency_plan") {
+  if (event.type === "checkout.session.completed" && (event.data.object.metadata?.kind === "agency_plan" || event.data.object.metadata?.kind === "agency_pack")) {
     const o = event.data.object, m = o.metadata!;
     const plan = agencyPlan(m.plan), site = sites[m.site] || Object.values(sites)[0];
     const email = o.customer_details?.email || o.customer_email || "";
     await ensureAgencyTable().catch(() => null);
     const { rows: sub } = await pool.query<{ id: number }>(
-      `INSERT INTO agency_subs (email, agency, plan, site_slug, stripe_subscription) VALUES ($1,$2,$3,$4,$5)
+      `INSERT INTO agency_subs (email, agency, plan, site_slug, stripe_subscription, expires_at) VALUES ($1,$2,$3,$4,$5,$6)
        ON CONFLICT (stripe_subscription) DO UPDATE SET status = 'active' RETURNING id`,
-      [email, m.agency || "Agency", m.plan, site.slug, o.subscription || `session:${o.id}`]).catch(() => ({ rows: [] as { id: number }[] }));
+      [email, m.agency || "Agency", m.plan, site.slug, o.subscription || `session:${o.id}`, plan?.pack ? new Date(Date.now() + 365 * 864e5).toISOString() : null]).catch(() => ({ rows: [] as { id: number }[] }));
     const link = sub[0] ? agencyLink(site.domain, sub[0].id) : "";
-    await notify(ADMIN_TO(), `[PAID] Agency plan: ${m.agency} – ${plan?.name || m.plan}`, `<p><b>${esc(m.agency)}</b> (${esc(email)}) started <b>${esc(plan?.name || m.plan)}</b>, $${((o.amount_total || plan?.cents || 0) / 100).toFixed(0)}/month, from ${esc(site.name)}.</p><p>They send releases from their own page; each goes live by itself in about 30 minutes, like a paid release (you can still stop it in /admin/paid).</p>`);
+    await notify(ADMIN_TO(), `[PAID] ${plan?.pack ? "Release pack" : "Agency plan"}: ${m.agency} – ${plan?.name || m.plan}`, `<p><b>${esc(m.agency)}</b> (${esc(email)}) started <b>${esc(plan?.name || m.plan)}</b>, $${((o.amount_total || plan?.cents || 0) / 100).toFixed(0)}${plan?.pack ? " one-time, 12 months to use" : "/month"}, from ${esc(site.name)}.</p><p>They send releases from their own page; each goes live by itself in about 30 minutes, like a paid release (you can still stop it in /admin/paid).</p>`);
     if (process.env.RESEND_API_KEY && email && plan) await sendCustomer(new Resend(process.env.RESEND_API_KEY), site.name, {
       to: email, replyTo: ADMIN_TO(),
-      subject: `${site.name}: your ${plan.name} plan is active`,
-      html: `<p>Hello ${esc(m.agency)},</p><p>Thank you, your <b>${esc(plan.name)}</b> plan is active: ${plan.quota} articles a month, $${(plan.cents / 100).toFixed(0)} a month.</p><p><b>To publish an article</b>, open your agency page, choose the newspaper from the list of 50, paste the text and send it. It goes live within about 30 minutes, and you get the link by email, with a certificate of publication and a delivery report.</p><p style="margin:22px 0"><a href="${link}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Open my agency page</a></p><p>Keep this email: the button is your private link. The page also shows how many articles you have left this month.</p><p>The plan renews monthly; to cancel, just reply to this email.</p><p>${esc(site.name)}</p>`,
+      subject: plan.pack ? `${site.name}: your ${plan.name} are ready` : `${site.name}: your ${plan.name} plan is active`,
+      html: `<p>Hello ${esc(m.agency)},</p><p>${plan.pack ? `Thank you, your <b>${esc(plan.name)}</b> are ready: use them whenever you like within 12 months, on any of our 50 state news sites.` : `Thank you, your <b>${esc(plan.name)}</b> plan is active: ${plan.quota} articles a month, $${(plan.cents / 100).toFixed(0)} a month.`}</p><p><b>To publish an article</b>, open your account, choose the newspaper from the list of 50, paste the text and send it. It goes live within about 30 minutes, and you get the link by email, with a certificate of publication and a delivery report.</p><p style="margin:22px 0"><a href="${link}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">${plan.pack ? "Open my account" : "Open my agency page"}</a></p><p>Keep this email: the button is your private link. The page also shows how many articles you have left.</p>${plan.pack ? "" : "<p>The plan renews monthly; to cancel, just reply to this email.</p>"}<p>${esc(site.name)}</p>`,
     }).catch(() => null);
     return NextResponse.json({ ok: true });
   }

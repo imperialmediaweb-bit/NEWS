@@ -5,11 +5,11 @@ import { agencyFromLink, agencyPlan, agencyArticles } from "@/lib/agency-plans";
 
 /** The agency panel (private link from the welcome email): articles left, new article, every article with its PDFs, settings. */
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Agency panel", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Your account", robots: { index: false, follow: false } };
 
 const ERRORS: Record<string, string> = {
-  quota: "You have used all your articles for this month. Your count starts again on the 1st, or publish on all 50 papers ($149, paid apart).",
-  quota2: "Casino, betting and 18+ articles count as 2, and you don't have 2 left this month.",
+  quota: "No articles left: for a plan the count starts again on the 1st; for a pack, buy a new one. You can still publish on all 50 papers ($149, paid apart).",
+  quota2: "Casino, betting and 18+ articles count as 2, and you don't have 2 left.",
   inactive: "This plan is not active. If you think this is a mistake, reply to your welcome email.",
   paper: "Please choose the newspaper.",
   text: "Please give the client's name, a headline (8+ characters) and the article text (a few sentences at least).",
@@ -29,6 +29,8 @@ export default async function AgencyPanel({ searchParams }: { searchParams: Reco
   const box = "mx-auto max-w-5xl px-4 py-10";
   if (!ag) return <main className={box}><h1 className="text-[28px] font-black">Link not valid</h1><p className="mt-3">Please open the link from your welcome email. <a href="/agency-plans" className="underline">See the agency plans</a>.</p></main>;
   const plan = agencyPlan(ag.plan);
+  const pack = !!plan?.pack;
+  const until = ag.expires_at ? new Date(ag.expires_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "";
   const quota = plan?.quota || 0;
   const left = Math.max(0, quota - ag.used);
   const articles = await agencyArticles(ag.id);
@@ -48,16 +50,16 @@ export default async function AgencyPanel({ searchParams }: { searchParams: Reco
         {ag.logo_url && <img src={ag.logo_url} alt="" className="h-12 w-auto" />}
         <div>
           <h1 className="text-[30px] font-black leading-tight">{ag.display_name || ag.agency}</h1>
-          <p className="text-[15px] text-gray-700">{plan?.name} · {ag.status === "active" ? "active, renews monthly" : "not active"} · {ag.email}</p>
+          <p className="text-[15px] text-gray-700">{plan?.name} · {ag.status === "active" ? (pack ? `valid until ${until}` : "active, renews monthly") : ag.status === "expired" ? "expired" : "not active"} · {ag.email}</p>
         </div>
       </div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         <div className="border-2 border-gray-900 bg-white p-4">
-          <p className="text-[13px] font-semibold uppercase text-gray-600">Articles left this month</p>
+          <p className="text-[13px] font-semibold uppercase text-gray-600">{pack ? "Press releases left" : "Articles left this month"}</p>
           <p className="mt-1 text-[32px] font-black">{left} <span className="text-[18px] text-gray-500">of {quota}</span></p>
           <div className="mt-2 h-2 bg-gray-200"><div className="h-2" style={{ width: `${quota ? Math.min(100, (ag.used / quota) * 100) : 0}%`, background: accent }} /></div>
-          <p className="mt-2 text-[12.5px] text-gray-600">Starts again on the 1st. Unused articles don&apos;t carry over.</p>
+          <p className="mt-2 text-[12.5px] text-gray-600">{pack ? `Use them any time until ${until}.` : "Starts again on the 1st. Unused articles don\u2019t carry over."}</p>
         </div>
         <div className="border-2 border-gray-900 bg-white p-4">
           <p className="text-[13px] font-semibold uppercase text-gray-600">Articles sent</p>
@@ -79,14 +81,14 @@ export default async function AgencyPanel({ searchParams }: { searchParams: Reco
 
       <section className="mt-10" id="new">
         <h2 className="text-[24px] font-black">New article</h2>
-        {ag.status !== "active" ? <p className="mt-3">This plan is not active.</p> : (
+        {ag.status !== "active" ? <p className="mt-3">{ag.status === "expired" ? "This pack has expired." : "This plan is not active."} Need more? <a href={pack ? "/press-release#packs" : "/agency-plans"} className="underline">See the options</a>.</p> : (
           <form method="post" action="/api/agency/submit" encType="multipart/form-data" className="mt-4 space-y-4 border-2 border-gray-900 bg-white p-5">
             <input type="hidden" name="a" value={ag.id} />
             <input type="hidden" name="t" value={searchParams.t} />
             <fieldset className="space-y-2 text-[15px]">
               <legend className="text-[14px] font-semibold">Where</legend>
-              <label className="flex items-start gap-2"><input type="radio" name="scope" value="one" defaultChecked={left > 0} disabled={left === 0} className="mt-1" /><span><b>One newspaper</b>, from your plan ({left} left)</span></label>
-              <label className="flex items-start gap-2"><input type="radio" name="scope" value="all50" defaultChecked={left === 0} className="mt-1" /><span><b>All 50 newspapers</b>, the same article rewritten for each paper: $149, paid apart, not counted in your plan</span></label>
+              <label className="flex items-start gap-2"><input type="radio" name="scope" value="one" defaultChecked={left > 0} disabled={left === 0} className="mt-1" /><span><b>One newspaper</b>, from your {pack ? "pack" : "plan"} ({left} left)</span></label>
+              <label className="flex items-start gap-2"><input type="radio" name="scope" value="all50" defaultChecked={left === 0} className="mt-1" /><span><b>All 50 newspapers</b>, the same article rewritten for each paper: $149, paid apart, not counted in your {pack ? "pack" : "plan"}</span></label>
             </fieldset>
             <label className="block text-[14px] font-semibold">Newspaper (for “All 50”, the first one it appears on)
               <select name="paper" required defaultValue={ag.site_slug && sites[ag.site_slug] ? ag.site_slug : site.slug} className={input}>

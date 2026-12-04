@@ -57,6 +57,9 @@ async function act(formData: FormData) {
   if (o.status !== "paid") return;
   if (action === "publish") {
     await publishPaidOrder(o);
+  } else if (action === "decline" && !o.stripe_session && String((o as { source_info?: string | null }).source_info || "").startsWith("agency:")) {
+    // an article from an agency plan or a release pack: declined, still counted, nothing to refund
+    await pool.query("UPDATE paid_orders SET status = 'declined' WHERE id = $1", [id]);
   } else if (action === "decline" && o.stripe_session) {
     const s = await fetch(`https://api.stripe.com/v1/checkout/sessions/${o.stripe_session}`, { headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` } }).then((r) => r.json());
     if (s.payment_intent) await stripe("refunds", { payment_intent: s.payment_intent });
@@ -102,6 +105,9 @@ export default async function PaidPage({ searchParams }: { searchParams: { statu
                 <input type="hidden" name="id" value={o.id} />
                 <button name="action" value="end" className="rounded bg-gray-700 px-4 py-1.5 text-sm font-bold text-white">End listing (cancel the monthly payment)</button>
               </form>
+            )}
+            {String((o as { legal_check?: string | null }).legal_check || "").startsWith("hold") && (
+              <p className="mt-3 rounded bg-amber-50 p-3 text-sm text-amber-900"><b>On hold, not published automatically:</b> {String((o as { legal_check?: string | null }).legal_check).replace(/^hold:\s*/, "")}</p>
             )}
             {status === "paid" && (
               <form action={act} className="mt-4 flex gap-2">

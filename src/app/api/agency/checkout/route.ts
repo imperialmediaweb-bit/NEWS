@@ -16,11 +16,22 @@ export async function POST(req: NextRequest) {
   const plan = agencyPlan(clean(form.get("plan"), 20));
   const email = clean(form.get("email"), 200).toLowerCase();
   const agency = clean(form.get("agency"), 120);
-  const back = `https://${site.domain}/agency-plans`;
-  if (!plan || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !agency) return NextResponse.redirect(`${back}?error=1#plans`, 303);
+  const isPack = !!plan?.pack;
+  const back = `https://${site.domain}/${isPack ? "press-release" : "agency-plans"}`;
+  if (!plan || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !agency) return NextResponse.redirect(`${back}?packerror=1#packs`, 303);
   if (!process.env.STRIPE_SECRET_KEY) return NextResponse.redirect(`${back}?error=1#plans`, 303);
-  const meta = { kind: "agency_plan", plan: plan.id, agency, site: site.slug };
-  const session = await stripe<{ url: string }>("checkout/sessions", {
+  const meta = { kind: isPack ? "agency_pack" : "agency_plan", plan: plan.id, agency, site: site.slug };
+  const session = await stripe<{ url: string }>("checkout/sessions", isPack ? {
+    mode: "payment",
+    customer_email: email,
+    "line_items[0][quantity]": "1",
+    "line_items[0][price_data][currency]": "usd",
+    "line_items[0][price_data][unit_amount]": String(plan.cents),
+    "line_items[0][price_data][product_data][name]": `${plan.name}: ${plan.short} — ${site.name}`,
+    ...Object.fromEntries(Object.entries(meta).map(([k, v]) => [`metadata[${k}]`, v])),
+    success_url: `${back}?pack=1`,
+    cancel_url: `${back}?cancelled=1#packs`,
+  } : {
     mode: "subscription",
     customer_email: email,
     "line_items[0][quantity]": "1",
