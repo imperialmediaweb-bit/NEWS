@@ -1,3 +1,4 @@
+import { mdFixHtml } from "@/lib/markdown-lite";
 import { NextRequest, NextResponse } from "next/server";
 import pool from "@/lib/db";
 import { getSiteId } from "@/lib/site-id";
@@ -41,6 +42,24 @@ export async function POST(req: NextRequest) {
   const { site: siteSlug, slug, correction } = body;
   if (!siteSlug || !slug) {
     return NextResponse.json({ error: "site and slug are required" }, { status: 400 });
+  }
+  // formatOnly: Markdown symbols (** and #) turned into real formatting; not a word changes, so no notice
+  // clientEdit: a paid release changed at its customer's request (published as submitted, so no notice);
+  // takes `replace` pairs and also cleans the Markdown marks
+  if (body.formatOnly === true || body.clientEdit === true) {
+    const sid = await getSiteId(siteSlug);
+    const { rows: f } = await pool.query(`SELECT id, title, content FROM articles WHERE site_id = $1 AND slug = $2 LIMIT 1`, [sid, slug]);
+    if (!f[0]) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    let html: string = f[0].content;
+    const missed: string[] = [];
+    if (body.clientEdit === true && Array.isArray(body.replace)) for (const r of body.replace as { from?: string; to?: string }[]) {
+      if (!r.from) continue;
+      if (!html.includes(r.from)) missed.push(r.from); else html = html.split(r.from).join(r.to ?? "");
+    }
+    if (missed.length) return NextResponse.json({ error: "not found in the article", missed }, { status: 400 });
+    const fixed = mdFixHtml(html, f[0].title);
+    if (fixed !== f[0].content) await pool.query(`UPDATE articles SET content = $2 WHERE id = $1`, [f[0].id, fixed]);
+    return NextResponse.json({ ok: true, changed: fixed !== f[0].content });
   }
   if (!correction || String(correction).trim().length < 10) {
     return NextResponse.json(

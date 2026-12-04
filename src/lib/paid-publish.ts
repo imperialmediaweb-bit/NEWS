@@ -1,3 +1,4 @@
+import { mdParagraph } from "@/lib/markdown-lite";
 import pool from "@/lib/db";
 import { sites } from "@/config/sites";
 
@@ -22,7 +23,8 @@ export async function publishPaidOrder(o: PaidOrder): Promise<string | null> {
   const spotlight = o.product === "spotlight" || o.product === "spotlight_home" || monthly;
   const release = o.product === "press_release";
   const sponsored = spotlight || release || o.product === "sponsored" || o.product === "featured";
-  const paras = o.body.split(/\n\s*\n/).map((p) => `<p>${esc(p.trim())}</p>`).join("\n");
+  // Markdown marks pasted from ChatGPT (**bold**, # headings) become real formatting, not symbols on the page
+  const paras = o.body.split(/\n\s*\n/).map((p) => mdParagraph(esc(p.trim()), o.title)).filter(Boolean).join("\n");
   let bizLink = "";
   if (spotlight && o.business_id) {
     const { rows: b } = await pool.query("SELECT slug FROM businesses WHERE id = $1", [o.business_id]);
