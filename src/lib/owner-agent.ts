@@ -141,7 +141,7 @@ ${history.slice(-4).map((h) => `Owner: ${h.q}\nYou: ${h.a}`).join("\n") || "(not
 
 The owner asks: ${q.slice(0, 600)}
 
-If a next step fits, set "action" to one of: "draft" (publish the prepared article), "spotlight", "pack", "photos", "hours", "website"; else null. If you don't know something, say so. Answer only JSON: {"answer": "...", "action": "draft"|"spotlight"|"pack"|"photos"|"hours"|"website"|null}`, 700).catch(() => null);
+If a next step fits, set "action" to one of: "draft" (publish the prepared article), "spotlight", "pack", "photos", "hours", "website"; else null. Reviews and points are on our business guide (not Google). Never predict that they will reach the top or get customers; say what each step adds. If you don't know something, say so. Answer only JSON: {"answer": "...", "action": "draft"|"spotlight"|"pack"|"photos"|"hours"|"website"|null}`, 700).catch(() => null);
   if (!out?.answer) return { answer: "Sorry, I couldn't answer just now. Please try again in a minute.", action: null };
   return { answer: String(out.answer).replace(/\*\*/g, "").slice(0, 1200), action: out.action || null };
 }
