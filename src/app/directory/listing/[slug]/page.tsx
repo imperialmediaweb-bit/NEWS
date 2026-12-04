@@ -1,3 +1,4 @@
+import { mdStrip } from "@/lib/markdown-lite";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteFromHeaders } from "@/lib/topic-page";
@@ -184,7 +185,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
           <AskBiz slug={b.slug} name={b.name} acc={acc} hasHours={!!b.hours} hasReviews={b.rating_count > 0} />
 
           {!b.description && (b as { auto_summary?: string | null }).auto_summary && <section className="mt-8"><h2 className="text-[22px] font-black">About {b.name}</h2><p className="mt-2 text-[17px] leading-relaxed text-gray-800">{(b as { auto_summary?: string | null }).auto_summary}</p><p className="mt-1 text-[12.5px] text-gray-500">Summary based on the public listing. Is this your business? <a href={`/directory/join?b=${b.slug}`} className="underline">Claim it</a> to write your own.</p></section>}
-          {b.description && <section className="mt-8"><h2 className="text-[22px] font-black">About {b.name}</h2><p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed text-gray-800">{b.description}</p></section>}
+          {b.description && <section className="mt-8"><h2 className="text-[22px] font-black">About {b.name}</h2><p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed text-gray-800">{mdStrip(b.description)}</p></section>}
           {b.article_slug && <p className="mt-4"><a href={`/${b.article_slug}`} className="font-bold underline" style={{ color: acc }}>Read the Business Spotlight profile ›</a></p>}
 
           {week && (

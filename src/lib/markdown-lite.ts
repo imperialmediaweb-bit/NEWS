@@ -27,3 +27,6 @@ export function mdSummary(text: string, title = ""): string {
     .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
   return t.length <= 155 ? t : t.slice(0, 152).replace(/\s+\S*$/, "") + "…";
 }
+
+/** Plain text without Markdown marks (for text shown as text: directory descriptions, owner sites). */
+export const mdStrip = (t: string) => (t || "").replace(/\*\*|__/g, "").replace(/^\s*#{1,4}\s+/gm, "").replace(/^\s*(-{3,}|\*{3,})\s*$/gm, "");

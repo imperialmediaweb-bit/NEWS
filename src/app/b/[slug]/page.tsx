@@ -1,3 +1,4 @@
+import { mdStrip } from "@/lib/markdown-lite";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteFromHeaders } from "@/lib/topic-page";
@@ -122,7 +123,7 @@ export default async function BusinessSite({ params, searchParams }: { params: {
         {show("about") && <section id="about" className="scroll-mt-20 grid gap-10 py-14 md:grid-cols-[1.3fr_1fr]">
           <div>
             <h2 className="bsite-h2">About {b.name}</h2>
-            {(s.about || "").split(/\n\s*\n/).map((p, i) => <p key={i} className="mt-4 text-[17.5px] leading-relaxed text-gray-700">{p}</p>)}
+            {mdStrip(s.about || "").split(/\n\s*\n/).map((p, i) => <p key={i} className="mt-4 text-[17.5px] leading-relaxed text-gray-700">{p}</p>)}
           </div>
           <div className="rounded-2xl p-6 text-white" style={{ background: ink }}>
             <h3 className="text-[18px] font-black">Visit us</h3>
