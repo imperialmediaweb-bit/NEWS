@@ -9,7 +9,45 @@ export type Week = Array<Array<[number, number]>>; // per day (Mo..Su), minutes 
 
 export function parseHours(raw: string | null | undefined): Week | null {
   if (!raw) return null;
-  const s = raw.trim();
+  // hours written by owners in plain English ("Mon–Wed 9:30 AM–2 PM and 3–6 PM; Thu closed") are read too
+  return parseOsm(raw.trim()) || parseOsm(humanToOsm(raw));
+}
+
+const DAY_WORDS: Record<string, string> = { mon: "Mo", tue: "Tu", wed: "We", thu: "Th", fri: "Fr", sat: "Sa", sun: "Su" };
+/** "9:30 AM" / "6 PM" / "15:00" → "09:30"; meridiem from the other end of the range when missing. */
+function clock(t: string, fallback: string | null): string | null {
+  const m = t.trim().toLowerCase().replace(/\./g, "").match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm|a|p)?$/);
+  if (!m) return /^noon$/i.test(t.trim()) ? "12:00" : /^midnight$/i.test(t.trim()) ? "24:00" : null;
+  let h = +m[1];
+  const ap = m[3] ? m[3][0] : fallback;
+  if (ap === "p" && h < 12) h += 12;
+  if (ap === "a" && h === 12) h = 0;
+  return `${String(h).padStart(2, "0")}:${m[2] || "00"}`;
+}
+function humanRange(r: string): string | null {
+  const [a, b] = r.split(/\s*(?:–|—|-|to)\s*/i);
+  if (!a || !b) return null;
+  const endAp = (b.toLowerCase().match(/(am|pm|a\.m|p\.m)/) || [])[1]?.[0] || null;
+  const end = clock(b, null);
+  let start = clock(a, endAp);
+  if (start && end && !/(am|pm|a\.m|p\.m)/i.test(a) && start > end && endAp === "p") start = clock(a, "a");
+  return start && end ? `${start}-${end}` : null;
+}
+export function humanToOsm(raw: string): string {
+  return raw.replace(/\.\s*$/, "").split(/\s*[;\n]\s*/).map((rule) => {
+    const m = rule.trim().match(/^([A-Za-z,\s–—-]+?)(?::|\s)\s*(.+)$/);
+    if (!m) return rule;
+    const days = m[1].replace(/\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b/gi, (d) => DAY_WORDS[d.slice(0, 3).toLowerCase()]).replace(/\s*(?:–|—|-|through|thru|to)\s*/gi, "-").replace(/\s*(?:,|&|and)\s*/gi, ",").replace(/\s+/g, "");
+    if (!/^((Mo|Tu|We|Th|Fr|Sa|Su)(-(Mo|Tu|We|Th|Fr|Sa|Su))?,?)+$/.test(days)) return rule;
+    const t = m[2].trim();
+    if (/^(closed|off)$/i.test(t)) return `${days} off`;
+    if (/^(open )?24 hours$/i.test(t)) return `${days} 00:00-24:00`;
+    const ranges = t.split(/\s*(?:,|\band\b|&)\s*/i).map(humanRange);
+    return ranges.every(Boolean) ? `${days} ${ranges.join(",")}` : rule;
+  }).join("; ");
+}
+
+function parseOsm(s: string): Week | null {
   if (/^24\/7$/.test(s)) return DAYS.map(() => [[0, 1440]]);
   const week: Week = DAYS.map(() => []);
   let any = false;
