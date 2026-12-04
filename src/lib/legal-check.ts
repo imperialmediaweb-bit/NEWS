@@ -65,6 +65,16 @@ export async function clearToPublish(o: { id: number; product: string; title: st
       subject: `[HOLD] Check before publishing: ${o.title}`.slice(0, 180),
       html: `<p>This paid article was <b>not published automatically</b>, because it could bring a legal problem:</p><ul>${verdict.reasons.map((r) => `<li>${e(r)}</li>`).join("")}</ul><p><b>${e(o.title)}</b> (${e(o.business || "")}, ${e(site?.name || o.site_slug)})</p><p>Open <a href="https://${site?.domain || "alabama-express.com"}/admin/paid">admin / paid</a> and press <b>Publish</b> if it is fine, or <b>Decline</b>.</p>`,
     }).catch(() => null);
+    // the customer was told "live in about 30 minutes": tell them an editor is looking at it first
+    const to = (o as { email?: string | null }).email;
+    if (to) {
+      const { sendCustomer } = await import("@/lib/customer-email");
+      await sendCustomer(new Resend(process.env.RESEND_API_KEY), site?.name || "Express", {
+        to, replyTo: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
+        subject: `${site?.name || "Express"}: your article is with an editor`,
+        html: `<p>Hello,</p><p>Thank you for your order. Before <b>${e(o.title)}</b> goes live, one of our editors is reading it, so it will take a little longer than the usual 30 minutes, at most one business day.</p><p>You don't need to do anything. We'll email you the link as soon as it is published, or write to you if something needs to change.</p><p>${e(site?.name || "Express")}</p>`,
+      }).catch(() => null);
+    }
   }
   return false;
 }
