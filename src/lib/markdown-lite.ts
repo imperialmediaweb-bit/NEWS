@@ -18,3 +18,12 @@ export function mdParagraph(escaped: string, title = ""): string {
 export function mdFixHtml(html: string, title = ""): string {
   return html.replace(/<p>([\s\S]*?)<\/p>/g, (_m, inner: string) => mdParagraph(inner, title)).replace(/\n{3,}/g, "\n\n");
 }
+
+/** A ~155-character summary without Markdown marks, the "FOR IMMEDIATE RELEASE" line or the repeated headline. */
+export function mdSummary(text: string, title = ""): string {
+  const t = text.replace(/<h2>[\s\S]*?<\/h2>/g, " ").replace(/<[^>]+>/g, " ")
+    .split(/\n+/).filter((l) => !(/^\s*#{1,4}\s/.test(l) && title && same(l.replace(/^\s*#+\s*/, ""), title))).join(" ")
+    .replace(/\*\*|__|^#+\s*|\s#{1,4}\s/g, " ").replace(/\bFOR IMMEDIATE RELEASE\b/gi, " ")
+    .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
+  return t.length <= 155 ? t : t.slice(0, 152).replace(/\s+\S*$/, "") + "…";
+}

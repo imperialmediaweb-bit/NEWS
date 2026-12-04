@@ -1,4 +1,4 @@
-import { mdFixHtml } from "@/lib/markdown-lite";
+import { mdFixHtml, mdSummary } from "@/lib/markdown-lite";
 import { NextRequest, NextResponse } from "next/server";
 import pool from "@/lib/db";
 import { getSiteId } from "@/lib/site-id";
@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
   // takes `replace` pairs and also cleans the Markdown marks
   if (body.formatOnly === true || body.clientEdit === true) {
     const sid = await getSiteId(siteSlug);
-    const { rows: f } = await pool.query(`SELECT id, title, content FROM articles WHERE site_id = $1 AND slug = $2 LIMIT 1`, [sid, slug]);
+    const { rows: f } = await pool.query(`SELECT id, title, content, summary FROM articles WHERE site_id = $1 AND slug = $2 LIMIT 1`, [sid, slug]);
     if (!f[0]) return NextResponse.json({ error: "Not found" }, { status: 404 });
     let html: string = f[0].content;
     const missed: string[] = [];
@@ -58,7 +58,9 @@ export async function POST(req: NextRequest) {
     }
     if (missed.length) return NextResponse.json({ error: "not found in the article", missed }, { status: 400 });
     const fixed = mdFixHtml(html, f[0].title);
-    if (fixed !== f[0].content) await pool.query(`UPDATE articles SET content = $2 WHERE id = $1`, [f[0].id, fixed]);
+    // the summary from the release itself, without the paid-content notices or the company box
+    const own = fixed.replace(/<aside[\s\S]*?<\/aside>/g, "").replace(/<p>(?:(?!<\/p>)[\s\S])*?(Attorney Advertising|published as submitted)[\s\S]*?<\/p>/g, "");
+    if (fixed !== f[0].content || /\*\*|(^|\s)#{1,4}\s/.test(f[0].summary || "")) await pool.query(`UPDATE articles SET content = $2, summary = $3 WHERE id = $1`, [f[0].id, fixed, mdSummary(own.replace(/<\/p>/g, "\n"), f[0].title)]);
     return NextResponse.json({ ok: true, changed: fixed !== f[0].content });
   }
   if (!correction || String(correction).trim().length < 10) {

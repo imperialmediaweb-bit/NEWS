@@ -1,4 +1,4 @@
-import { mdParagraph } from "@/lib/markdown-lite";
+import { mdParagraph, mdSummary } from "@/lib/markdown-lite";
 import pool from "@/lib/db";
 import { sites } from "@/config/sites";
 
@@ -57,7 +57,7 @@ export async function publishPaidOrder(o: PaidOrder): Promise<string | null> {
   await pool.query(
     `INSERT INTO articles (site_id, title, slug, content, summary, category, author, featured_image, published_at, source_url, auto_generated)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,now(),NULL,false) ON CONFLICT (site_id, slug) DO NOTHING`,
-    [s[0].id, o.title, slug, content, (() => { const t = o.body.replace(/\s+/g, " ").trim(); return t.length <= 155 ? t : t.slice(0, 152).replace(/\s+\S*$/, "") + "…"; })(), category, release ? "Press Release" : sponsored ? "Sponsored Content" : "Obituary", o.photo_url]
+    [s[0].id, o.title, slug, content, mdSummary(o.body, o.title), category, release ? "Press Release" : sponsored ? "Sponsored Content" : "Obituary", o.photo_url]
   );
   await pool.query("UPDATE paid_orders SET status = 'published', article_slug = $2, published_at = now() WHERE id = $1", [o.id, `${category}/${slug}`]);
   // tell Bing / IndexNow at once (allowed for any page); Google finds it through the news sitemap
