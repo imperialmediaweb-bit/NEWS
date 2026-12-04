@@ -311,6 +311,12 @@ export async function importTick(): Promise<string | null> {
        OR (status = 'error' AND finished_at < now() - interval '30 minutes')
     ORDER BY (status = 'running') DESC, started_at NULLS LAST LIMIT 1`);
   if (!rows[0]) return null;
+  // one state at a time across all server processes: the map service refuses parallel imports
+  const { rows: claim } = await pool.query(
+    `UPDATE directory_imports SET status = 'running', heartbeat = now() WHERE state = $1
+       AND NOT EXISTS (SELECT 1 FROM directory_imports o WHERE o.state <> $1 AND o.status = 'running' AND o.heartbeat > now() - interval '45 minutes')
+     RETURNING state`, [rows[0].state]);
+  if (!claim[0]) return "busy";
   importing = true;
   importState(rows[0].state).catch((e) => console.error("directory import", rows[0].state, e)).finally(() => { importing = false; });
   return rows[0].state;
