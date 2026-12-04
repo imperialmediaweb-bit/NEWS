@@ -15,10 +15,18 @@ export default function OwnerAgent(p: { token: string; businessId: number; busin
   const draftRef = useRef<HTMLDivElement>(null);
 
   const [notes, setNotes] = useState("");
+  const [needInfo, setNeedInfo] = useState(false), [showInfo, setShowInfo] = useState(false);
+  const [info, setInfo] = useState({ services: "", team: "", different: "", since: "" });
+  const saveInfo = async () => {
+    const facts = [info.services && `Services: ${info.services}`, info.team && `Team: ${info.team}`, info.different && `What makes us different: ${info.different}`, info.since && `In business since / where: ${info.since}`].filter(Boolean).join(". ");
+    if (facts.length < 10) return;
+    await fetch("/api/directory/agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: p.token, b: p.businessId, mode: "remember", facts }) }).catch(() => null);
+    setNeedInfo(false); setShowInfo(false); load(true);
+  };
   const load = async (fresh = false, withNotes = "") => {
     setState("loading");
     const r = await fetch("/api/directory/agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: p.token, b: p.businessId, mode: "draft", fresh, notes: withNotes }) }).then((x) => x.json()).catch(() => null);
-    setWelcome(!!r?.welcome);
+    setWelcome(!!r?.welcome); setNeedInfo(!r?.siteRead && !r?.known);
     if (r?.draft) { setDraft(r.draft); setTitle(r.draft.title); setBody(r.draft.body); setState("ready"); if (r.draft.limited) setErr("That's all the free new versions for today; you can still edit this one. With Business Spotlight ($49 a year) or any article you publish, you get many more."); } else setState("none");
   };
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -59,6 +67,18 @@ export default function OwnerAgent(p: { token: string; businessId: number; busin
           : "Ask me anything about your listing, your place in town or getting into the news."}
       </p>
 
+      {(needInfo || showInfo) && state !== "loading" && (
+        <div className="mt-4 border-2 border-dashed border-gray-400 p-4">
+          <p className="text-[15px] font-bold">{needInfo ? "I couldn't read your website. Tell me about your business and I'll write a much better article:" : "Tell me more about your business:"}</p>
+          {([["services", "What services do you offer?"], ["team", "Who is on the team?"], ["different", "What makes you different?"], ["since", "Since when, and where do you work?"]] as const).map(([k, label]) => (
+            <label key={k} className="mt-2 block text-[14px] font-semibold">{label}
+              <input value={info[k]} onChange={(e) => setInfo({ ...info, [k]: e.target.value })} maxLength={300} className="mt-1 block w-full border border-gray-400 px-3 py-2 text-[14.5px] font-normal" />
+            </label>
+          ))}
+          <button onClick={saveInfo} className="mt-3 px-4 py-2 text-[14px] font-black text-white" style={{ background: "#111" }}>Save and rewrite my article ›</button>
+          <p className="mt-1 text-[12.5px] text-gray-500">I&apos;ll remember this for every article and answer.</p>
+        </div>
+      )}
       {state === "ready" && draft && (
         <div id="agent-draft" ref={draftRef} className="mt-4 scroll-mt-24 border-2 border-gray-900 p-4">
           <p className="text-[13px] font-bold uppercase tracking-wider text-gray-500">Your article, ready to publish</p>
@@ -68,6 +88,7 @@ export default function OwnerAgent(p: { token: string; businessId: number; busin
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <button onClick={publish} disabled={paying} className="px-5 py-3 text-[16px] font-black text-white disabled:opacity-60" style={{ background: p.acc }}>{paying ? "Opening payment…" : `Publish it for ${price} ›`}</button>
             <button onClick={() => load(true)} className="text-[14px] font-semibold underline">Write a different one</button>
+            {!needInfo && <button onClick={() => setShowInfo(!showInfo)} className="text-[14px] font-semibold underline">Tell me more about your business</button>}
           </div>
           {err && <p className="mt-2 text-[14px] text-red-700">{err}</p>}
           <div className="mt-4 bg-gray-50 p-3">
