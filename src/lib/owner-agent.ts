@@ -69,8 +69,8 @@ export async function agentFacts(b: Biz, siteSlug: string, forArticle = false): 
     forArticle ? (b.description ? `Description: "${String(b.description).slice(0, 600)}"` : "") : `Listing: description ${b.description ? `"${String(b.description).slice(0, 600)}"` : "missing"}; opening hours ${b.hours ? "listed" : "missing"}; photo ${b.photo_url ? "yes" : "missing"}; plan ${b.tier && b.tier !== "free" ? `${b.tier} until ${b.tier_until ? new Date(b.tier_until).toDateString() : "?"}` : "free listing"}.`,
     !forArticle && pos ? `Place in town: #${pos.position} of ${pos.total} ${cat?.name?.toLowerCase() || "businesses"} in ${b.city} (Express Score ${pos.score.total}/100).${pos.above ? ` The next one up is ${pos.above.gap} points ahead.` : ""} Free ways to climb: ${pos.tips.map((t) => `${t.text} (+${t.points})`).join("; ") || "none left"}.` : "",
     reviews.length ? `${forArticle ? "Customer reviews (quote only with the reviewer's words exactly; do not name the reviewer)" : "Reviews"}: ${reviews.map((r: { rating: number; body: string }) => `${r.rating}★ "${String(r.body || "").slice(0, 160)}"`).join(" | ")}` : "Reviews: none yet.",
-    stories.length ? `Recent ${site?.state} news in this field: ${stories.map((s: { title: string }) => s.title).join(" | ")}` : "",
-    web ? `The business's own website says: ${web}` : "Its website could not be read.",
+    !forArticle && stories.length ? `Recent ${site?.state} news in this field: ${stories.map((s: { title: string }) => s.title).join(" | ")}` : "",
+    web ? `The business's own website says: ${web}` : "Its website could not be read: nothing is known beyond the lines above.",
   ].filter(Boolean).join("\n");
 }
 
@@ -105,6 +105,17 @@ Also give 3 short ideas for future releases that fit this business and the seaso
 
 Answer only JSON: {"title": "...", "body": "paragraphs separated by blank lines", "ideas": ["...", "...", "..."]}`, 1800).catch(() => null);
   if (!out?.title || !out?.body) return null;
+  // second pass: every sentence must be backed by the facts; anything else is cut
+  const checked = await llmJson<{ title: string; body: string }>(`You are a strict fact-checker. FACTS:
+${facts}
+
+ARTICLE:
+${out.title}
+${out.body}
+
+Remove every sentence or phrase that states anything not directly written in the FACTS: experience in years, free consultations, offers, events, "top-rated", "#1", awards, news or laws, numbers, dates, plans. Keep the rest unchanged, in the same order, still reading naturally. If the title has an unsupported claim, rewrite the title from the facts. Answer only JSON: {"title": "...", "body": "..."}`, 1800).catch(() => null);
+  if (!checked?.title || !checked?.body || checked.body.length < 200) return null;
+  out.title = checked.title; out.body = checked.body;
   const ideas = Array.isArray(out.ideas) ? out.ideas.map(String).slice(0, 3) : [];
   await pool.query(`INSERT INTO owner_agent (business_id, draft_title, draft_body, ideas, draft_at) VALUES ($1,$2,$3,$4,now())
     ON CONFLICT (business_id) DO UPDATE SET draft_title = $2, draft_body = $3, ideas = $4, draft_at = now()`,
