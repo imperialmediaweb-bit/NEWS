@@ -50,7 +50,7 @@ async function websiteText(b: Biz): Promise<string> {
 }
 
 /** Everything the assistant may rely on, as plain facts. */
-export async function agentFacts(b: Biz, siteSlug: string): Promise<string> {
+export async function agentFacts(b: Biz, siteSlug: string, forArticle = false): Promise<string> {
   await agentSchema();
   const site = sites[siteSlug];
   const cat = catBySlug(b.category);
@@ -66,9 +66,9 @@ export async function agentFacts(b: Biz, siteSlug: string): Promise<string> {
   return [
     `Today: ${month}. Newspaper: ${site?.name} (${site?.domain}), the ${site?.state} news site.`,
     `Business: ${b.name}. Field: ${cat?.name || b.category}. Town: ${b.city}, ${site?.state}. Address: ${b.address || "not given"}. Phone: ${b.phone || "not given"}. Website: ${b.website || "none"}.`,
-    `Listing: description ${b.description ? `"${String(b.description).slice(0, 600)}"` : "missing"}; opening hours ${b.hours ? "listed" : "missing"}; photo ${b.photo_url ? "yes" : "missing"}; plan ${b.tier && b.tier !== "free" ? `${b.tier} until ${b.tier_until ? new Date(b.tier_until).toDateString() : "?"}` : "free listing"}.`,
-    pos ? `Place in town: #${pos.position} of ${pos.total} ${cat?.name?.toLowerCase() || "businesses"} in ${b.city} (Express Score ${pos.score.total}/100).${pos.above ? ` The next one up is ${pos.above.gap} points ahead.` : ""} Free ways to climb: ${pos.tips.map((t) => `${t.text} (+${t.points})`).join("; ") || "none left"}.` : "",
-    reviews.length ? `Reviews: ${reviews.map((r: { rating: number; body: string }) => `${r.rating}★ "${String(r.body || "").slice(0, 160)}"`).join(" | ")}` : "Reviews: none yet.",
+    forArticle ? (b.description ? `Description: "${String(b.description).slice(0, 600)}"` : "") : `Listing: description ${b.description ? `"${String(b.description).slice(0, 600)}"` : "missing"}; opening hours ${b.hours ? "listed" : "missing"}; photo ${b.photo_url ? "yes" : "missing"}; plan ${b.tier && b.tier !== "free" ? `${b.tier} until ${b.tier_until ? new Date(b.tier_until).toDateString() : "?"}` : "free listing"}.`,
+    !forArticle && pos ? `Place in town: #${pos.position} of ${pos.total} ${cat?.name?.toLowerCase() || "businesses"} in ${b.city} (Express Score ${pos.score.total}/100).${pos.above ? ` The next one up is ${pos.above.gap} points ahead.` : ""} Free ways to climb: ${pos.tips.map((t) => `${t.text} (+${t.points})`).join("; ") || "none left"}.` : "",
+    reviews.length ? `${forArticle ? "Customer reviews (quote only with the reviewer's words exactly; do not name the reviewer)" : "Reviews"}: ${reviews.map((r: { rating: number; body: string }) => `${r.rating}★ "${String(r.body || "").slice(0, 160)}"`).join(" | ")}` : "Reviews: none yet.",
     stories.length ? `Recent ${site?.state} news in this field: ${stories.map((s: { title: string }) => s.title).join(" | ")}` : "",
     web ? `The business's own website says: ${web}` : "Its website could not be read.",
   ].filter(Boolean).join("\n");
@@ -94,12 +94,12 @@ export async function agentDraft(b: Biz, siteSlug: string, fresh = false): Promi
   const { rows } = await pool.query(`SELECT draft_title, draft_body, ideas, draft_at FROM owner_agent WHERE business_id = $1`, [b.id]);
   if (!fresh && rows[0]?.draft_title && rows[0].draft_at && Date.now() - new Date(rows[0].draft_at).getTime() < 30 * 864e5)
     return { title: rows[0].draft_title, body: rows[0].draft_body, ideas: rows[0].ideas || [] };
-  const facts = await agentFacts(b, siteSlug);
+  const facts = await agentFacts(b, siteSlug, true);
   const out = await llmJson<{ title: string; body: string; ideas: string[] }>(`You write a short press release that a local business could publish in its state's news site, from these facts only.
 
 ${facts}
 
-Write it in news style, 220-350 words, 4-6 paragraphs, starting with a dateline "${String(b.city).toUpperCase()}, ${sites[siteSlug]?.stateAbbr} —". Choose the most newsworthy real angle you can find in the facts (a service they offer, something timely this month for their field, a milestone, a tip for local residents). Use ONLY facts given above: no invented numbers, dates, awards, names, quotes or prices. If you quote, quote only text from their website. End with one short "About ${b.name}" paragraph with the contact details given. No Markdown.
+Write it in news style, 220-350 words, 4-6 paragraphs, starting with a dateline "${String(b.city).toUpperCase()}, ${sites[siteSlug]?.stateAbbr} —". Choose the most newsworthy real angle you can find in the facts (a service they offer, something timely this month for their field, a milestone, a tip for local residents). Use ONLY facts given above: no invented numbers, dates, awards, names, quotes, prices, offers, discounts, free consultations, events or years of experience; if the website does not say it, leave it out. Never mention our newspaper's listings, scores, rankings or the business guide. Do not tie the business to a news story unless the website itself mentions that topic. If you quote, quote only text from their website. End with one short "About ${b.name}" paragraph with the contact details given. No Markdown.
 
 Also give 3 short ideas for future releases that fit this business and the season (one line each), using a 5-star review as news if there is one.
 
