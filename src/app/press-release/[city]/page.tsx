@@ -7,7 +7,7 @@ import { categoryCounts } from "@/lib/directory";
 import { PRODUCTS } from "@/lib/paid";
 import { SpecialPage } from "@/lib/special-page";
 import PaidForm from "@/components/PaidForm";
-import { IndustryLinks } from "@/lib/press-industry-page";
+import { IndustryLinks, TownFieldLinks } from "@/lib/press-industry-page";
 
 /**
  * "Press release distribution in {City}, {ST}": one page per big town of the
@@ -72,6 +72,7 @@ export default async function CityPressRelease({ params }: { params: { city: str
           <span className="mt-2 shrink-0 bg-gray-900 px-4 py-2.5 text-[14px] font-black text-white sm:mt-0">All 50 states: $149 ›</span>
         </a>
         <IndustryLinks />
+        <TownFieldLinks city={params.city} town={city} />
         <nav aria-label="Other towns" className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
           <b>Press releases in other {site.state} towns:</b>
           {others.map((n) => <a key={n} href={`/press-release/${slugOf(n)}`} className="hover:underline">{n}</a>)}

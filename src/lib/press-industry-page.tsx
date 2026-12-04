@@ -5,7 +5,11 @@ import { citiesOf } from "@/lib/local-data";
 import { PRODUCTS } from "@/lib/paid";
 import { SpecialPage } from "@/lib/special-page";
 import PaidForm from "@/components/PaidForm";
-import { industryBySlug, PRESS_INDUSTRIES } from "@/config/press-industries";
+import { industryBySlug, PRESS_INDUSTRIES, LAW_FIRMS_INDUSTRY, dirCategoriesFor, type Industry } from "@/config/press-industries";
+import { serviceTownsOf } from "@/config/service-towns";
+import { siteStories } from "@/lib/related-stories";
+import { categoryCounts } from "@/lib/directory";
+import { DIR_CATEGORIES } from "@/lib/directory-categories";
 
 /**
  * /press-release/{industry}: the $49 release for one field of work, one page
@@ -85,7 +89,7 @@ export function IndustryPressPage({ slug }: { slug: string }) {
         {cities.length > 0 && (
           <nav aria-label="Towns" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
             <b>By town:</b>
-            {cities.map((n) => <a key={n} href={`/press-release/${slugOf(n)}`} className="hover:underline">{n}</a>)}
+            {cities.map((n) => <a key={n} href={`/press-release/${slug}/${slugOf(n)}`} className="hover:underline">{n}</a>)}
           </nav>
         )}
       </section>
@@ -100,6 +104,117 @@ export function IndustryLinks() {
       <b>Press releases by field:</b>
       <a href="/press-release/law-firms" className="hover:underline">Law firms</a>
       {PRESS_INDUSTRIES.map((x) => <a key={x.slug} href={`/press-release/${x.slug}`} className="hover:underline">{x.name}</a>)}
+    </nav>
+  );
+}
+
+/* ---------- /press-release/{field}/{town}: one field of work in one town ---------- */
+
+const escRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const fieldOf = (slug: string): Industry | null => (slug === "law-firms" ? LAW_FIRMS_INDUSTRY : industryBySlug(slug));
+
+/** The town, how many recent stories the paper has from it, and how many businesses of the field it lists there. */
+async function fieldTown(slug: string, townSlug: string) {
+  const site = siteFromHeaders();
+  const ind = fieldOf(slug);
+  const town = serviceTownsOf(site.state).find((n) => slugOf(n) === townSlug) || null;
+  if (!ind || !town) return null;
+  const [stories, counts] = await Promise.all([
+    siteStories(site.slug, `\\m${escRe(town)}\\M`, 30, 10).catch(() => []),
+    categoryCounts(site.slug, townSlug).catch(() => ({} as Record<string, number>)),
+  ]);
+  const cats = dirCategoriesFor(slug, DIR_CATEGORIES.map((c) => c.slug));
+  const listed = cats.reduce((n, c) => n + (counts[c] || 0), 0);
+  return { site, ind, town, stories: stories.length, listed, cats };
+}
+
+/** Indexed only where the page has something of its own: 3+ recent stories from the town and 3+ businesses of the field there. */
+export const fieldTownIndexable = (x: { stories: number; listed: number; cats: string[] }) => x.stories >= 3 && (x.listed >= 3 || x.cats.length === 0);
+
+export async function industryCityMeta(slug: string, townSlug: string): Promise<Metadata> {
+  const x = await fieldTown(slug, townSlug);
+  if (!x) return { robots: { index: false } };
+  const { site, ind, town } = x;
+  return {
+    title: `Press Releases for ${ind.name} in ${town}, ${site.stateAbbr} (${price()}) | ${site.name}`,
+    description: `${town} ${ind.who}: publish your news on ${site.name}, the ${site.state} news site, for ${price()}. Live within one business day, permanent, with your website link. Free writing help and a check before you pay.`,
+    alternates: { canonical: `https://${site.domain}/press-release/${slug}/${townSlug}` },
+    robots: fieldTownIndexable(x) ? undefined : { index: false, follow: true },
+  };
+}
+
+export async function IndustryCityPage({ slug, city }: { slug: string; city: string }) {
+  const x = await fieldTown(slug, city);
+  if (!x) notFound();
+  const { site, ind, town, listed, cats } = x;
+  const p = price();
+  const dirLink = cats[0] ? `/directory/${city}/${cats[0]}` : `/directory/${city}`;
+  const near = serviceTownsOf(site.state).filter((n) => n !== town).slice(0, 12);
+  const others = [LAW_FIRMS_INDUSTRY, ...PRESS_INDUSTRIES].filter((i) => i.slug !== slug);
+  return (
+    <SpecialPage
+      site={site}
+      path={`/press-release/${slug}/${city}`}
+      h1={`Press releases for ${ind.name.toLowerCase()} in ${town}, ${site.stateAbbr}`}
+      answer={`${ind.who.charAt(0).toUpperCase() + ind.who.slice(1)} in ${town} publish their news on ${site.name}, the ${site.state} news site, for ${p}, one-time. The release goes live within one business day after a review, labelled "Press release", stays online permanently with a link to your website, and is announced to search engines.${listed > 0 ? ` ${listed} ${ind.name.toLowerCase()} in ${town} are listed in the ${site.state} Business Guide.` : ""}`}
+      storiesTitle={`Recent ${town} news on ${site.name}`}
+      storiesPattern={`\\m${escRe(town)}\\M`}
+      source={`${site.name} · press releases`}
+      offer={{ name: `Press release for ${ind.who} in ${town}, ${site.stateAbbr}`, cents: PRODUCTS.press_release.cents, audience: `${ind.who} in ${town}` }}
+      faqs={[
+        [`How much does a press release cost for ${ind.who} in ${town}?`, `${p} on ${site.name}, one-time. Packs of 3, 5 or 10 releases cost less per release, and one release on all 50 state news sites costs $149.`],
+        [`How fast is it published?`, `Within one business day after payment, usually the same day. You get the link by email, a certificate of publication and a delivery report.`],
+        [`Where can ${town} ${ind.who} publish local news?`, `On ${site.name} at ${site.domain}/press-release/${slug}/${city}: fill in the form, pay ${p} by card, and it goes live within one business day.`],
+        ...ind.faqs,
+      ]}
+    >
+      <section>
+        <h2 className="text-[24px] font-black">What {ind.who} in {town} publish</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {ind.topics.map(([i, t, d]) => (
+            <div key={t} className="rounded-2xl bg-white p-4 ring-1 ring-black/10">
+              <p className="text-[17px] font-bold"><span aria-hidden>{i} </span>{t}</p>
+              <p className="mt-1 text-[15px] text-gray-700">{d}</p>
+            </div>
+          ))}
+        </div>
+        {ind.rule && <p className="mt-4 rounded-xl bg-amber-50 p-4 text-[15px] ring-1 ring-amber-200"><b>Good to know:</b> {ind.rule}</p>}
+        <ul className="mt-6 space-y-1.5 text-[16px]">
+          <li>✅ Published permanently on {site.name}, read across {site.state}</li>
+          <li>✅ A link to your website, your logo or photo</li>
+          <li>✅ Free AI writing and a check of the text before you pay</li>
+          <li>✅ Certificate of publication and delivery report</li>
+          <li>✅ Live within one business day</li>
+        </ul>
+        <h2 className="mt-8 text-[24px] font-black">Publish your {town} news</h2>
+        <div className="mt-4"><PaidForm product="press_release" price={p} siteName={site.name} accent={site.accent || "#b91c1c"} /></div>
+        <a href="/press-release#packs" className="mt-6 flex flex-col gap-1 border-2 border-gray-900 bg-white p-5 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between">
+          <span><b className="block text-[17px]">Publish often? Save with a pack.</b><span className="text-[14.5px] text-gray-700">3, 5 or 10 releases, used within 12 months, from about $30 each.</span></span>
+          <span className="mt-2 shrink-0 bg-gray-900 px-4 py-2.5 text-[14px] font-black text-white sm:mt-0">See packs ›</span>
+        </a>
+        <p className="mt-6 text-[15px]">
+          {listed > 0 && <><a href={dirLink} className="font-semibold underline">{listed} {ind.name.toLowerCase()} in {town}</a> in the {site.state} Business Guide · </>}
+          <a href={`/press-release/${city}`} className="font-semibold underline">All press releases in {town}</a> · <a href={`/press-release/${slug}`} className="font-semibold underline">{ind.name} across {site.state}</a>
+        </p>
+        <nav aria-label="Other towns" className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
+          <b>{ind.name} in other {site.state} towns:</b>
+          {near.map((n) => <a key={n} href={`/press-release/${slug}/${slugOf(n)}`} className="hover:underline">{n}</a>)}
+        </nav>
+        <nav aria-label="Other fields" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
+          <b>Other fields in {town}:</b>
+          {others.map((i) => <a key={i.slug} href={`/press-release/${i.slug}/${city}`} className="hover:underline">{i.name}</a>)}
+        </nav>
+      </section>
+    </SpecialPage>
+  );
+}
+
+/** On a town's press-release page: every field in that town. */
+export function TownFieldLinks({ city, town }: { city: string; town: string }) {
+  return (
+    <nav aria-label={`Press releases by field in ${town}`} className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
+      <b>By field in {town}:</b>
+      {[LAW_FIRMS_INDUSTRY, ...PRESS_INDUSTRIES].map((x) => <a key={x.slug} href={`/press-release/${x.slug}/${city}`} className="hover:underline">{x.name}</a>)}
     </nav>
   );
 }

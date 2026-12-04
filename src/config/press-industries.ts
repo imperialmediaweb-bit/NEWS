@@ -104,3 +104,17 @@ export function pressPageFor(category: string): string {
     : /car|auto/.test(c) ? "auto-dealers" : /insurance|account|financ|bank/.test(c) ? "financial-services" : /school|college|tutor/.test(c) ? "schools" : /church|nonprofit|charity/.test(c) ? "nonprofits" : "small-business";
   return `/press-release/${f}`;
 }
+
+/** Law firms keep their hand-made state page; this is their entry for the town pages. */
+export const LAW_FIRMS_INDUSTRY: Industry = {
+  slug: "law-firms", name: "Law firms", who: "law firms and attorneys", icon: "⚖️",
+  topics: [["🏆", "Verdicts and settlements", "A case result the client agreed to make public, with the court and the year."], ["👩‍⚖️", "New attorneys and partners", "A lawyer joins the firm or is named partner."], ["🏢", "New offices and practice areas", "A new location or a new area of law."], ["🎖️", "Awards and rankings", "Super Lawyers, Best Lawyers, bar association honors."]],
+  rule: "Attorney advertising rules apply: the release is labelled \"Attorney Advertising\" and \"Prior results do not guarantee a similar outcome\" when it mentions case results.",
+  faqs: [["Can a law firm announce a verdict or settlement?", "Yes, if the client agreed to make it public. Say the court and the year, and avoid promises about future results."], ["Can a firm announce a lawsuit it filed?", "Yes, written as allegations: what the complaint says, the court, and that the claims have not been proven."]],
+  storiesPattern: "\\m(court|lawsuit|attorney|judge|law firm|legal)\\M",
+};
+
+/** Directory categories that belong to a press-release field (e.g. law-firms → lawyers). */
+export function dirCategoriesFor(industry: string, all: string[]): string[] {
+  return all.filter((c) => pressPageFor(c) === `/press-release/${industry}`);
+}

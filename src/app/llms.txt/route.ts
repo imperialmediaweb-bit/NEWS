@@ -39,6 +39,7 @@ ${site.name} publishes original reporting and summaries of verified local news a
 - Press releases by field, same $49 price and terms: [law firms](${base}/press-release/law-firms)${PRESS_INDUSTRIES.map((i) => `, [${i.name.toLowerCase()}](${base}/press-release/${i.slug})`).join("")}
 - [Sponsored posts for agencies, PR firms and brands](${base}/sponsored-posts): $49 per article on this paper, $149 on all 50 state news sites; labelled, links rel="sponsored"
 - [Monthly plans for PR agencies](${base}/agency-plans): 5 releases for $99/month, 10 for $169, 15 for $229; cancel any time
+- Press releases by field and town: ${base}/press-release/{field}/{town}, e.g. ${base}/press-release/law-firms/{town}; fields: law-firms, medical-practices, real-estate, home-services, restaurants, hotels-tourism, nonprofits, schools, auto-dealers, financial-services, startups-tech, events, small-business
 - By town: press releases (${base}/press-release/{town}), obituaries (${base}/place-an-obituary/{town}) and advertising (${base}/advertise/{town}) for the main towns of ${site.state}
 - [Publish on all 50 U.S. state news sites](${base}/all-50-states): $149, one article or press release on every state paper of the network, live within 24 hours, report of all links
 - [Place an obituary in ${site.state}](${base}/obituaries/submit): $25, with photo, online within one business day, permanent
