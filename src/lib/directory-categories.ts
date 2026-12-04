@@ -48,7 +48,7 @@ export const DIR_CATEGORIES: DirCategory[] = [
   { slug: "optometrists", name: "Eye Doctors & Optometrists", one: "eye doctor", group: "Health", schema: "Optician", osm: ["shop=optician", "healthcare=optometrist"], icon: "👓" },
   { slug: "physical-therapy", name: "Physical Therapy", one: "physical therapist", group: "Health", schema: "MedicalBusiness", osm: ["healthcare=physiotherapist"], icon: "💪" },
   { slug: "pharmacies", name: "Pharmacies", one: "pharmacy", group: "Health", schema: "Pharmacy", osm: ["amenity=pharmacy", "healthcare=pharmacy"], icon: "💊" },
-  { slug: "urgent-care", name: "Urgent Care & Clinics", one: "clinic", group: "Health", schema: "MedicalClinic", osm: ["amenity=clinic", "healthcare=clinic"], icon: "🏥" },
+  { slug: "urgent-care", name: "Urgent Care & Clinics", one: "clinic", group: "Health", schema: "MedicalClinic", osm: ["healthcare=clinic", "healthcare=centre"], icon: "🏥" },
   { slug: "therapists", name: "Counselors & Therapists", one: "counselor", group: "Health", schema: "MedicalBusiness", osm: ["healthcare=psychotherapist", "healthcare=counselling"], icon: "🧠" },
   { slug: "massage", name: "Massage", one: "massage therapist", group: "Health", schema: "HealthAndBeautyBusiness", osm: ["shop=massage", "healthcare=massage"], icon: "💆" },
   // Auto

@@ -97,8 +97,26 @@ export const PRESS_INDUSTRIES: Industry[] = [
 export const industryBySlug = (s: string) => PRESS_INDUSTRIES.find((i) => i.slug === s) || null;
 
 /** The press-release page for a directory category (e.g. "lawyers" → law-firms). */
+const FIELD_OF: Record<string, string[]> = {
+  restaurants: ["restaurants", "pizza", "mexican-restaurants", "bbq", "coffee-shops", "bakeries", "bars", "breweries", "fast-food", "ice-cream"],
+  "home-services": ["plumbers", "electricians", "hvac", "roofers", "contractors", "home-inspectors", "landscapers", "locksmiths", "pest-control", "cleaning-services", "painters", "movers", "self-storage"],
+  "medical-practices": ["dentists", "doctors", "chiropractors", "optometrists", "physical-therapy", "pharmacies", "urgent-care", "therapists"],
+  "auto-dealers": ["car-dealers", "auto-repair", "tire-shops", "car-washes", "auto-body", "towing", "car-rental"],
+  "law-firms": ["lawyers"],
+  "financial-services": ["accountants", "insurance-agents", "financial-advisors", "banks"],
+  "real-estate": ["real-estate-agents"],
+  "hotels-tourism": ["hotels", "bed-and-breakfasts", "travel-transportation"],
+  events: ["event-venues"],
+  schools: ["child-care"],
+};
+const FIELD_BY_CATEGORY: Record<string, string> = Object.fromEntries(Object.entries(FIELD_OF).flatMap(([f, cats]) => cats.map((c) => [c, f])));
+
 export function pressPageFor(category: string): string {
   const c = category.toLowerCase();
+  // directory categories: an exact list (a word match once filed barbers under restaurants and child care under cars)
+  if (FIELD_BY_CATEGORY[c]) return `/press-release/${FIELD_BY_CATEGORY[c]}`;
+  // any other directory category (a slug) is small business; free text goes through the word match below
+  if (/^[a-z0-9]+(-[a-z0-9]+)+$/.test(c) || ["barbers", "gyms", "tattoo", "yoga", "massage", "florists", "jewelers", "bookstores", "veterinarians", "photographers"].includes(c)) return "/press-release/small-business";
   const f = /lawyer|attorney|legal/.test(c) ? "law-firms" : /restaurant|cafe|bar|bakery|food/.test(c) ? "restaurants" : /dentist|doctor|clinic|health|medical/.test(c) ? "medical-practices"
     : /real.?estate/.test(c) ? "real-estate" : /plumb|electric|roof|hvac|contractor|builder|construction|home/.test(c) ? "home-services" : /hotel|motel|lodging|tour/.test(c) ? "hotels-tourism"
     : /car|auto/.test(c) ? "auto-dealers" : /insurance|account|financ|bank/.test(c) ? "financial-services" : /school|college|tutor/.test(c) ? "schools" : /church|nonprofit|charity/.test(c) ? "nonprofits" : "small-business";

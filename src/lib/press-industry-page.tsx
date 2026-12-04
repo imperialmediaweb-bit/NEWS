@@ -18,13 +18,15 @@ import { DIR_CATEGORIES } from "@/lib/directory-categories";
  * what you get) because that is what search engines and AI assistants quote.
  */
 const price = () => `$${(PRODUCTS.press_release.cents / 100).toFixed(0)}`;
+/** "Medical and dental practices" → "Medical and Dental Practices" (page titles). */
+const titled = (t: string) => t.replace(/\b(?!(?:and|or|of|the|for)\b)[a-z]/g, (c) => c.toUpperCase());
 
 export function industryMeta(slug: string): Metadata {
   const site = siteFromHeaders();
   const ind = industryBySlug(slug);
   if (!ind) return { robots: { index: false } };
   return {
-    title: `Press Releases for ${ind.name} in ${site.state} (${price()})`,
+    title: `Press Releases for ${titled(ind.name)} in ${site.state} (${price()})`,
     description: `Publish news from ${ind.who} on ${site.name}, the ${site.state} news site: ${price()}, live within one business day, permanent, with your website link. Free AI writing help and a check before you pay.`,
     alternates: { canonical: `https://${site.domain}/press-release/${slug}` },
   };
@@ -149,18 +151,18 @@ async function fieldTown(slug: string, townSlug: string) {
 
 /**
  * Indexed only where the page has something of its own: 8+ businesses of the field listed in the
- * town, or 3+ recent stories from the town and 3+ such businesses (fields without a directory
- * category, like events: the stories alone).
+ * town, or 3+ recent stories from the town and 3+ such businesses. A field with no businesses
+ * listed in the town has nothing of its own to show, so it stays out of search.
  */
 export const fieldTownIndexable = (x: { stories: number; listed: number; cats: string[] }) =>
-  x.listed >= FIELD_TOWN_LISTED || (x.stories >= 3 && (x.listed >= 3 || x.cats.length === 0));
+  x.listed >= FIELD_TOWN_LISTED || (x.stories >= 3 && x.listed >= 3);
 
 export async function industryCityMeta(slug: string, townSlug: string): Promise<Metadata> {
   const x = await fieldTown(slug, townSlug);
   if (!x) return { robots: { index: false } };
   const { site, ind, town } = x;
   return {
-    title: `Press Releases for ${ind.name} in ${town}, ${site.stateAbbr} (${price()})`,
+    title: `Press Releases for ${titled(ind.name)} in ${town}, ${site.stateAbbr} (${price()})`,
     description: `${town} ${ind.who}: publish your news on ${site.name}, the ${site.state} news site, for ${price()}. Live within one business day, permanent, with your website link. Free writing help and a check before you pay.`,
     alternates: { canonical: `https://${site.domain}/press-release/${slug}/${townSlug}` },
     robots: fieldTownIndexable(x) ? undefined : { index: false, follow: true },

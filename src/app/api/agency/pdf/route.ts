@@ -23,7 +23,9 @@ export async function GET(req: NextRequest) {
     if (kind === "article") {
       // the text as it was published on the paper, if it is live
       const [cat, slug] = (a.url || "").split("/").slice(3);
-      const { rows } = slug ? await pool.query(`SELECT content FROM articles WHERE slug = $1 AND category = $2 ORDER BY id DESC LIMIT 1`, [slug, cat]).catch(() => ({ rows: [] })) : { rows: [] };
+      // the text of this paper's own version (the same slug can exist on other papers)
+      const domain = (a.url || "").split("/")[2] || "";
+      const { rows } = slug ? await pool.query(`SELECT a.content FROM articles a JOIN sites s ON s.id = a.site_id WHERE a.slug = $1 AND a.category = $2 AND s.domain = $3 ORDER BY a.id DESC LIMIT 1`, [slug, cat, domain]).catch(() => ({ rows: [] })) : { rows: [] };
       bytes = await articlePdf(brand, a, rows[0]?.content || null);
       name = pdfName(`${a.client} ${a.title}`);
     } else {

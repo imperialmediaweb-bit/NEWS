@@ -60,6 +60,11 @@ export async function POST(req: NextRequest) {
     const inv = event.data.object as unknown as { subscription?: string; hosted_invoice_url?: string; customer_email?: string; amount_due?: number };
     const sub = inv.subscription;
     if (sub) await pool.query("UPDATE business_sites SET status = 'past_due' WHERE stripe_subscription = $1", [sub]).catch(() => null);
+    // an agency plan whose renewal failed is paused until it is paid (no new articles meanwhile)
+    if (sub) {
+      const { rows: ag } = await pool.query("UPDATE agency_subs SET status = 'past_due' WHERE stripe_subscription = $1 AND status = 'active' RETURNING agency, plan", [sub]).catch(() => ({ rows: [] }));
+      if (ag[0]) await notify(ADMIN_TO(), `[Agency plan] Payment failed: ${ag[0].agency}`, `<p>The monthly payment of <b>${esc(ag[0].agency)}</b> (${esc(agencyPlan(ag[0].plan)?.name || ag[0].plan)}) failed. The plan is paused until Stripe collects it; Stripe emails the customer and retries by itself.</p>`);
+    }
     const b = sub ? await siteBySub(sub) : undefined;
     if (b) {
       const site = sites[b.site_slug];
@@ -73,6 +78,7 @@ export async function POST(req: NextRequest) {
   if (event.type === "invoice.paid") {
     const sub = (event.data.object as unknown as { subscription?: string }).subscription;
     if (sub) await pool.query("UPDATE business_sites SET status = 'active' WHERE stripe_subscription = $1 AND status IN ('past_due', 'active')", [sub]).catch(() => null);
+    if (sub) await pool.query("UPDATE agency_subs SET status = 'active' WHERE stripe_subscription = $1 AND status = 'past_due'", [sub]).catch(() => null);
     const b = sub ? await siteBySub(sub) : undefined;
     if (b?.level === "premium") await extendPremium(b.business_id, b.plan);
     return NextResponse.json({ ok: true });
@@ -80,6 +86,8 @@ export async function POST(req: NextRequest) {
   // PR agency monthly plan started: tell the newsroom, and the agency how to send releases
   if (event.type === "checkout.session.completed" && (event.data.object.metadata?.kind === "agency_plan" || event.data.object.metadata?.kind === "agency_pack")) {
     const o = event.data.object, m = o.metadata!;
+    // only once the money is in (a bank payment still pending gives nothing yet)
+    if (o.payment_status && o.payment_status !== "paid" && o.payment_status !== "no_payment_required") return NextResponse.json({ ok: true });
     const plan = agencyPlan(m.plan), site = sites[m.site] || Object.values(sites)[0];
     const email = o.customer_details?.email || o.customer_email || "";
     await ensureAgencyTable().catch(() => null);
@@ -88,7 +96,7 @@ export async function POST(req: NextRequest) {
        ON CONFLICT (stripe_subscription) DO UPDATE SET status = 'active' RETURNING id`,
       [email, m.agency || "Agency", m.plan, site.slug, o.subscription || `session:${o.id}`, plan?.pack ? new Date(Date.now() + 365 * 864e5).toISOString() : null]).catch(() => ({ rows: [] as { id: number }[] }));
     const link = sub[0] ? agencyLink(site.domain, sub[0].id) : "";
-    await notify(ADMIN_TO(), `[PAID] ${plan?.pack ? "Release pack" : "Agency plan"}: ${m.agency} – ${plan?.name || m.plan}`, `<p><b>${esc(m.agency)}</b> (${esc(email)}) started <b>${esc(plan?.name || m.plan)}</b>, $${((o.amount_total || plan?.cents || 0) / 100).toFixed(0)}${plan?.pack ? " one-time, 12 months to use" : "/month"}, from ${esc(site.name)}.</p><p>They send releases from their own page; each goes live by itself in about 30 minutes, like a paid release (you can still stop it in /admin/paid).</p>`);
+    await notify(ADMIN_TO(), `[PAID] ${plan?.pack ? "Release pack" : "Agency plan"}: ${m.agency} – ${plan?.name || m.plan}`, `<p><b>${esc(m.agency)}</b> (${esc(email)}) started <b>${esc(plan?.name || m.plan)}</b>, $${((o.amount_total || plan?.cents || 0) / 100).toFixed(0)}${plan?.pack ? " one-time, 12 months to use" : "/month"}, from ${esc(site.name)}.</p><p>They send releases from their own page; each goes live by itself in about 30 minutes, like a paid release (you can still stop it in /admin/paid).</p><p>${link ? `Their account, if they lose the email: <a href="${link}">${link}</a>` : "<b>Their account could not be created automatically. Create it by hand (admin/agency) and send them the link.</b>"}</p>`);
     if (process.env.RESEND_API_KEY && email && plan) await sendCustomer(new Resend(process.env.RESEND_API_KEY), site.name, {
       to: email, replyTo: ADMIN_TO(),
       subject: plan.pack ? `${site.name}: your ${plan.name} are ready` : `${site.name}: your ${plan.name} plan is active`,

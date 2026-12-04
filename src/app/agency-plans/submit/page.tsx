@@ -50,7 +50,7 @@ export default async function AgencyPanel({ searchParams }: { searchParams: Reco
         {ag.logo_url && <img src={ag.logo_url} alt="" className="h-12 w-auto" />}
         <div>
           <h1 className="text-[30px] font-black leading-tight">{ag.display_name || ag.agency}</h1>
-          <p className="text-[15px] text-gray-700">{plan?.name} · {ag.status === "active" ? (pack ? `valid until ${until}` : "active, renews monthly") : ag.status === "expired" ? "expired" : "not active"} · {ag.email}</p>
+          <p className="text-[15px] text-gray-700">{plan?.name} · {ag.status === "active" ? (pack ? `valid until ${until}` : "active, renews monthly") : ag.status === "expired" ? "expired" : ag.status === "past_due" ? "paused: the last payment failed" : "not active"} · {ag.email}</p>
         </div>
       </div>
 

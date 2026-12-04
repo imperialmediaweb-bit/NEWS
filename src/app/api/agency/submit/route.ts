@@ -46,7 +46,8 @@ export async function POST(req: NextRequest) {
   // casino, betting and 18+: licensed operators only, the responsible-gambling line, and it counts as 2
   const premium = isPremium(title, body, client, website);
   if (premium && form.get("licensed") !== "on") return back("error=license");
-  if (premium && !body.includes("1-800-GAMBLER")) body = `${body}\n\n${GAMBLING_LINE}`;
+  // the responsible-gambling line only on gambling articles (not on a nightclub or an 18+ show)
+  if (premium && /\b(casinos?|sportsbooks?|betting|poker|slot machines?|gaming|bingo)\b/i.test(`${title} ${body}`) && !body.includes("1-800-GAMBLER")) body = `${body}\n\n${GAMBLING_LINE}`;
   const units = premium ? 2 : 1;
   if (!all50 && ag.used + units > plan.quota) return back(premium ? "error=quota2" : "error=quota");
 

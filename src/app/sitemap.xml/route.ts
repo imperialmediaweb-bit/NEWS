@@ -93,7 +93,7 @@ export async function GET(request: NextRequest) {
     const counts = await categoryCounts(site.slug, slug(c)).catch(() => ({} as Record<string, number>));
     for (const i of [LAW_FIRMS_INDUSTRY, ...PRESS_INDUSTRIES]) {
       const cats = dirCategoriesFor(i.slug, allCats);
-      if (cats.length && cats.reduce((n, k) => n + (counts[k] || 0), 0) < 3) continue;
+      if (cats.reduce((n, k) => n + (counts[k] || 0), 0) < 3) continue;
       fieldTowns.push({ url: `${baseUrl}/press-release/${i.slug}/${slug(c)}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.5 });
     }
   }

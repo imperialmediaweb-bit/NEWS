@@ -18,8 +18,8 @@ export async function POST(req: NextRequest) {
   const agency = clean(form.get("agency"), 120);
   const isPack = !!plan?.pack;
   const back = `https://${site.domain}/${isPack ? "press-release" : "agency-plans"}`;
-  if (!plan || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !agency) return NextResponse.redirect(`${back}?packerror=1#packs`, 303);
-  if (!process.env.STRIPE_SECRET_KEY) return NextResponse.redirect(`${back}?error=1#plans`, 303);
+  if (!plan || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !agency) return NextResponse.redirect(isPack ? `${back}?packerror=1#packs` : `${back}?error=1#plans`, 303);
+  if (!process.env.STRIPE_SECRET_KEY) return NextResponse.redirect(isPack ? `${back}?packerror=1#packs` : `${back}?error=1#plans`, 303);
   const meta = { kind: isPack ? "agency_pack" : "agency_plan", plan: plan.id, agency, site: site.slug };
   const session = await stripe<{ url: string }>("checkout/sessions", isPack ? {
     mode: "payment",
@@ -43,6 +43,6 @@ export async function POST(req: NextRequest) {
     success_url: `${back}?paid=1`,
     cancel_url: `${back}?cancelled=1#plans`,
   }).catch(() => null);
-  if (!session?.url) return NextResponse.redirect(`${back}?error=1#plans`, 303);
+  if (!session?.url) return NextResponse.redirect(isPack ? `${back}?packerror=1#packs` : `${back}?error=1#plans`, 303);
   return NextResponse.redirect(session.url, 303);
 }

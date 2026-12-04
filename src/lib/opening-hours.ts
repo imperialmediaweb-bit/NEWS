@@ -27,19 +27,34 @@ function clock(t: string, fallback: string | null): string | null {
 function humanRange(r: string): string | null {
   const [a, b] = r.split(/\s*(?:–|—|-|to)\s*/i);
   if (!a || !b) return null;
-  const endAp = (b.toLowerCase().match(/(am|pm|a\.m|p\.m)/) || [])[1]?.[0] || null;
-  const end = clock(b, null);
+  const mer = /(am|pm|a\.m|p\.m)/i;
+  const endAp = (b.toLowerCase().match(mer) || [])[1]?.[0] || null;
+  let end = clock(b, null);
   let start = clock(a, endAp);
-  if (start && end && !/(am|pm|a\.m|p\.m)/i.test(a) && start > end && endAp === "p") start = clock(a, "a");
+  if (start && end && !mer.test(a) && start > end && endAp === "p") start = clock(a, "a");
+  // "9-5" with no AM/PM at all: the closing hour is in the afternoon
+  if (start && end && !mer.test(a) && !mer.test(b) && end <= start && +end.slice(0, 2) < 12) end = `${String(+end.slice(0, 2) + 12).padStart(2, "0")}${end.slice(2)}`;
   return start && end ? `${start}-${end}` : null;
 }
+const DAY_RE = "(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*";
 export function humanToOsm(raw: string): string {
-  return raw.replace(/\.\s*$/, "").split(/\s*[;\n]\s*/).map((rule) => {
-    const m = rule.trim().match(/^([A-Za-z,\s–—-]+?)(?::|\s)\s*(.+)$/);
-    if (!m) return rule;
-    const days = m[1].replace(/\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b/gi, (d) => DAY_WORDS[d.slice(0, 3).toLowerCase()]).replace(/\s*(?:–|—|-|through|thru|to)\s*/gi, "-").replace(/\s*(?:,|&|and)\s*/gi, ",").replace(/\s+/g, "");
+  // rules are separated by ";" or new lines, or by a comma before a day name once the hours were given ("Mon-Sat 11-10, Sun 12-8")
+  const rules = raw.replace(/\.\s*$/, "").split(/\s*[;\n]\s*/).flatMap((piece) => {
+    const out: string[] = []; let cur = "";
+    for (const part of piece.split(/,\s*/)) {
+      if (cur && /\d|closed|off/i.test(cur) && new RegExp(`^${DAY_RE}\\b`, "i").test(part)) { out.push(cur); cur = part; } else cur = cur ? `${cur}, ${part}` : part;
+    }
+    if (cur) out.push(cur);
+    return out;
+  });
+  return rules.map((rule) => {
+    const r = rule.trim();
+    const at = r.search(/\d|\b(closed|off|open 24)\b/i);
+    if (at <= 0) return rule;
+    const days = r.slice(0, at).replace(/[:\s]+$/, "").replace(new RegExp(`\\b${DAY_RE}\\b`, "gi"), (d) => DAY_WORDS[d.slice(0, 3).toLowerCase()] || d)
+      .replace(/\s*(?:–|—|-|through|thru|to)\s*/gi, "-").replace(/\s*(?:,|&|and)\s*/gi, ",").replace(/\s+/g, "");
     if (!/^((Mo|Tu|We|Th|Fr|Sa|Su)(-(Mo|Tu|We|Th|Fr|Sa|Su))?,?)+$/.test(days)) return rule;
-    const t = m[2].trim();
+    const t = r.slice(at).trim();
     if (/^(closed|off)$/i.test(t)) return `${days} off`;
     if (/^(open )?24 hours$/i.test(t)) return `${days} 00:00-24:00`;
     const ranges = t.split(/\s*(?:,|\band\b|&)\s*/i).map(humanRange);

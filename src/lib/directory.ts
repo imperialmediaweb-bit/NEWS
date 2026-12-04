@@ -176,6 +176,7 @@ function cleanUrl(u?: string) {
 /** One Overpass query, trying each server in turn; throws when all of them fail (so the group is retried later, not marked done). */
 async function overpass(q: string) {
   let last = "";
+  const seen: Record<string, string> = {};
   for (let attempt = 0; attempt < 6; attempt++) {
     const url = OVERPASS[attempt % OVERPASS.length];
     try {
@@ -188,9 +189,11 @@ async function overpass(q: string) {
         } else last = `${url}: bad JSON`;
       } else last = `${url}: HTTP ${r.status}`;
     } catch (e) { last = `${url}: ${String(e).slice(0, 120)}`; }
-    await new Promise((res) => setTimeout(res, 10000));
+    seen[new URL(url).hostname] = last.replace(`${url}: `, "");
+    // a refused request (429/504) means "slow down": wait longer each time
+    await new Promise((res) => setTimeout(res, 20000 * (attempt + 1)));
   }
-  throw new Error(`Overpass failed: ${last}`);
+  throw new Error(`Overpass failed: ${Object.entries(seen).map(([h, e]) => `${h}: ${e}`).join(" | ")}`);
 }
 
 const dist = (a: number, b: number, c: number, d: number) => Math.hypot(a - c, (b - d) * Math.cos((a * Math.PI) / 180)) * 111;
@@ -308,7 +311,7 @@ export async function importTick(): Promise<string | null> {
   await dirSchema();
   const { rows } = await pool.query(`SELECT state FROM directory_imports
     WHERE status = 'queued' OR (status = 'running' AND (heartbeat IS NULL OR heartbeat < now() - interval '45 minutes'))
-       OR (status = 'error' AND finished_at < now() - interval '30 minutes')
+       OR (status = 'error' AND finished_at < now() - interval '2 hours')
     ORDER BY (status = 'running') DESC, started_at NULLS LAST LIMIT 1`);
   if (!rows[0]) return null;
   // one state at a time across all server processes: the map service refuses parallel imports
