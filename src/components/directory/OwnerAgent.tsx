@@ -19,7 +19,7 @@ export default function OwnerAgent(p: { token: string; businessId: number; busin
     setState("loading");
     const r = await fetch("/api/directory/agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: p.token, b: p.businessId, mode: "draft", fresh, notes: withNotes }) }).then((x) => x.json()).catch(() => null);
     setWelcome(!!r?.welcome);
-    if (r?.draft) { setDraft(r.draft); setTitle(r.draft.title); setBody(r.draft.body); setState("ready"); if (r.draft.limited) setErr("That's all the new versions for today; you can still edit this one, or try again tomorrow."); } else setState("none");
+    if (r?.draft) { setDraft(r.draft); setTitle(r.draft.title); setBody(r.draft.body); setState("ready"); if (r.draft.limited) setErr("That's all the free new versions for today; you can still edit this one. With Business Spotlight ($49 a year) or any article you publish, you get many more."); } else setState("none");
   };
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
