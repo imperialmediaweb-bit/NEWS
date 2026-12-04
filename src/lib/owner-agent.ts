@@ -128,6 +128,7 @@ export async function agentFacts(b: Biz, siteSlug: string, forArticle = false): 
     forArticle ? (b.description ? `Description: "${String(b.description).slice(0, 600)}"` : "") : `Listing: description ${b.description ? `"${String(b.description).slice(0, 600)}"` : "missing"}; opening hours ${b.hours ? "listed" : "missing"}; photo ${b.photo_url ? "yes" : "missing"}; plan ${b.tier && b.tier !== "free" ? `${b.tier} until ${b.tier_until ? new Date(b.tier_until).toDateString() : "?"}` : "free listing"}.`,
     forArticle ? "" : competition,
     !forArticle && pos ? `Place in town: #${pos.position} of ${pos.total} ${cat?.name?.toLowerCase() || "businesses"} in ${b.city} (Express Score ${pos.score.total}/100).${pos.above ? ` The next one up is ${pos.above.gap} points ahead.` : ""} Free ways to climb: ${pos.tips.map((t) => `${t.text} (+${t.points})`).join("; ") || "none left"}.` : "",
+    `Reviews on our business guide: ${reviews.length === 5 ? "5 or more" : reviews.length}.`,
     reviews.length ? `${forArticle ? "Customer reviews (quote only with the reviewer's words exactly; do not name the reviewer)" : "Reviews"}: ${reviews.map((r: { rating: number; body: string }) => `${r.rating}★ "${String(r.body || "").slice(0, 160)}"`).join(" | ")}` : "Reviews: none yet.",
     !forArticle && stories.length ? `Recent ${site?.state} news in this field: ${stories.map((s: { title: string }) => s.title).join(" | ")}` : "",
     memory ? `The owner told us (true facts about the business): ${memory}` : "",
@@ -224,6 +225,17 @@ Only talk about this business, its listing and our services. For anything else (
 
 If a next step fits, set "action" to one of: "draft" (publish the prepared article), "spotlight", "pack", "photos", "hours", "website"; else null. Reviews and points are on our business guide (not Google). Never predict that they will reach the top or get customers; say what each step adds. If you don't know something, say so. Answer only JSON: {"answer": "...", "action": "draft"|"spotlight"|"pack"|"photos"|"hours"|"website"|null}`, 700).catch(() => null);
   if (!out?.answer) return { answer: "Sorry, I couldn't answer just now. Please try again in a minute.", action: null };
+  // second pass: every statement checked against the facts and the offer sheet, corrected or removed
+  const checked = await llmJson<{ answer: string }>(`You are a strict fact-checker. FACTS:
+${facts}
+
+${offerSheet(siteSlug)}
+
+ANSWER TO CHECK:
+${out.answer}
+
+Correct or remove every statement that is not exactly supported by the FACTS and the offer list above (counts, reviews, places, what each service gives, how long, prices). Keep the friendly tone and the useful advice. Answer only JSON: {"answer": "..."}`, 700).catch(() => null);
+  if (checked?.answer && checked.answer.length > 40) out.answer = checked.answer;
   // a price that is not ours means the answer is not to be trusted
   const prices = (String(out.answer).match(/\$\s?(\d+)/g) || []).map((x) => x.replace(/\D/g, ""));
   if (prices.some((x) => !OUR_PRICES.has(x)))
