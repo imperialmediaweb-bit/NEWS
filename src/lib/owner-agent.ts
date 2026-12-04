@@ -1,0 +1,143 @@
+import pool from "@/lib/db";
+import { llmJson } from "@/lib/llm-json";
+import { sites } from "@/config/sites";
+import { catBySlug } from "@/lib/directory-categories";
+import { ownerPosition } from "@/lib/directory";
+import { siteStories } from "@/lib/related-stories";
+import { pressPageFor, industryBySlug, LAW_FIRMS_INDUSTRY } from "@/config/press-industries";
+import { PRODUCTS } from "@/lib/paid";
+
+/**
+ * The owner's assistant: one AI helper per business in its owner account. It knows the listing,
+ * the business's own website, its reviews, its place in town and the paper's local news, and it
+ * knows what the paper sells. It prepares a press release from real facts, suggests ideas and
+ * answers questions. It never promises traffic or customers and never invents facts or prices.
+ */
+let ready: Promise<unknown> | null = null;
+export function agentSchema() {
+  ready ??= pool.query(`
+    CREATE TABLE IF NOT EXISTS owner_agent (business_id INT PRIMARY KEY, site_text TEXT, site_fetched_at TIMESTAMPTZ,
+      draft_title TEXT, draft_body TEXT, ideas JSONB, draft_at TIMESTAMPTZ);
+    CREATE TABLE IF NOT EXISTS owner_agent_usage (business_id INT NOT NULL, day DATE NOT NULL DEFAULT CURRENT_DATE, n INT NOT NULL DEFAULT 0, PRIMARY KEY (business_id, day));`)
+    .catch((e) => { ready = null; throw e; });
+  return ready;
+}
+
+export const AGENT_DAILY = 30;
+export const WELCOME_CENTS = 2900;
+
+type Biz = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+/** The business's own site as plain text (home page), read at most once a month. Public sites only. */
+async function websiteText(b: Biz): Promise<string> {
+  const { rows } = await pool.query(`SELECT site_text, site_fetched_at FROM owner_agent WHERE business_id = $1`, [b.id]);
+  if (rows[0]?.site_fetched_at && Date.now() - new Date(rows[0].site_fetched_at).getTime() < 30 * 864e5) return rows[0].site_text || "";
+  let text = "";
+  try {
+    const u = new URL(String(b.website || ""));
+    if (/^https?:$/.test(u.protocol) && !/^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.|\[)/.test(u.hostname) && u.hostname.includes(".")) {
+      const res = await fetch(u.toString(), { headers: { "User-Agent": "Mozilla/5.0 (compatible; ExpressNewsBot/1.0)" }, signal: AbortSignal.timeout(10000), redirect: "follow" });
+      if (res.ok && /text\/html/.test(res.headers.get("content-type") || "")) {
+        const html = (await res.text()).slice(0, 400000);
+        text = html.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ")
+          .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim().slice(0, 6000);
+      }
+    }
+  } catch { /* no site text */ }
+  await pool.query(`INSERT INTO owner_agent (business_id, site_text, site_fetched_at) VALUES ($1, $2, now())
+    ON CONFLICT (business_id) DO UPDATE SET site_text = $2, site_fetched_at = now()`, [b.id, text]);
+  return text;
+}
+
+/** Everything the assistant may rely on, as plain facts. */
+export async function agentFacts(b: Biz, siteSlug: string): Promise<string> {
+  await agentSchema();
+  const site = sites[siteSlug];
+  const cat = catBySlug(b.category);
+  const field = pressPageFor(b.category).split("/").pop() || "small-business";
+  const ind = field === "law-firms" ? LAW_FIRMS_INDUSTRY : industryBySlug(field);
+  const [web, pos, { rows: reviews }, stories] = await Promise.all([
+    websiteText(b),
+    ownerPosition(siteSlug, b.city_slug, b.category, b.id).catch(() => null),
+    pool.query(`SELECT rating, body FROM business_reviews WHERE business_id = $1 AND verified AND NOT hidden ORDER BY created_at DESC LIMIT 5`, [b.id]).catch(() => ({ rows: [] })),
+    ind ? siteStories(siteSlug, ind.storiesPattern, 30, 5).catch(() => []) : Promise.resolve([]),
+  ]);
+  const month = new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  return [
+    `Today: ${month}. Newspaper: ${site?.name} (${site?.domain}), the ${site?.state} news site.`,
+    `Business: ${b.name}. Field: ${cat?.name || b.category}. Town: ${b.city}, ${site?.state}. Address: ${b.address || "not given"}. Phone: ${b.phone || "not given"}. Website: ${b.website || "none"}.`,
+    `Listing: description ${b.description ? `"${String(b.description).slice(0, 600)}"` : "missing"}; opening hours ${b.hours ? "listed" : "missing"}; photo ${b.photo_url ? "yes" : "missing"}; plan ${b.tier && b.tier !== "free" ? `${b.tier} until ${b.tier_until ? new Date(b.tier_until).toDateString() : "?"}` : "free listing"}.`,
+    pos ? `Place in town: #${pos.position} of ${pos.total} ${cat?.name?.toLowerCase() || "businesses"} in ${b.city} (Express Score ${pos.score.total}/100).${pos.above ? ` The next one up is ${pos.above.gap} points ahead.` : ""} Free ways to climb: ${pos.tips.map((t) => `${t.text} (+${t.points})`).join("; ") || "none left"}.` : "",
+    reviews.length ? `Reviews: ${reviews.map((r: { rating: number; body: string }) => `${r.rating}★ "${String(r.body || "").slice(0, 160)}"`).join(" | ")}` : "Reviews: none yet.",
+    stories.length ? `Recent ${site?.state} news in this field: ${stories.map((s: { title: string }) => s.title).join(" | ")}` : "",
+    web ? `The business's own website says: ${web}` : "Its website could not be read.",
+  ].filter(Boolean).join("\n");
+}
+
+/** What the paper sells, exactly, for the assistant to quote. */
+export function offerSheet(siteSlug: string): string {
+  const site = sites[siteSlug];
+  const $ = (c: number) => `$${(c / 100).toFixed(0)}`;
+  return `What ${site?.name} offers (quote only these, exactly):
+- Press release or news article on ${site?.name}: ${$(PRODUCTS.press_release.cents)} one-time, live within one business day, permanent, link to their website, free writing help. New listings: ${$(WELCOME_CENTS)} for the first one within 7 days of joining.
+- Packs: 3 releases ${"$119"}, 5 for ${"$179"}, 10 for ${"$299"}, used within 12 months on any of the 50 state papers.
+- One article on all 50 state news sites: $149.
+- Business Spotlight: first in their field in their town for 12 months, ${$(PRODUCTS.spotlight.cents)}; with 7 days on the homepage ${$(PRODUCTS.spotlight_home.cents)}.
+- Their own website, built for them: $9 the first month, then $29/month.
+- The free listing stays free: photos, hours, description and replies to reviews improve their place at no cost.
+Rules: never promise traffic, rankings, calls or customers. Never invent prices, facts, awards, numbers or quotes. Paid content is labelled. Not accepted: cannabis/CBD, vaping, drugs or supplements, crypto, payday loans, adult, weapons.`;
+}
+
+/** A press release prepared from the facts, with ideas for later; kept for a month. */
+export async function agentDraft(b: Biz, siteSlug: string, fresh = false): Promise<{ title: string; body: string; ideas: string[] } | null> {
+  await agentSchema();
+  const { rows } = await pool.query(`SELECT draft_title, draft_body, ideas, draft_at FROM owner_agent WHERE business_id = $1`, [b.id]);
+  if (!fresh && rows[0]?.draft_title && rows[0].draft_at && Date.now() - new Date(rows[0].draft_at).getTime() < 30 * 864e5)
+    return { title: rows[0].draft_title, body: rows[0].draft_body, ideas: rows[0].ideas || [] };
+  const facts = await agentFacts(b, siteSlug);
+  const out = await llmJson<{ title: string; body: string; ideas: string[] }>(`You write a short press release that a local business could publish in its state's news site, from these facts only.
+
+${facts}
+
+Write it in news style, 220-350 words, 4-6 paragraphs, starting with a dateline "${String(b.city).toUpperCase()}, ${sites[siteSlug]?.stateAbbr} —". Choose the most newsworthy real angle you can find in the facts (a service they offer, something timely this month for their field, a milestone, a tip for local residents). Use ONLY facts given above: no invented numbers, dates, awards, names, quotes or prices. If you quote, quote only text from their website. End with one short "About ${b.name}" paragraph with the contact details given. No Markdown.
+
+Also give 3 short ideas for future releases that fit this business and the season (one line each), using a 5-star review as news if there is one.
+
+Answer only JSON: {"title": "...", "body": "paragraphs separated by blank lines", "ideas": ["...", "...", "..."]}`, 1800).catch(() => null);
+  if (!out?.title || !out?.body) return null;
+  const ideas = Array.isArray(out.ideas) ? out.ideas.map(String).slice(0, 3) : [];
+  await pool.query(`INSERT INTO owner_agent (business_id, draft_title, draft_body, ideas, draft_at) VALUES ($1,$2,$3,$4,now())
+    ON CONFLICT (business_id) DO UPDATE SET draft_title = $2, draft_body = $3, ideas = $4, draft_at = now()`,
+    [b.id, String(out.title).slice(0, 160), String(out.body).replace(/\*\*/g, "").slice(0, 6000), JSON.stringify(ideas)]);
+  return { title: String(out.title).slice(0, 160), body: String(out.body).replace(/\*\*/g, ""), ideas };
+}
+
+/** One question to the assistant (counted against the daily limit). */
+export async function agentAnswer(b: Biz, siteSlug: string, q: string, history: Array<{ q: string; a: string }>): Promise<{ answer: string; action: string | null } | { limit: true }> {
+  await agentSchema();
+  const { rows } = await pool.query(`INSERT INTO owner_agent_usage (business_id) VALUES ($1) ON CONFLICT (business_id, day) DO UPDATE SET n = owner_agent_usage.n + 1 RETURNING n`, [b.id]);
+  if ((rows[0]?.n ?? 0) > AGENT_DAILY) return { limit: true };
+  const facts = await agentFacts(b, siteSlug);
+  const out = await llmJson<{ answer: string; action: string | null }>(`You are the friendly assistant of ${sites[siteSlug]?.name} for the owner of ${b.name}. You help them get more from their free listing and tell them, honestly, which of our services fits them. Be short (max 120 words), practical, specific to their business, in plain English.
+
+Facts you know:
+${facts}
+
+${offerSheet(siteSlug)}
+
+Earlier in this chat:
+${history.slice(-4).map((h) => `Owner: ${h.q}\nYou: ${h.a}`).join("\n") || "(nothing)"}
+
+The owner asks: ${q.slice(0, 600)}
+
+If a next step fits, set "action" to one of: "draft" (publish the prepared article), "spotlight", "pack", "photos", "hours", "website"; else null. If you don't know something, say so. Answer only JSON: {"answer": "...", "action": "draft"|"spotlight"|"pack"|"photos"|"hours"|"website"|null}`, 700).catch(() => null);
+  if (!out?.answer) return { answer: "Sorry, I couldn't answer just now. Please try again in a minute.", action: null };
+  return { answer: String(out.answer).replace(/\*\*/g, "").slice(0, 1200), action: out.action || null };
+}
+
+/** The welcome price: a business that joined within 7 days and has not bought anything yet. */
+export async function welcomeEligible(b: Biz): Promise<boolean> {
+  if (!b.created_at || Date.now() - new Date(b.created_at).getTime() > 7 * 864e5 || !b.owner_email) return false;
+  const { rows } = await pool.query(`SELECT 1 FROM paid_orders WHERE lower(email) = lower($1) AND status IN ('paid', 'published') LIMIT 1`, [b.owner_email]).catch(() => ({ rows: [{}] }));
+  return rows.length === 0;
+}

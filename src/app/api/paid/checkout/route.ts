@@ -5,6 +5,8 @@ import { getSiteByDomain } from "@/config/sites";
 import { r2Put, r2Ready, r2Url } from "@/lib/r2";
 import { ensurePaidTable, PRODUCTS, PREMIUM_CENTS, stripe, bannedReason, isPremium, LISTING_CATEGORIES, SPOTLIGHT_ADDON_CENTS, type Product } from "@/lib/paid";
 import { catBySlug } from "@/lib/directory-categories";
+import { ownerBusinesses } from "@/lib/directory-owner";
+import { welcomeEligible, WELCOME_CENTS } from "@/lib/owner-agent";
 
 /** POST /api/paid/checkout (multipart) — saves the order, returns the Stripe Checkout URL. */
 export const dynamic = "force-dynamic";
@@ -62,7 +64,14 @@ export async function POST(req: NextRequest) {
   const addon = product === "featured" ? Number(process.env.PRICE_FEATURE_ADDON_CENTS || 10000) : 0;
   const addonCat = product === "press_release" && form.get("addon_spotlight") === "on" ? clean(form.get("addon_category"), 60) : "";
   if (addonCat && (!catBySlug(addonCat) || !city)) return NextResponse.json({ error: "For the launch pack, choose your field and give your city or town." }, { status: 400 });
-  const cents = (premium ? PREMIUM_CENTS + addon : p.cents) + (addonCat ? SPOTLIGHT_ADDON_CENTS : 0);
+  let cents = (premium ? PREMIUM_CENTS + addon : p.cents) + (addonCat ? SPOTLIGHT_ADDON_CENTS : 0);
+  // welcome price from the owner's assistant: a business that joined within 7 days, first purchase, same email
+  const ownerT = clean(form.get("owner_t"), 64), ownerB = Number(form.get("owner_b") || 0);
+  if (product === "press_release" && !premium && !addonCat && ownerT && ownerB) {
+    const own = await ownerBusinesses(ownerT, site.slug).catch(() => null);
+    const b = own?.businesses.find((x: { id: number }) => x.id === ownerB);
+    if (b && own!.email.toLowerCase() === email.toLowerCase() && (await welcomeEligible(b))) cents = WELCOME_CENTS;
+  }
   const { rows } = await pool.query(
     `INSERT INTO paid_orders (site_slug, product, title, body, business, website, name, email, photo_url, cents, city, phone, listing_category, source_info, addon_spotlight)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id`,

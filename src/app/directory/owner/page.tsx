@@ -12,6 +12,7 @@ import { generateContent } from "@/data/generate-content";
 import { OwnerLogin, ReplyBox } from "@/components/directory/OwnerTools";
 import SiteEditor from "@/components/directory/SiteEditor";
 import BriefBox from "@/components/directory/BriefBox";
+import OwnerAgent from "@/components/directory/OwnerAgent";
 import { bizSiteFor, isLive } from "@/lib/business-site";
 
 /**
@@ -98,6 +99,19 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                 </li>
               ))}
             </ul>
+            {orders.some((o: Record<string, string>) => o.article_slug) && (() => {
+              const first = orders.find((o: Record<string, string>) => o.article_slug) as Record<string, string>;
+              const code = `<a href="https://${site.domain}/${first.article_slug}"><img src="https://${site.domain}/badge.svg" alt="As featured in ${site.name}" height="56"></a>`;
+              return (
+                <div className="mt-4 bg-white p-4 shadow-sm">
+                  <p className="text-[16px] font-bold">Show it on your website</p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/badge.svg" alt={`As featured in ${site.name}`} className="mt-2 h-14 w-auto" />
+                  <p className="mt-2 text-[14px] text-gray-700">Copy this code into your website; the badge links to your article:</p>
+                  <textarea readOnly value={code} rows={3} className="mt-1 block w-full border border-gray-300 bg-gray-50 p-2 font-mono text-[12.5px]" />
+                </div>
+              );
+            })()}
           </section>
         )}
         {items.length === 0 && orders.length === 0 && <p>Nothing yet for this email on {site.name}.</p>}
@@ -140,6 +154,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                   </div>
                 );
               })()}
+              <OwnerAgent token={searchParams.t!} businessId={b.id as number} businessName={String(b.name)} businessSlug={String(b.slug)} email={own.email} website={b.website as string | null} siteName={site.name} acc={acc} />
               <BriefBox token={searchParams.t!} businessId={b.id as number} siteName={site.name} included={!!bsite && isLive(bsite)} acc={acc} />
               <div id="site" className="mt-5 scroll-mt-24"><SiteEditor token={searchParams.t!} businessId={b.id as number} acc={acc} live={!!bsite && isLive(bsite)} initial={bsite ? { slug: bsite.slug, status: bsite.status, theme: bsite.theme, accent: bsite.accent, tagline: bsite.tagline, about: bsite.about, services: bsite.services, faqs: bsite.faqs, gallery: bsite.gallery, hero_url: bsite.hero_url, cta_label: bsite.cta_label, contact_email: bsite.contact_email } : null} /></div>
               {(questions.length > 0 || leads.length > 0) && (
