@@ -118,3 +118,8 @@ export const LAW_FIRMS_INDUSTRY: Industry = {
 export function dirCategoriesFor(industry: string, all: string[]): string[] {
   return all.filter((c) => pressPageFor(c) === `/press-release/${industry}`);
 }
+
+/** Smaller towns come from the business guide: any town where it lists 20+ businesses. */
+export const DIR_TOWN_MIN = 20;
+/** A field page of a town is indexed with 8+ businesses of the field listed there (or local stories). */
+export const FIELD_TOWN_LISTED = 8;

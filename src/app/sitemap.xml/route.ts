@@ -1,6 +1,6 @@
 import { siteStories } from "@/lib/related-stories";
 import { serviceTownsOf } from "@/config/service-towns";
-import { PRESS_INDUSTRIES, LAW_FIRMS_INDUSTRY, dirCategoriesFor } from "@/config/press-industries";
+import { PRESS_INDUSTRIES, LAW_FIRMS_INDUSTRY, dirCategoriesFor, DIR_TOWN_MIN, FIELD_TOWN_LISTED } from "@/config/press-industries";
 import { DIR_CATEGORIES } from "@/lib/directory-categories";
 import { categoryCounts } from "@/lib/directory";
 import { STATE_CITIES, TEAMS } from "@/lib/pipeline/google-news";
@@ -95,6 +95,22 @@ export async function GET(request: NextRequest) {
       const cats = dirCategoriesFor(i.slug, allCats);
       if (cats.length && cats.reduce((n, k) => n + (counts[k] || 0), 0) < 3) continue;
       fieldTowns.push({ url: `${baseUrl}/press-release/${i.slug}/${slug(c)}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.5 });
+    }
+  }
+  // smaller towns of the business guide (20+ businesses): a field page wherever 8+ businesses of the field are listed
+  {
+    const service = new Set(serviceTownsOf(site.state).map((c) => slug(c)));
+    const { rows } = await pool.query<{ city_slug: string; category: string; n: number }>(
+      `SELECT city_slug, category, COUNT(*)::int n FROM businesses WHERE site_slug = $1 AND status = 'active' AND city_slug IS NOT NULL GROUP BY city_slug, category`, [site.slug]).catch(() => ({ rows: [] as { city_slug: string; category: string; n: number }[] }));
+    const byTown = new Map<string, Record<string, number>>();
+    for (const r of rows) { const m = byTown.get(r.city_slug) || {}; m[r.category] = r.n; byTown.set(r.city_slug, m); }
+    for (const [town, counts] of Array.from(byTown)) {
+      if (service.has(town) || !/^[a-z0-9-]{2,60}$/.test(town) || Object.values(counts).reduce((a, b) => a + b, 0) < DIR_TOWN_MIN) continue;
+      for (const i of [LAW_FIRMS_INDUSTRY, ...PRESS_INDUSTRIES]) {
+        const cats = dirCategoriesFor(i.slug, allCats);
+        if (!cats.length || cats.reduce((n, k) => n + (counts[k] || 0), 0) < FIELD_TOWN_LISTED) continue;
+        fieldTowns.push({ url: `${baseUrl}/press-release/${i.slug}/${town}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.4 });
+      }
     }
   }
   const topicPages: SitemapEntry[] = [

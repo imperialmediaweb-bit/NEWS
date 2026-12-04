@@ -5,10 +5,11 @@ import { citiesOf } from "@/lib/local-data";
 import { PRODUCTS } from "@/lib/paid";
 import { SpecialPage } from "@/lib/special-page";
 import PaidForm from "@/components/PaidForm";
-import { industryBySlug, PRESS_INDUSTRIES, LAW_FIRMS_INDUSTRY, dirCategoriesFor, type Industry } from "@/config/press-industries";
+import { industryBySlug, PRESS_INDUSTRIES, LAW_FIRMS_INDUSTRY, dirCategoriesFor, DIR_TOWN_MIN, FIELD_TOWN_LISTED, type Industry } from "@/config/press-industries";
 import { serviceTownsOf } from "@/config/service-towns";
 import { siteStories } from "@/lib/related-stories";
 import { categoryCounts } from "@/lib/directory";
+import pool from "@/lib/db";
 import { DIR_CATEGORIES } from "@/lib/directory-categories";
 
 /**
@@ -113,11 +114,28 @@ export function IndustryLinks() {
 const escRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const fieldOf = (slug: string): Industry | null => (slug === "law-firms" ? LAW_FIRMS_INDUSTRY : industryBySlug(slug));
 
+async function dirTownName(siteSlug: string, townSlug: string): Promise<string | null> {
+  const { rows } = await pool.query<{ city: string }>(
+    `SELECT mode() WITHIN GROUP (ORDER BY city) AS city FROM businesses WHERE site_slug = $1 AND city_slug = $2 AND status = 'active' HAVING COUNT(*) >= $3`,
+    [siteSlug, townSlug, DIR_TOWN_MIN]).catch(() => ({ rows: [] as { city: string }[] }));
+  return rows[0]?.city || null;
+}
+
+/** Up to 10 businesses of the field in the town, from the guide: what makes each town page its own. */
+async function fieldBusinesses(siteSlug: string, townSlug: string, cats: string[]) {
+  if (!cats.length) return [];
+  const { rows } = await pool.query<{ name: string; slug: string; rating_sum: number; rating_count: number }>(
+    `SELECT name, slug, rating_sum, rating_count FROM businesses WHERE site_slug = $1 AND city_slug = $2 AND category = ANY($3) AND status = 'active'
+      ORDER BY (tier <> 'free') DESC, claimed DESC, rating_count DESC, name LIMIT 10`, [siteSlug, townSlug, cats]).catch(() => ({ rows: [] as { name: string; slug: string; rating_sum: number; rating_count: number }[] }));
+  return rows;
+}
+
 /** The town, how many recent stories the paper has from it, and how many businesses of the field it lists there. */
 async function fieldTown(slug: string, townSlug: string) {
   const site = siteFromHeaders();
   const ind = fieldOf(slug);
-  const town = serviceTownsOf(site.state).find((n) => slugOf(n) === townSlug) || null;
+  const service = serviceTownsOf(site.state).find((n) => slugOf(n) === townSlug) || null;
+  const town = service || (/^[a-z0-9-]{2,60}$/.test(townSlug) ? await dirTownName(site.slug, townSlug) : null);
   if (!ind || !town) return null;
   const [stories, counts] = await Promise.all([
     siteStories(site.slug, `\\m${escRe(town)}\\M`, 30, 10).catch(() => []),
@@ -125,11 +143,17 @@ async function fieldTown(slug: string, townSlug: string) {
   ]);
   const cats = dirCategoriesFor(slug, DIR_CATEGORIES.map((c) => c.slug));
   const listed = cats.reduce((n, c) => n + (counts[c] || 0), 0);
-  return { site, ind, town, stories: stories.length, listed, cats };
+  const businesses = await fieldBusinesses(site.slug, townSlug, cats);
+  return { site, ind, town, stories: stories.length, listed, cats, businesses, service: !!service };
 }
 
-/** Indexed only where the page has something of its own: 3+ recent stories from the town and 3+ businesses of the field there. */
-export const fieldTownIndexable = (x: { stories: number; listed: number; cats: string[] }) => x.stories >= 3 && (x.listed >= 3 || x.cats.length === 0);
+/**
+ * Indexed only where the page has something of its own: 8+ businesses of the field listed in the
+ * town, or 3+ recent stories from the town and 3+ such businesses (fields without a directory
+ * category, like events: the stories alone).
+ */
+export const fieldTownIndexable = (x: { stories: number; listed: number; cats: string[] }) =>
+  x.listed >= FIELD_TOWN_LISTED || (x.stories >= 3 && (x.listed >= 3 || x.cats.length === 0));
 
 export async function industryCityMeta(slug: string, townSlug: string): Promise<Metadata> {
   const x = await fieldTown(slug, townSlug);
@@ -146,7 +170,7 @@ export async function industryCityMeta(slug: string, townSlug: string): Promise<
 export async function IndustryCityPage({ slug, city }: { slug: string; city: string }) {
   const x = await fieldTown(slug, city);
   if (!x) notFound();
-  const { site, ind, town, listed, cats } = x;
+  const { site, ind, town, listed, cats, businesses, service } = x;
   const p = price();
   const dirLink = cats[0] ? `/directory/${city}/${cats[0]}` : `/directory/${city}`;
   const near = serviceTownsOf(site.state).filter((n) => n !== town).slice(0, 12);
@@ -186,6 +210,15 @@ export async function IndustryCityPage({ slug, city }: { slug: string; city: str
           <li>✅ Certificate of publication and delivery report</li>
           <li>✅ Live within one business day</li>
         </ul>
+        {businesses.length > 0 && (
+          <div className="mt-8">
+            <h2 className="text-[22px] font-black">{ind.name} in {town}</h2>
+            <p className="mt-1 text-[15px] text-gray-700">From the {site.state} Business Guide{listed > businesses.length ? `, ${businesses.length} of ${listed}` : ""}. Any of them can publish its news here.</p>
+            <ul className="mt-3 grid gap-x-6 gap-y-1.5 text-[15.5px] sm:grid-cols-2">
+              {businesses.map((b) => <li key={b.slug}><a href={`/directory/listing/${b.slug}`} className="underline">{b.name}</a>{b.rating_count ? <span className="text-gray-500"> · {(b.rating_sum / b.rating_count).toFixed(1)}★</span> : null}</li>)}
+            </ul>
+          </div>
+        )}
         <h2 className="mt-8 text-[24px] font-black">Publish your {town} news</h2>
         <div className="mt-4"><PaidForm product="press_release" price={p} siteName={site.name} accent={site.accent || "#b91c1c"} /></div>
         <a href="/press-release#packs" className="mt-6 flex flex-col gap-1 border-2 border-gray-900 bg-white p-5 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between">
@@ -194,7 +227,7 @@ export async function IndustryCityPage({ slug, city }: { slug: string; city: str
         </a>
         <p className="mt-6 text-[15px]">
           {listed > 0 && <><a href={dirLink} className="font-semibold underline">{listed} {ind.name.toLowerCase()} in {town}</a> in the {site.state} Business Guide · </>}
-          <a href={`/press-release/${city}`} className="font-semibold underline">All press releases in {town}</a> · <a href={`/press-release/${slug}`} className="font-semibold underline">{ind.name} across {site.state}</a>
+          {service && <><a href={`/press-release/${city}`} className="font-semibold underline">All press releases in {town}</a> · </>}<a href={`/press-release/${slug}`} className="font-semibold underline">{ind.name} across {site.state}</a>
         </p>
         <nav aria-label="Other towns" className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
           <b>{ind.name} in other {site.state} towns:</b>
