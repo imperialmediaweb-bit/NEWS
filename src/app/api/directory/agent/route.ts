@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
   const b = own?.businesses.find((x: { id: number }) => x.id === Number(body.b));
   if (!b) return NextResponse.json({ error: "Please open your account link again." }, { status: 401 });
   if (body.mode === "draft") {
-    const d = await agentDraft(b, site.slug, body.fresh === true);
+    const d = await agentDraft(b, site.slug, body.fresh === true, String(body.notes || "").trim().slice(0, 1200));
     return NextResponse.json({ draft: d, welcome: await welcomeEligible(b) });
   }
   const q = String(body.q || "").trim();

@@ -89,12 +89,12 @@ Rules: never promise traffic, rankings, calls or customers. Never invent prices,
 }
 
 /** A press release prepared from the facts, with ideas for later; kept for a month. */
-export async function agentDraft(b: Biz, siteSlug: string, fresh = false): Promise<{ title: string; body: string; ideas: string[] } | null> {
+export async function agentDraft(b: Biz, siteSlug: string, fresh = false, notes = ""): Promise<{ title: string; body: string; ideas: string[] } | null> {
   await agentSchema();
   const { rows } = await pool.query(`SELECT draft_title, draft_body, ideas, draft_at FROM owner_agent WHERE business_id = $1`, [b.id]);
-  if (!fresh && rows[0]?.draft_title && rows[0].draft_at && Date.now() - new Date(rows[0].draft_at).getTime() < 30 * 864e5)
+  if (!fresh && !notes && rows[0]?.draft_title && rows[0].draft_at && Date.now() - new Date(rows[0].draft_at).getTime() < 30 * 864e5)
     return { title: rows[0].draft_title, body: rows[0].draft_body, ideas: rows[0].ideas || [] };
-  const facts = await agentFacts(b, siteSlug, true);
+  const facts = (await agentFacts(b, siteSlug, true)) + (notes ? `\nThe owner says (true, use it as the main news): ${notes.slice(0, 1200)}` : "");
   const out = await llmJson<{ title: string; body: string; ideas: string[] }>(`You write a short press release that a local business could publish in its state's news site, from these facts only.
 
 ${facts}

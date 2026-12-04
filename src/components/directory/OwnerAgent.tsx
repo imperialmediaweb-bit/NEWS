@@ -14,9 +14,10 @@ export default function OwnerAgent(p: { token: string; businessId: number; busin
   const [chat, setChat] = useState<Msg[]>([]), [q, setQ] = useState(""), [asking, setAsking] = useState(false);
   const draftRef = useRef<HTMLDivElement>(null);
 
-  const load = async (fresh = false) => {
+  const [notes, setNotes] = useState("");
+  const load = async (fresh = false, withNotes = "") => {
     setState("loading");
-    const r = await fetch("/api/directory/agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: p.token, b: p.businessId, mode: "draft", fresh }) }).then((x) => x.json()).catch(() => null);
+    const r = await fetch("/api/directory/agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: p.token, b: p.businessId, mode: "draft", fresh, notes: withNotes }) }).then((x) => x.json()).catch(() => null);
     setWelcome(!!r?.welcome);
     if (r?.draft) { setDraft(r.draft); setTitle(r.draft.title); setBody(r.draft.body); setState("ready"); } else setState("none");
   };
@@ -69,6 +70,11 @@ export default function OwnerAgent(p: { token: string; businessId: number; busin
             <button onClick={() => load(true)} className="text-[14px] font-semibold underline">Write a different one</button>
           </div>
           {err && <p className="mt-2 text-[14px] text-red-700">{err}</p>}
+          <div className="mt-4 bg-gray-50 p-3">
+            <p className="text-[14.5px] font-semibold">What&apos;s new at {p.businessName}? Tell me in a few words and I&apos;ll rewrite the article around it.</p>
+            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={1200} placeholder="A new service, a new team member, an anniversary, a tip for local customers…" className="mt-2 block w-full border border-gray-400 px-3 py-2 text-[14.5px]" />
+            <button onClick={() => notes.trim().length > 5 && load(true, notes.trim())} className="mt-2 px-4 py-2 text-[14px] font-black text-white" style={{ background: "#111" }}>Rewrite with this ›</button>
+          </div>
           <p className="mt-2 text-[12.5px] text-gray-600">Live on {p.siteName} within one business day, permanent, with a link to your website. Checked before it goes live.</p>
           {draft.ideas.length > 0 && (
             <div className="mt-4">
