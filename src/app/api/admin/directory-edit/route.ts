@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ link: `https://${sites[o[0].site_slug]?.domain}/directory/owner?t=${await newOwnerToken(o[0].owner_email, o[0].site_slug)}` });
   }
   const sets: string[] = [], vals: unknown[] = [id];
-  for (const f of ["name", "website", "phone", "address", "owner_email"]) {
+  for (const f of ["name", "website", "phone", "address", "owner_email", "hours", "zip"]) {
     const v = p.get(f);
     if (v !== null) { vals.push(v.slice(0, 300) || null); sets.push(`${f} = $${vals.length}`); }
   }
