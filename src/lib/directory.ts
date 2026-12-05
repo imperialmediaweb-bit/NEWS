@@ -328,9 +328,12 @@ let importing = false;
 export async function importTick(): Promise<string | null> {
   if (importing) return "busy";
   await dirSchema();
+  // a pause set from the admin (row 'ZZ'): nothing starts or retries until it ends
+  const { rows: paused } = await pool.query(`SELECT 1 FROM directory_imports WHERE state = 'ZZ' AND status = 'paused' AND finished_at > now()`);
+  if (paused.length) return "paused";
   const { rows } = await pool.query(`SELECT state FROM directory_imports
-    WHERE status = 'queued' OR (status = 'running' AND (heartbeat IS NULL OR heartbeat < now() - interval '45 minutes'))
-       OR (status = 'error' AND finished_at < now() - interval '2 hours')
+    WHERE state <> 'ZZ' AND (status = 'queued' OR (status = 'running' AND (heartbeat IS NULL OR heartbeat < now() - interval '45 minutes'))
+       OR (status = 'error' AND finished_at < now() - interval '2 hours'))
     ORDER BY (status = 'running') DESC, started_at NULLS LAST LIMIT 1`);
   if (!rows[0]) return null;
   // one state at a time across all server processes: the map service refuses parallel imports

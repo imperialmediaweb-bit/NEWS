@@ -19,6 +19,17 @@ export async function GET(req: NextRequest) {
     const { rows: w } = await pool.query(`SELECT id, site_slug FROM businesses WHERE slug = $1 AND site_slug = $2`, [welcome, req.nextUrl.searchParams.get("site") || ""]);
     return NextResponse.json({ sent: w[0] ? await sendOwnerWelcome(w[0].site_slug, w[0].id) : false });
   }
+  // ?pause=<hours>: no import starts or retries until then (the map servers blocked us); ?resume=1 ends it
+  const pause = Number(req.nextUrl.searchParams.get("pause") || 0);
+  if (pause > 0) {
+    await pool.query(`INSERT INTO directory_imports (state, status, finished_at) VALUES ('ZZ', 'paused', now() + ($1 || ' hours')::interval)
+      ON CONFLICT (state) DO UPDATE SET status = 'paused', finished_at = now() + ($1 || ' hours')::interval`, [String(Math.min(pause, 168))]);
+    return NextResponse.json({ paused_until: (await pool.query(`SELECT finished_at FROM directory_imports WHERE state = 'ZZ'`)).rows[0]?.finished_at });
+  }
+  if (req.nextUrl.searchParams.get("resume") === "1") {
+    await pool.query(`DELETE FROM directory_imports WHERE state = 'ZZ'`);
+    return NextResponse.json({ resumed: true, started: await importTick() });
+  }
   const list = (req.nextUrl.searchParams.get("states") || req.nextUrl.searchParams.get("state") || "").toUpperCase().split(",").map((s) => s.trim()).filter((s) => /^[A-Z]{2}$/.test(s));
   if (list.length) {
     await queueImports(list);
