@@ -158,7 +158,8 @@ export async function uniqueSlug(site: string, name: string, citySlug: string) {
 
 // ── OpenStreetMap import ────────────────────────────────────────────────────
 
-const OVERPASS = (process.env.OVERPASS_URL || "https://overpass-api.de/api/interpreter,https://maps.mail.ru/osm/tools/overpass/api/interpreter,https://overpass.kumi.systems/api/interpreter").split(",");
+// overpass.kumi.systems was dropped: in December 2026 it answered with a web page instead of data
+const OVERPASS = (process.env.OVERPASS_URL || "https://overpass-api.de/api/interpreter,https://maps.mail.ru/osm/tools/overpass/api/interpreter").split(",");
 
 function cleanPhone(p?: string) {
   if (!p) return null;
@@ -212,6 +213,19 @@ export async function importState(abbr: string): Promise<{ found: number; saved:
       groups_done = CASE WHEN $2 THEN directory_imports.groups_done ELSE '{}' END`, [abbr, !!resume]);
   const done: string[] = resume ? prev[0].groups_done || [] : [];
   const cities = citiesOf(site.state);
+  // the state's box from its towns (with a margin), cut into up to 4x4 tiles depending on its size
+  const tiles: Array<[number, number, number, number] | null> = (() => {
+    const pts = cities.map(([, la, lo]) => [la, lo] as [number, number]).filter(([la, lo]) => Number.isFinite(la) && Number.isFinite(lo));
+    if (pts.length < 2) return [null];
+    const s0 = Math.min(...pts.map((p) => p[0])) - 0.8, n0 = Math.max(...pts.map((p) => p[0])) + 0.8;
+    const w0 = Math.min(...pts.map((p) => p[1])) - 0.8, e0 = Math.max(...pts.map((p) => p[1])) + 0.8;
+    const n = Math.max(1, Math.min(4, Math.ceil(Math.sqrt(((n0 - s0) * (e0 - w0)) / 6))));
+    if (n === 1) return [null];
+    const out: Array<[number, number, number, number]> = [];
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++)
+      out.push([s0 + ((n0 - s0) * i) / n, w0 + ((e0 - w0) * j) / n, s0 + ((n0 - s0) * (i + 1)) / n, w0 + ((e0 - w0) * (j + 1)) / n]);
+    return out;
+  })();
   let found = resume ? prev[0].found || 0 : 0, saved = resume ? prev[0].saved || 0 : 0;
   try {
     // one query per category group keeps each response a reasonable size
@@ -223,12 +237,17 @@ export async function importState(abbr: string): Promise<{ found: number; saved:
       // one query per OSM tag, only elements that have a phone or a website: small, fast responses
       type El = { type: string; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> };
       const elements: El[] = [];
+      const ids = new Set<string>();
       for (const f of filters) {
         const [k, v] = f.split("=");
-        const q = `[out:json][timeout:300];area["ISO3166-2"="US-${abbr}"][admin_level=4]->.s;nwr(area.s)["name"]["${k}"="${v}"][~"^(phone|contact:phone|website|contact:website)$"~"."];out center tags;`;
-        elements.push(...(await overpass(q)));
-        await pool.query(`UPDATE directory_imports SET heartbeat = now() WHERE state = $1`, [abbr]);
-        await new Promise((res) => setTimeout(res, 3000));
+        // big states are asked in tiles: a whole-state query timed out on the public servers (HTTP 504)
+        for (const box of tiles) {
+          const bb = box ? `[bbox:${box.map((x) => x.toFixed(3)).join(",")}]` : "";
+          const q = `[out:json][timeout:300]${bb};area["ISO3166-2"="US-${abbr}"][admin_level=4]->.s;nwr(area.s)["name"]["${k}"="${v}"][~"^(phone|contact:phone|website|contact:website)$"~"."];out center tags;`;
+          for (const el of await overpass(q)) { const key = `${el.type}${el.id}`; if (!ids.has(key)) { ids.add(key); elements.push(el); } }
+          await pool.query(`UPDATE directory_imports SET heartbeat = now() WHERE state = $1`, [abbr]);
+          await new Promise((res) => setTimeout(res, 3000));
+        }
       }
       const json = { elements };
       for (const el of json?.elements || []) {
