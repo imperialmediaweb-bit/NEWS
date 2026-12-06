@@ -285,3 +285,60 @@ export async function enableEmailRouting(zoneId: string, domain: string) {
   const status = await cf<{ enabled?: boolean; status?: string }>(`/zones/${zoneId}/email/routing`);
   return { via: "dns", apiError: api.error, removed, added, spf: spfDone, routing: status.ok ? status.result : status.error };
 }
+
+/** contact@: forward to the newsroom inbox first (as before), then hand a copy to the server for the automatic answers. */
+const CONTACT_WORKER = `export default {
+  async email(message, env, ctx) {
+    const raw = await new Response(message.raw).arrayBuffer();
+    try { await message.forward(env.FORWARD_TO); } catch (e) { console.log("forward failed", message.to, String(e)); }
+    ctx.waitUntil(fetch(env.ENDPOINT, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + env.KEY, "X-Envelope-To": message.to, "User-Agent": "Mozilla/5.0 (compatible; ExpressContact/1.0)" },
+      body: raw,
+    }).then((r) => { if (!r.ok) console.log("contact copy failed", r.status); }).catch((e) => console.log("contact copy error", String(e))));
+  },
+};`;
+
+/**
+ * contact@{domain} through the contact Email Worker (deployed once per account). With revert, the
+ * rule goes back to a plain forward to the inbox. Each step reports its result.
+ */
+export async function setupContactInbox(zoneId: string, domain: string, endpoint: string, key: string, forwardTo: string, deployed: Set<string>, revert = false) {
+  const zone = await cf<{ account: { id: string } }>(`/zones/${zoneId}`);
+  if (!zone.ok) return { zone };
+  const account = zone.result.account.id;
+  const script = "express-contact-inbox";
+  let worker: unknown = revert ? "not needed" : "already";
+  if (!revert && !deployed.has(account)) {
+    const form = new FormData();
+    form.append("metadata", new Blob([JSON.stringify({
+      main_module: "worker.js", compatibility_date: "2024-09-01",
+      bindings: [
+        { type: "plain_text", name: "ENDPOINT", text: endpoint },
+        { type: "plain_text", name: "FORWARD_TO", text: forwardTo },
+        { type: "secret_text", name: "KEY", text: key },
+      ],
+    })], { type: "application/json" }));
+    form.append("worker.js", new Blob([CONTACT_WORKER], { type: "application/javascript+module" }), "worker.js");
+    const headers = authHeaders();
+    if (!headers) return { error: "No Cloudflare credentials configured" };
+    const res = await fetch(`${API}/accounts/${account}/workers/scripts/${script}`, { method: "PUT", headers, body: form, signal: AbortSignal.timeout(30000) });
+    const body = (await res.json()) as { success: boolean; errors?: { code: number; message: string }[] };
+    worker = body.success ? "deployed" : body.errors?.map((e) => `${e.code}: ${e.message}`).join("; ");
+    if (!body.success) return { worker };
+    deployed.add(account);
+  }
+  const address = `contact@${domain}`;
+  const rules = await cf<{ id: string; matchers: { value?: string }[] }[]>(`/zones/${zoneId}/email/routing/rules`);
+  const rule = rules.ok ? rules.result.find((r) => r.matchers?.some((m) => m.value === address)) : undefined;
+  const payload = {
+    name: revert ? `${address} to newsroom` : `${address} to newsroom + automatic answers`,
+    enabled: true,
+    matchers: [{ type: "literal", field: "to", value: address }],
+    actions: revert ? [{ type: "forward", value: [forwardTo] }] : [{ type: "worker", value: [script] }],
+  };
+  const result = rule
+    ? await cf<unknown>(`/zones/${zoneId}/email/routing/rules/${rule.id}`, { method: "PUT", body: JSON.stringify(payload) })
+    : await cf<unknown>(`/zones/${zoneId}/email/routing/rules`, { method: "POST", body: JSON.stringify(payload) });
+  return { worker, rule: (result as { ok?: boolean }).ok ? (rule ? "updated" : "created") : result };
+}
