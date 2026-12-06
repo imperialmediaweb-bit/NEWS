@@ -93,7 +93,7 @@ Answer only JSON: {"kind": "...", "business": "", "city": "", "website": "", "ca
   }
 
   // the listing they mean: by the link they quote, else by name (and website) in this paper's guide
-  const slugFromUrl = (v.listing_url || "").match(/\/directory\/listing\/([a-z0-9-]+)/)?.[1];
+  const slugFromUrl = `${v.listing_url || ""} ${m.text}`.match(/\/directory\/listing\/([a-z0-9-]+)/)?.[1];
   const { rows: found } = await pool.query(
     `SELECT id, name, slug, website, owner_email, claimed FROM businesses WHERE site_slug = $1 AND status <> 'hidden'
        AND (slug = $2 OR (lower(name) = lower($3) AND ($4 = '' OR city ILIKE $4)) OR ($5 <> '' AND website ILIKE '%' || $5 || '%')) LIMIT 3`,
