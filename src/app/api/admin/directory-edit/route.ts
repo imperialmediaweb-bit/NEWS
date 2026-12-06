@@ -21,8 +21,9 @@ export async function GET(req: NextRequest) {
     if (!site || !name || !city || !catBySlug(cat)) return NextResponse.json({ error: "site, name, city and a valid category are required" }, { status: 400 });
     const slug = await uniqueSlug(site, name, slugOf(city));
     const { rows } = await pool.query(
+      // claimed only with an owner email: a page marked "claimed" with nobody behind it couldn't be claimed or edited
       `INSERT INTO businesses (site_slug, slug, name, category, city, city_slug, address, zip, phone, website, description, owner_email, source, status, claimed)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'owner','active',TRUE) RETURNING id, slug`,
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'owner','active',$12::text IS NOT NULL) RETURNING id, slug`,
       [site, slug, name, cat, city, slugOf(city), p.get("address"), p.get("zip"), p.get("phone"), p.get("website"), p.get("description"), p.get("owner_email")]);
     return NextResponse.json({ created: rows[0] });
   }
