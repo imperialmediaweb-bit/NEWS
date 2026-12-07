@@ -342,3 +342,20 @@ export async function setupContactInbox(zoneId: string, domain: string, endpoint
     : await cf<unknown>(`/zones/${zoneId}/email/routing/rules`, { method: "POST", body: JSON.stringify(payload) });
   return { worker, rule: (result as { ok?: boolean }).ok ? (rule ? "updated" : "created") : result };
 }
+
+/** The apex and www records of a zone, and (with apply) every one of them switched to proxied, so pages are cached by Cloudflare. */
+export async function proxyZoneRecords(zoneId: string, domain: string, apply: boolean) {
+  const recs = await cf<{ id: string; type: string; name: string; content: string; proxied: boolean }[]>(`/zones/${zoneId}/dns_records?per_page=100`);
+  if (!recs.ok) return { error: recs.error };
+  const web = recs.result.filter((r) => ["A", "AAAA", "CNAME"].includes(r.type) && (r.name === domain || r.name === `www.${domain}`));
+  const out = [];
+  for (const r of web) {
+    let changed: unknown = false;
+    if (apply && !r.proxied) {
+      const res = await cf<unknown>(`/zones/${zoneId}/dns_records/${r.id}`, { method: "PATCH", body: JSON.stringify({ proxied: true }) });
+      changed = res.ok ? true : res.error;
+    }
+    out.push({ name: r.name, type: r.type, content: r.content, proxied: r.proxied, changed });
+  }
+  return { records: out };
+}
