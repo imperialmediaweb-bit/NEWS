@@ -37,6 +37,19 @@ export async function storeImage(url: string, name = "", anyHost = false): Promi
   const res = await fetch(originalOf(url), { signal: AbortSignal.timeout(20000), headers: { "User-Agent": "Mozilla/5.0 StateExpressNetwork" } });
   if (!res.ok) throw new Error(`fetch ${res.status}`);
   const buf = Buffer.from(await res.arrayBuffer());
+  return writeWidths(buf, id);
+}
+
+/** A photo sent to the newsroom (a press release's own image), stored the same way. */
+export async function storeImageBuffer(buf: Buffer, name = ""): Promise<string | null> {
+  if (!r2Ready()) return null;
+  const hash = createHash("sha1").update(buf).digest("hex").slice(0, 12);
+  const words = name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").split("-").slice(0, 8).join("-");
+  return writeWidths(buf, words ? `${words}-${hash}` : hash);
+}
+
+async function writeWidths(buf: Buffer, id: string): Promise<string> {
+  const mainKey = `p/${id}-1200.webp`;
   const meta = await sharp(buf).metadata();
   const srcW = meta.width || 1600;
   // Smaller widths first; the 1200 file (the stored URL) is written last, so

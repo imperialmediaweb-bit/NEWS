@@ -60,6 +60,9 @@ export async function POST(req: NextRequest) {
     const fixed = mdFixHtml(html, f[0].title);
     // the summary from the release itself, without the paid-content notices or the company box
     const own = fixed.replace(/<aside[\s\S]*?<\/aside>/g, "").replace(/<p>(?:(?!<\/p>)[\s\S])*?(Attorney Advertising|published as submitted)[\s\S]*?<\/p>/g, "");
+    // clientEdit can also set the photo the sender supplied, with its credit
+    if (body.clientEdit === true && typeof body.featuredImage === "string" && /^https:\/\//.test(body.featuredImage))
+      await pool.query(`UPDATE articles SET featured_image = $2, image_credit = $3 WHERE id = $1`, [f[0].id, body.featuredImage, String(body.imageCredit || "").slice(0, 200) || null]);
     if (fixed !== f[0].content || /\*\*|(^|\s)#{1,4}\s/.test(f[0].summary || "")) await pool.query(`UPDATE articles SET content = $2, summary = $3 WHERE id = $1`, [f[0].id, fixed, mdSummary(own.replace(/<\/p>/g, "\n"), f[0].title)]);
     return NextResponse.json({ ok: true, changed: fixed !== f[0].content });
   }
