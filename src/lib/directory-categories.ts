@@ -76,10 +76,11 @@ export const DIR_CATEGORIES: DirCategory[] = [
   { slug: "insurance-agents", name: "Insurance Agents", one: "insurance agent", group: "Professional Services", schema: "InsuranceAgency", osm: ["office=insurance"], icon: "🛡️" },
   { slug: "funeral-homes", name: "Funeral Homes", one: "funeral home", group: "Professional Services", schema: "FuneralHome", osm: ["shop=funeral_directors", "amenity=funeral_hall"], icon: "🕊️" },
   { slug: "financial-advisors", name: "Financial Advisors", one: "financial advisor", group: "Professional Services", schema: "FinancialService", osm: ["office=financial_advisor", "office=financial"], icon: "📈" },
-  { slug: "marketing-agencies", name: "Marketing & Web Agencies", one: "agency", group: "Professional Services", schema: "ProfessionalService", osm: ["office=advertising_agency", "office=it"], icon: "💻" },
+  { slug: "marketing-agencies", name: "Marketing & Web Agencies", one: "agency", group: "Professional Services", schema: "ProfessionalService", osm: ["office=advertising_agency"], icon: "📣" },
   { slug: "photographers", name: "Photographers", one: "photographer", group: "Professional Services", schema: "ProfessionalService", osm: ["craft=photographer", "shop=photo"], icon: "📷" },
   { slug: "child-care", name: "Child Care", one: "child care center", group: "Professional Services", schema: "ChildCare", osm: ["amenity=childcare", "amenity=kindergarten"], icon: "🧸" },
   { slug: "dry-cleaners", name: "Dry Cleaners & Laundromats", one: "dry cleaner", group: "Professional Services", schema: "DryCleaningOrLaundry", osm: ["shop=dry_cleaning", "shop=laundry"], icon: "👔" },
+  { slug: "it-services", name: "IT Services & Networking", one: "IT company", group: "Professional Services", schema: "ProfessionalService", osm: ["office=it", "office=telecommunication"], icon: "💻" },
   { slug: "phone-repair", name: "Phone & Computer Repair", one: "repair shop", group: "Professional Services", schema: "ElectronicsStore", osm: ["craft=electronics_repair", "shop=mobile_phone", "shop=computer"], icon: "📱" },
   { slug: "banks", name: "Banks & Credit Unions", one: "bank", group: "Professional Services", schema: "BankOrCreditUnion", osm: ["amenity=bank"], icon: "🏦" },
   // Shopping

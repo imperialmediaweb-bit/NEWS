@@ -45,6 +45,13 @@ export async function GET(req: NextRequest) {
     const v = p.get(f);
     if (v !== null) { vals.push(v.slice(0, 300) || null); sets.push(`${f} = $${vals.length}`); }
   }
+  // a category only from our list
+  const newCat = p.get("category");
+  if (newCat !== null) {
+    const { DIR_CATEGORIES } = await import("@/lib/directory-categories");
+    if (!DIR_CATEGORIES.some((c) => c.slug === newCat)) return NextResponse.json({ error: "unknown category" }, { status: 400 });
+    vals.push(newCat); sets.push(`category = $${vals.length}`);
+  }
   // the description is longer than the other fields
   const desc = p.get("description");
   if (desc !== null) { vals.push(desc.slice(0, 2000) || null); sets.push(`description = $${vals.length}`); }
