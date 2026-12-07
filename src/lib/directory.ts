@@ -1,4 +1,5 @@
 import pool from "@/lib/db";
+import { readOsmPbf } from "@/lib/osm-pbf";
 import { parseHours as _parseHours } from "@/lib/opening-hours";
 import { sites } from "@/config/sites";
 import { citiesOf } from "@/lib/local-data";
@@ -294,6 +295,65 @@ export async function importState(abbr: string): Promise<{ found: number; saved:
   return { found, saved };
 }
 
+/**
+ * Import one state from its Geofabrik extract (the whole OpenStreetMap file of the state, read as it
+ * downloads). Replaces the Overpass queries, which the public servers kept refusing in December 2026.
+ * Same filters and same saving as before: a name, a phone or website, one of our categories.
+ */
+export async function importStateFile(abbr: string): Promise<{ found: number; saved: number }> {
+  await dirSchema();
+  const site = Object.values(sites).find((s) => s.stateAbbr === abbr);
+  if (!site) throw new Error(`unknown state ${abbr}`);
+  await pool.query(`INSERT INTO directory_imports (state, status, started_at, heartbeat, found, saved) VALUES ($1, 'running', now(), now(), 0, 0)
+    ON CONFLICT (state) DO UPDATE SET status = 'running', heartbeat = now(), finished_at = NULL, error = NULL, started_at = now(), found = 0, saved = 0, groups_done = '{}'`, [abbr]);
+  const cities = citiesOf(site.state);
+  const url = `https://download.geofabrik.de/north-america/us/${site.state.toLowerCase().replace(/\s+/g, "-")}-latest.osm.pbf`;
+  let found = 0, saved = 0, blocks = 0;
+  try {
+    await readOsmPbf(url, async (el) => {
+      const t = el.tags;
+      if (!t.name) return;
+      const phone = cleanPhone(t.phone || t["contact:phone"]);
+      const website = cleanUrl(t.website || t["contact:website"] || t.url);
+      if (!phone && !website) return;
+      const cat = categorize(t);
+      if (!cat) return;
+      found++;
+      const lat = el.lat ?? null, lon = el.lon ?? null;
+      let city = (t["addr:city"] || "").trim();
+      if (!city && lat != null && lon != null && cities.length) {
+        const near = cities.map(([n, a, b]) => [n, dist(lat, lon, a, b)] as const).sort((x, y) => x[1] - y[1])[0];
+        if (near && near[1] < 40) city = near[0];
+      }
+      if (!city || city.length > 40) return;
+      city = city.replace(/\b\w/g, (c) => c.toUpperCase());
+      const citySlug = slugOf(city);
+      const address = [t["addr:housenumber"], t["addr:street"]].filter(Boolean).join(" ") || null;
+      const osmId = `${el.type[0]}${el.id}`;
+      const exists = await pool.query(`SELECT id FROM businesses WHERE osm_id = $1`, [osmId]);
+      if (exists.rows[0]) {
+        await pool.query(`UPDATE businesses SET name = $2, category = $3, phone = COALESCE($4, phone), website = COALESCE($5, website), hours = COALESCE($6, hours), address = COALESCE($7, address), updated_at = now()
+          WHERE osm_id = $1 AND NOT claimed`, [osmId, t.name, cat.slug, phone, website, t.opening_hours || null, address]);
+      } else {
+        const slug = await uniqueSlug(site.slug, t.name, citySlug);
+        await pool.query(
+          `INSERT INTO businesses (site_slug, slug, osm_id, name, category, city, city_slug, address, zip, lat, lon, phone, website, hours, facebook, instagram)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) ON CONFLICT DO NOTHING`,
+          [site.slug, slug, osmId, t.name.slice(0, 160), cat.slug, city, citySlug, address, t["addr:postcode"] || null, lat, lon, phone, website, (t.opening_hours || "").slice(0, 200) || null, cleanUrl(t["contact:facebook"]), cleanUrl(t["contact:instagram"])]);
+        saved++;
+      }
+    }, async () => {
+      if (++blocks % 40 === 0) await pool.query(`UPDATE directory_imports SET found = $2, saved = $3, heartbeat = now() WHERE state = $1`, [abbr, found, saved]);
+    });
+    const groups = Array.from(new Set(DIR_CATEGORIES.map((c) => c.group)));
+    await pool.query(`UPDATE directory_imports SET status = 'done', found = $2, saved = $3, finished_at = now(), groups_done = $4 WHERE state = $1`, [abbr, found, saved, groups]);
+  } catch (e) {
+    await pool.query(`UPDATE directory_imports SET status = 'error', error = $2, found = $3, saved = $4, finished_at = now() WHERE state = $1`, [abbr, `Geofabrik: ${String(e).slice(0, 480)}`, found, saved]);
+    throw e;
+  }
+  return { found, saved };
+}
+
 /** Owner-supplied fields that may be written to a listing. */
 export const EDITABLE = ["name", "category", "city", "address", "zip", "phone", "website", "hours", "description", "facebook", "instagram", "photo_url"] as const;
 
@@ -343,7 +403,9 @@ export async function importTick(): Promise<string | null> {
      RETURNING state`, [rows[0].state]);
   if (!claim[0]) return "busy";
   importing = true;
-  importState(rows[0].state).catch((e) => console.error("directory import", rows[0].state, e)).finally(() => { importing = false; });
+  // the state's Geofabrik file by default; DIRECTORY_SOURCE=overpass for the old per-category queries
+  (process.env.DIRECTORY_SOURCE === "overpass" ? importState(rows[0].state) : importStateFile(rows[0].state))
+    .catch((e) => console.error("directory import", rows[0].state, e)).finally(() => { importing = false; });
   return rows[0].state;
 }
 
