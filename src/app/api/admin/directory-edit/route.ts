@@ -45,6 +45,14 @@ export async function GET(req: NextRequest) {
     const v = p.get(f);
     if (v !== null) { vals.push(v.slice(0, 300) || null); sets.push(`${f} = $${vals.length}`); }
   }
+  // a new page address (e.g. after a rename): lowercase words, not used by another listing on the site
+  const newSlug = p.get("slug");
+  if (newSlug !== null) {
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(newSlug)) return NextResponse.json({ error: "slug: lowercase words and dashes" }, { status: 400 });
+    const { rows: taken } = await pool.query(`SELECT 1 FROM businesses WHERE slug = $1 AND id <> $2 AND site_slug = (SELECT site_slug FROM businesses WHERE id = $2)`, [newSlug, id]);
+    if (taken.length) return NextResponse.json({ error: "slug already used" }, { status: 400 });
+    vals.push(newSlug); sets.push(`slug = $${vals.length}`);
+  }
   // a category only from our list
   const newCat = p.get("category");
   if (newCat !== null) {
