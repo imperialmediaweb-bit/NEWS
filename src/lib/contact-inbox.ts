@@ -65,7 +65,7 @@ kind:
 - "listing_add": a business asks to be added to the business directory / business guide.
 - "listing_update": a business asks to change its existing directory listing (hours, phone, website, address, description).
 - "link_request": someone asks us to add a link to their website in one of our news articles, or offers guest posts, SEO or link exchange.
-- "other": anything else (news tips, press releases, readers, officials, complaints, payments, legal, media, corrections to news articles, anything unclear).
+- "other": anything else (news tips, press releases, readers, officials, complaints, payments, legal, media, corrections to news articles, anything unclear). Also "other" when the sender is NOT the business of the listing: someone asking to remove their name, brand or trademark from another business's listing, reporting that a listing is wrong, closed or not theirs, or any dispute between businesses.
 
 Also give: business (name), city, website (URL), category (the closest slug from: ${cats}), listing_url (a ${site.domain} directory link if quoted), and for listing_update the requested "changes" exactly as written (hours as plain text like "Mon–Fri 9 AM–6 PM; Sat 9 AM–4 PM; Sun closed").
 
