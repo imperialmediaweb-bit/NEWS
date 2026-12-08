@@ -256,6 +256,7 @@ WRITING:
 - Put the place in the headline when the source names it: the city, town or county where it happened (e.g. "Lubbock police arrest..." rather than "Police arrest..."). Use only a place the source gives.
 - Write the headline the way people search for the news: lead with the place and the main name (team, agency, company, person) and the plain fact. Where the source supports it, a reader-question form is fine ("What we know about...", "Why ... closed", "When ... reopens"), but never ask a question the article does not answer.
 - The first paragraph answers who, what, where and when in one or two sentences, with the place and the day as the source states them, so a reader (or a search engine) gets the news from it alone.
+- Dates of upcoming events: write the full date when the source gives it ("Friday, Dec. 18"). Never turn a day into "this weekend", "next week", "tomorrow" or "tonight" unless the source uses exactly those words; if the source gives only a weekday, keep only the weekday and do not guess which week. Readers come days after the story is written, so a wrong "this weekend" sends them a week early.
 - Third person, straightforward news style.
 
 LEGAL SAFETY (mandatory):
