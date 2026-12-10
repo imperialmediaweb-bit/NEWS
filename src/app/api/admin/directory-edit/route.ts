@@ -53,6 +53,8 @@ export async function GET(req: NextRequest) {
     if (taken.length) return NextResponse.json({ error: "slug already used" }, { status: 400 });
     vals.push(newSlug); sets.push(`slug = $${vals.length}`);
   }
+  // clear_location=1: no map pin (service-area businesses that don't want their street shown)
+  if (p.get("clear_location") === "1") { sets.push("lat = NULL", "lon = NULL"); }
   // a category only from our list
   const newCat = p.get("category");
   if (newCat !== null) {

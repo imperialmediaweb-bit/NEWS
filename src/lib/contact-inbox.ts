@@ -30,7 +30,7 @@ type Mail = { from: string; fromName: string; subject: string; text: string; aut
 type Verdict = {
   kind: "listing_add" | "listing_update" | "link_request" | "other";
   business?: string; city?: string; website?: string; category?: string;
-  changes?: { hours?: string; phone?: string; website?: string; address?: string; description?: string };
+  changes?: { hours?: string; phone?: string; website?: string; address?: string; description?: string; remove_address?: boolean };
   listing_url?: string;
 };
 
@@ -67,7 +67,7 @@ kind:
 - "link_request": someone asks us to add a link to their website in one of our news articles, or offers guest posts, SEO or link exchange.
 - "other": anything else (news tips, press releases, readers, officials, complaints, payments, legal, media, corrections to news articles, anything unclear). Also "other" when the sender is NOT the business of the listing: someone asking to remove their name, brand or trademark from another business's listing, reporting that a listing is wrong, closed or not theirs, or any dispute between businesses.
 
-Also give: business (name), city, website (URL), category (the closest slug from: ${cats}), listing_url (a ${site.domain} directory link if quoted), and for listing_update the requested "changes" exactly as written (hours as plain text like "Mon–Fri 9 AM–6 PM; Sat 9 AM–4 PM; Sun closed").
+Also give: business (name), city, website (URL), category (the closest slug from: ${cats}), listing_url (a ${site.domain} directory link if quoted), and for listing_update the requested "changes" (hours always as day ranges like "Mon–Fri 9 AM–6 PM; Sat 9 AM–4 PM; Sun closed", "daily" written as "Mon–Sun"; when they ask to remove or hide the street address set "remove_address": true and leave "address" out; never put instructions like "remove ..." in a field).
 
 From: ${m.fromName} <${m.from}>
 Subject: ${m.subject}
@@ -118,7 +118,10 @@ Answer only JSON: {"kind": "...", "business": "", "city": "", "website": "", "ca
   const c = v.changes || {};
   const sets: string[] = [], vals: unknown[] = [b.id];
   const put = (col: string, val?: string, max = 300) => { if (val && String(val).trim()) { vals.push(String(val).trim().slice(0, max)); sets.push(`${col} = $${vals.length}`); } };
-  put("hours", c.hours); put("phone", c.phone, 40); put("address", c.address); put("description", c.description, 2000);
+  const real = (x?: string) => (x && !/\b(remove|delete|hide|leave .* off)\b/i.test(x) ? x : undefined);
+  put("hours", real(c.hours)); put("phone", real(c.phone), 40); put("address", real(c.address)); put("description", real(c.description), 2000);
+  // a service-area business: no street address and no map pin
+  if (c.remove_address) sets.push("address = NULL", "lat = NULL", "lon = NULL");
   // a new website only on the sender's own domain
   if (c.website && hostOf(c.website) === fromDomain) put("website", c.website);
   if (!sets.length) return reply(`<p>Hello,</p><p>Thanks for writing. ${ownerHow}</p><p>Your listing: <a href="${page}">${page}</a></p>`, "owner login", page);

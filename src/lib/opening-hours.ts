@@ -39,6 +39,8 @@ function humanRange(r: string): string | null {
 const DAY_RE = "(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*";
 export function humanToOsm(raw: string): string {
   // rules are separated by ";" or new lines, or by a comma before a day name once the hours were given ("Mon-Sat 11-10, Sun 12-8")
+  // "8 AM–8 PM daily" / "Daily 8-8" / "every day" → Mon–Sun
+  raw = raw.replace(/^(.*\d.*?)\s+(daily|every day|7 days a week)\.?\s*(eastern|central|mountain|pacific)?\s*$/i, "Mon–Sun $1").replace(/^(daily|every day|open daily)\s*:?\s*/i, "Mon–Sun ").replace(/\s+(eastern|central|mountain|pacific)(\s+time)?\b/gi, "");
   const rules = raw.replace(/\.\s*$/, "").split(/\s*[;\n]\s*/).flatMap((piece) => {
     const out: string[] = []; let cur = "";
     for (const part of piece.split(/,\s*/)) {
