@@ -125,6 +125,9 @@ Answer only JSON: {"kind": "...", "business": "", "city": "", "website": "", "ca
   // a new website only on the sender's own domain
   if (c.website && hostOf(c.website) === fromDomain) put("website", c.website);
   if (!sets.length) return reply(`<p>Hello,</p><p>Thanks for writing. ${ownerHow}</p><p>Your listing: <a href="${page}">${page}</a></p>`, "owner login", page);
+  // from the business's own domain: the listing becomes theirs (owner email, claimed), so a later import can't undo the fix
+  if (!b.owner_email) { vals.push(from); sets.push(`owner_email = $${vals.length}`); }
+  sets.push("claimed = TRUE");
   if (!dry) await pool.query(`UPDATE businesses SET ${sets.join(", ")}, updated_at = now() WHERE id = $1`, vals);
   return reply(`<p>Hello,</p><p>Done: your listing is updated (${sets.map((s) => s.split(" = ")[0]).join(", ")}): <a href="${page}">${page}</a></p><p>${ownerHow}</p>`, "listing updated", `${page} ${JSON.stringify(c)}`);
 }
