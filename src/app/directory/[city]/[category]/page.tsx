@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { listBusinesses, categoryCounts, topCities, ratingOf, bizHref, collapseChains, categoryPhoto } from "@/lib/directory";
 import { catBySlug, DIR_CATEGORIES } from "@/lib/directory-categories";
+import { parseHours } from "@/lib/opening-hours";
 import { mockupOf } from "@/config/design-cfg";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -52,6 +53,23 @@ export default async function CityCategory({ params }: { params: { city: string;
     rated.length
       ? [`Which ${cat.name.toLowerCase()} in ${cityName} have the best reviews?`, `Based on reader reviews on ${site.name}: ${rated.slice(0, 3).map((b) => `${b.name} (${ratingOf(b)} stars, ${b.rating_count} review${b.rating_count === 1 ? "" : "s"})`).join("; ")}.`]
       : [`Are there reviews of ${cat.name.toLowerCase()} in ${cityName}?`, `Not yet. Readers can review any business on its page; reviews are published after the reviewer confirms their email.`],
+    // facts read from the listings themselves: weekend and 24-hour openings, the ZIP codes covered
+    ...((): Array<[string, string]> => {
+      const out: Array<[string, string]> = [];
+      const weeks = list.map((b) => ({ b, w: parseHours(b.hours) })).filter((x) => x.w);
+      if (weeks.length >= 2) {
+        const sat = weeks.filter((x) => x.w![5].length).map((x) => x.b.name), sun = weeks.filter((x) => x.w![6].length).map((x) => x.b.name);
+        const allDay = weeks.filter((x) => x.w!.every((d) => d.some(([a, z]) => a === 0 && z === 1440))).map((x) => x.b.name);
+        const names = (a: string[]) => (a.length > 4 ? `${a.slice(0, 4).join(", ")} and ${a.length - 4} more` : a.join(", "));
+        out.push([`Which ${cat.name.toLowerCase()} in ${cityName} are open on weekends?`, sat.length || sun.length
+          ? `Of the ${weeks.length} with opening hours listed, ${sat.length} open on Saturday${sat.length ? ` (${names(sat)})` : ""} and ${sun.length} on Sunday${sun.length ? ` (${names(sun)})` : ""}. Check the listing before you go; owners update their own hours.`
+          : `None of the ${weeks.length} with opening hours listed open on weekends, according to their listings.`]);
+        if (allDay.length) out.push([`Are any ${cat.name.toLowerCase()} in ${cityName} open 24 hours?`, `Yes: ${names(allDay)}, according to ${allDay.length === 1 ? "its listing" : "their listings"}.`]);
+      }
+      const zips = Array.from(new Set(list.map((b) => String(b.zip || "").slice(0, 5)).filter((z) => /^\d{5}$/.test(z)))).sort();
+      if (zips.length >= 2) out.push([`Which ${cityName} ZIP codes do these listings cover?`, `${zips.slice(0, 12).join(", ")}${zips.length > 12 ? ` and ${zips.length - 12} more` : ""}.`]);
+      return out;
+    })(),
     [`How do I add my business to this list?`, `Owners can add or claim a listing for free on ${site.name}. Business Spotlight puts a business at the top of the list for 12 months, with a profile article.`],
   ];
   const ld = [
@@ -69,7 +87,7 @@ export default async function CityCategory({ params }: { params: { city: string;
         title={<>{cat.name} in {cityName}</>}
         sub={<>
           <p>{list.length} local {list.length === 1 ? cat.one : cat.name.toLowerCase()} in {cityName}, {site.state}, with phone numbers, addresses, hours and reader reviews.</p>
-          {list.length >= 5 && <a href={`/directory/best/${params.city}/${cat.slug}`} className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[15px] font-black text-gray-900 shadow-lg transition hover:-translate-y-0.5">🏆 See the top 10 {cat.name.toLowerCase()} ›</a>}
+          {list.length >= 5 && rated.length >= 3 && <a href={`/directory/best/${params.city}/${cat.slug}`} className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[15px] font-black text-gray-900 shadow-lg transition hover:-translate-y-0.5">🏆 See the top 10 {cat.name.toLowerCase()} ›</a>}
         </>} />
       <div className="bg-[#f6f5f1]">
       <main className="mx-auto max-w-[1100px] px-4 py-9">
