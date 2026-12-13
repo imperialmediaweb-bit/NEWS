@@ -31,6 +31,9 @@ export async function GET(req: NextRequest) {
     for (const c of cc) urls.push(`${base}/directory/${c.city_slug}/${c.category}`);
     for (const c of cc) if (c.n >= 5 && c.reviewed >= 3) urls.push(`${base}/directory/best/${c.city_slug}/${c.category}`);
     for (const b of biz) urls.push(`${base}/directory/listing/${b.slug}`);
+    // Readers' Choice: the state page and each town with a contest
+    urls.push(`${base}/readers-choice`);
+    for (const c of Array.from(new Set(cc.map((x: { city_slug: string }) => x.city_slug)))) urls.push(`${base}/readers-choice/${c}`);
   } catch { /* the hub alone */ }
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.slice(0, 50000).map((u) => `<url><loc>${u}</loc><changefreq>weekly</changefreq></url>`).join("\n")}\n</urlset>`;
   return new NextResponse(xml, { headers: { "Content-Type": "application/xml", "Cache-Control": "public, s-maxage=3600" } });

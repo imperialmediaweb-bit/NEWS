@@ -4,6 +4,7 @@ import { siteFromHeaders } from "@/lib/topic-page";
 import { listBusinesses, categoryCounts, topCities, ratingOf, bizHref, collapseChains, categoryPhoto } from "@/lib/directory";
 import { catBySlug, DIR_CATEGORIES } from "@/lib/directory-categories";
 import { parseHours } from "@/lib/opening-hours";
+import { rcPhase, rcPath, RC_YEAR, RC_MIN_LISTED } from "@/lib/readers-choice";
 import { mockupOf } from "@/config/design-cfg";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -91,6 +92,7 @@ export default async function CityCategory({ params }: { params: { city: string;
         </>} />
       <div className="bg-[#f6f5f1]">
       <main className="mx-auto max-w-[1100px] px-4 py-9">
+        {rcPhase() === "open" && list.length >= RC_MIN_LISTED && <a href={rcPath(params.city, cat.slug)} className="mb-6 flex items-center gap-3 rounded-2xl p-4 text-white shadow-sm" style={{ background: ink }}><span className="text-[26px]">🏆</span><span className="text-[16px] font-black">Vote for the best {cat.name.toLowerCase()} in {cityName}: Readers&apos; Choice {RC_YEAR}</span><span className="ml-auto shrink-0 rounded-full px-4 py-2 text-[14px] font-black" style={{ background: acc }}>Vote ›</span></a>}
         <div className="mb-6"><QuoteForm category={cat.slug} categoryName={cat.name} one={cat.one} city={cityName!} citySlug={params.city} siteName={site.name} acc={acc} /></div>
         <div className="grid gap-5">{collapseChains(list).map((b) => <BizCard key={b.id} b={b} acc={acc} />)}</div>
         <aside className="mt-8 flex flex-col items-start justify-between gap-3 p-5 text-white sm:flex-row sm:items-center" style={{ background: ink }}>

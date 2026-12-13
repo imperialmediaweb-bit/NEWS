@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { rcPhase, voteLink, rcDate, RC_YEAR, RC_CLOSES, RC_RESULTS } from "@/lib/readers-choice";
 import pool from "@/lib/db";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { ownerBusinesses, ownerStats } from "@/lib/directory-owner";
@@ -124,6 +125,22 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
               <h2 className="text-[26px] font-black"><a href={`/directory/listing/${b.slug}`} className="hover:underline">{b.name}</a></h2>
               <p className="text-[14px] text-gray-500">{cat?.icon} {cat?.name} · {b.city}{isSpotlight(b as never) ? " · ★ Business Spotlight" : ""}</p>
               <p className="mt-4 bg-white p-4 text-[15px] shadow-sm">✅ Your page is live on {site.name} and open to Google, Bing and AI assistants like ChatGPT, Perplexity and Gemini, so customers can find you when they search.</p>
+              {rcPhase() === "open" && (() => {
+                const link = voteLink(site.domain, b as unknown as { city_slug: string; category: string; slug: string });
+                const msg = `We're nominated for ${site.name} Readers' Choice ${RC_YEAR}! If you like working with us, please vote for ${String(b.name)} here: ${link}`;
+                return (
+                  <div className="mt-3 rounded-xl bg-amber-50 p-5 ring-1 ring-amber-200">
+                    <p className="text-[17px] font-black">🏆 You&apos;re nominated: Readers&apos; Choice {RC_YEAR}</p>
+                    <p className="mt-1 text-[14.5px] text-gray-700">Readers vote for the best {cat?.name.toLowerCase()} in {String(b.city)} until {rcDate(RC_CLOSES)}. Share your vote link with customers; the winner is announced {rcDate(RC_RESULTS)}.</p>
+                    <input readOnly value={link} className="mt-3 w-full rounded border border-amber-300 bg-white px-3 py-2 text-[13.5px]" />
+                    <p className="mt-3 flex flex-wrap gap-2 text-[14px] font-bold">
+                      <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`} target="_blank" rel="noopener" className="rounded bg-[#1877f2] px-3 py-1.5 text-white">Share on Facebook</a>
+                      <a href={`mailto:?subject=${encodeURIComponent(`Vote for ${String(b.name)}`)}&body=${encodeURIComponent(msg)}`} className="rounded bg-gray-900 px-3 py-1.5 text-white">Email customers</a>
+                      <a href={`sms:?&body=${encodeURIComponent(msg)}`} className="rounded bg-green-700 px-3 py-1.5 text-white">Text customers</a>
+                    </p>
+                  </div>
+                );
+              })()}
               {standing && (() => {
                 const paid = !!bsite && isLive(bsite);
                 return (

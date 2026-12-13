@@ -138,6 +138,7 @@ export default function Footer({ site }: FooterProps) {
           <a href="/quiz" className="font-bold hover:underline">Weekly Quiz</a>
           <a href="/live" className="font-bold hover:underline">● Live</a>
           <a href="/directory" className="font-bold hover:underline">Business Directory</a>
+          <a href="/readers-choice" className="font-bold hover:underline">🏆 Readers&apos; Choice 2027 · Vote</a>
           <a href="/press-release" className="font-bold hover:underline">Publish a Press Release</a>
           <a href="/all-50-states" className="font-bold hover:underline">All 50 States · $149</a>
           <a href="/agency-plans" className="font-bold hover:underline">For PR Agencies · from $99/mo</a>

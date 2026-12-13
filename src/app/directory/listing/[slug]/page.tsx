@@ -1,6 +1,7 @@
 import { mdStrip } from "@/lib/markdown-lite";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
+import { rcPhase, voteLink, rcDate, RC_YEAR, RC_CLOSES } from "@/lib/readers-choice";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { slugMovedTo, getBusiness, reviewsOf, listBusinesses, isSpotlight, ratingOf, bizHref, collapseChains, categoryPhoto, nearby, storiesAbout, liveDeals } from "@/lib/directory";
 import { catBySlug } from "@/lib/directory-categories";
@@ -162,6 +163,14 @@ export default async function BusinessPage({ params, searchParams }: { params: {
         <div className="min-w-0">
           {searchParams.reviewed && <p className="mb-6 bg-green-50 p-4 font-semibold text-green-800">Thanks! Check your email and click the link to publish your review.</p>}
           {searchParams.confirmed && <p className="mb-6 bg-green-50 p-4 font-semibold text-green-800">Your review is published. Thank you!</p>}
+
+          {rcPhase() === "open" && (
+            <a href={voteLink(site.domain, b)} className="mb-6 flex items-center gap-3 rounded-2xl p-4 text-white shadow-sm" style={{ background: ink }}>
+              <span className="text-[28px]">🏆</span>
+              <span className="min-w-0"><span className="block text-[16.5px] font-black">Vote for {b.name} in Readers&apos; Choice {RC_YEAR}</span><span className="block text-[13.5px] opacity-85">Best {(catBySlug(b.category)?.name || "businesses").toLowerCase()} in {b.city}. One vote per person, voting closes {rcDate(RC_CLOSES)}.</span></span>
+              <span className="ml-auto shrink-0 rounded-full px-4 py-2 text-[14px] font-black" style={{ background: acc }}>Vote ›</span>
+            </a>
+          )}
 
           {/* at a glance */}
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
