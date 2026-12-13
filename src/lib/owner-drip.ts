@@ -32,7 +32,7 @@ export function optoutSig(businessId: number): string {
   return crypto.createHmac("sha256", process.env.CRON_SECRET || "x").update(`optout:${businessId}`).digest("hex").slice(0, 24);
 }
 
-type Row = { id: number; name: string; city: string; city_slug: string; category: string; site_slug: string; owner_email: string; since: string; days: number };
+type Row = { id: number; slug: string; name: string; city: string; city_slug: string; category: string; site_slug: string; owner_email: string; since: string; days: number };
 
 export async function sendOwnerDrip(limit = 40): Promise<number> {
   const postal = process.env.NEWSLETTER_POSTAL_ADDRESS;
@@ -40,7 +40,7 @@ export async function sendOwnerDrip(limit = 40): Promise<number> {
   await schema();
   // owners whose claim or free listing was approved, no paid website, not unsubscribed
   const { rows } = await pool.query<Row>(`
-    SELECT b.id, b.name, b.city, b.city_slug, b.category, b.site_slug, b.owner_email, MIN(c.created_at) AS since,
+    SELECT b.id, b.slug, b.name, b.city, b.city_slug, b.category, b.site_slug, b.owner_email, MIN(c.created_at) AS since,
            EXTRACT(DAY FROM now() - MIN(c.created_at))::int AS days
       FROM businesses b JOIN business_claims c ON c.business_id = b.id AND c.status = 'applied'
      WHERE b.claimed AND b.owner_email IS NOT NULL AND NOT b.marketing_optout
@@ -81,6 +81,8 @@ async function sendStep(b: Row, step: number, postal: string): Promise<boolean> 
 ${item("✏️", "Your page, free", "Add services, photos, hours and a description; reply to reviews.")}
 ${item("🌐", "Your website, already built", "A private preview is ready. Publish it if you like it: $9 the first month, then $29/month, with one article a month about you in the paper.")}
 ${item("📣", "News about your business", `An opening, a new service, an award: published in ${e(site.name)} for $49, with free writing help. <a href="${press}">Write it</a>.`)}
+${item("🎙️", "Meet the Owner", `Your story in ${e(site.name)}, in your own words, with your photo: $79. <a href="https://${site.domain}/meet-the-owner?b=${encodeURIComponent(b.slug)}">Tell it</a>.`)}
+${item("🎉", "Just opened?", `Announce your grand opening in ${e(site.name)}: date, address, opening offer. $39. <a href="https://${site.domain}/grand-opening?b=${encodeURIComponent(b.slug)}">Announce it</a>.`)}
 ${item("⭐", "First in your town", `Business Spotlight puts ${e(b.name)} at the top of ${e(cat.toLowerCase())} in ${e(b.city)} for 12 months: $49.`)}
 ${item("🇺🇸", "All of America", `Your news on all 50 state news sites: <a href="https://${site.domain}/all-50-states">$149</a>.`)}
 </table>${btn("Open my dashboard")}<p style="color:#444;font-size:14px">This is the only reminder we send. Questions? Just reply to this email.</p>`;

@@ -141,7 +141,7 @@ export async function POST(req: NextRequest) {
   if (o && o.product === "press_release" && o.addon_spotlight) await activateLaunchPack(o).catch((e) => console.error("[launch-pack]", e));
   // sponsored stories, featured stories, press releases and obituaries go live by themselves 30 minutes
   // after payment (checked against the banned list before payment; the editor can still decline)
-  if (o && ["sponsored", "featured", "press_release", "obituary"].includes(o.product)) {
+  if (o && ["sponsored", "featured", "press_release", "obituary", "owner_interview", "grand_opening"].includes(o.product)) {
     await pool.query("UPDATE paid_orders SET auto_publish_at = now() + interval '30 minutes', report_at = now() + interval '24 hours' WHERE id = $1", [o.id]);
     if (process.env.RESEND_API_KEY && o.email) {
       const site = sites[o.site_slug];

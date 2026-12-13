@@ -56,6 +56,8 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
     ...(firstBiz ? [] : [["🏢", "Add your business to the guide", `A free page in the ${site.state} Business Guide, with reviews and a contact button.`, joinLink] as [string, string, string, string]]),
     ["📣", "Publish news", `An opening, a new service, an award: in ${site.name} for $49, with free writing help.`, firstBiz ? pressPageFor(firstBiz.category) : "/press-release"],
     ["🌐", "Your own website", "Built for you; publish it when you like: $9 the first month, then $29/month, with a monthly article.", firstBiz ? "#site" : "/directory/join"],
+    ["🎙️", "Meet the Owner", `Your story in ${site.name}, in your own words, with your photo: $79.`, firstBiz ? `/meet-the-owner?b=${firstBiz.slug}` : "/meet-the-owner"],
+    ["🎉", "Grand opening", `Opening or a new location? Announce it in ${site.name}: $39.`, firstBiz ? `/grand-opening?b=${firstBiz.slug}` : "/grand-opening"],
     ["⭐", "First in your town", "Business Spotlight: the top of your field in your town for 12 months, $49.", firstBiz ? `/directory/join?b=${firstBiz.slug}` : "/directory/join"],
     ["🇺🇸", "All of America", "Your news on all 50 state news sites, $149.", "/all-50-states"],
   ];

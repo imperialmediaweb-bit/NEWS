@@ -23,7 +23,8 @@ export async function publishPaidOrder(o: PaidOrder): Promise<string | null> {
   const monthly = o.product === "monthly_article" || o.product === "news_brief";
   const spotlight = o.product === "spotlight" || o.product === "spotlight_home" || monthly;
   const release = o.product === "press_release";
-  const sponsored = spotlight || release || o.product === "sponsored" || o.product === "featured";
+  const interview = o.product === "owner_interview", opening = o.product === "grand_opening";
+  const sponsored = spotlight || release || interview || opening || o.product === "sponsored" || o.product === "featured";
   // Markdown marks pasted from ChatGPT (**bold**, # headings) become real formatting, not symbols on the page
   const paras = o.body.split(/\n\s*\n/).map((p) => mdParagraph(esc(p.trim()), o.title)).filter(Boolean).join("\n");
   let bizLink = "";
@@ -31,7 +32,11 @@ export async function publishPaidOrder(o: PaidOrder): Promise<string | null> {
     const { rows: b } = await pool.query("SELECT slug FROM businesses WHERE id = $1", [o.business_id]);
     if (b[0]) bizLink = `\n<p><a href="/directory/listing/${esc(b[0].slug)}">See ${esc(o.business || "the business")} in the ${esc(site?.state || "")} business directory</a></p>`;
   }
-  const label = release
+  const label = interview
+    ? `<p><em>Meet the Owner: sponsored interview. ${esc(o.business || o.name)} paid ${esc(site?.name || "")} to publish it; the answers are the owner's own words.</em></p>`
+    : opening
+    ? `<p><em>Grand Opening: sponsored announcement from ${esc(o.business || o.name)}. ${esc(site?.name || "")} was paid to publish it.</em></p>`
+    : release
     ? `<p><em>Press release from ${esc(o.business || o.name)}, published as submitted. ${esc(o.business || o.name)} paid ${esc(site?.name || "")} to publish it; the newsroom did not write or verify it.</em></p>`
     : spotlight
     ? `<p><em>Business Spotlight: sponsored content. ${esc(o.business || o.name)} paid ${esc(site?.name || "")} to publish this ${monthly ? "article" : "profile"}, written from information the business provided. The newsroom did not report it.</em></p>`
@@ -106,11 +111,11 @@ ${(await agencyButton(o as PaidOrder & { source_info?: string | null }, site?.do
 
 /** Cron: Spotlight profiles go live 24 hours after payment unless the editor declined them. */
 export async function autoPublishSpotlights(): Promise<number> {
-  const { rows } = await pool.query(`SELECT * FROM paid_orders WHERE product IN ('spotlight', 'spotlight_home', 'monthly_article', 'news_brief', 'sponsored', 'featured', 'press_release', 'obituary') AND status = 'paid' AND auto_publish_at IS NOT NULL AND auto_publish_at < now() LIMIT 20`).catch(() => ({ rows: [] }));
+  const { rows } = await pool.query(`SELECT * FROM paid_orders WHERE product IN ('spotlight', 'spotlight_home', 'monthly_article', 'news_brief', 'sponsored', 'featured', 'press_release', 'obituary', 'owner_interview', 'grand_opening') AND status = 'paid' AND auto_publish_at IS NOT NULL AND auto_publish_at < now() LIMIT 20`).catch(() => ({ rows: [] }));
   let n = 0;
   for (const o of rows as PaidOrder[]) {
     // releases, sponsored stories, briefs and obituaries: a legal check first; a hold waits for the editor
-    if (["press_release", "sponsored", "featured", "news_brief", "obituary"].includes(o.product) && !(await clearToPublish(o as PaidOrder & { id: number; site_slug: string }).catch(() => false))) continue;
+    if (["press_release", "sponsored", "featured", "news_brief", "obituary", "owner_interview", "grand_opening"].includes(o.product) && !(await clearToPublish(o as PaidOrder & { id: number; site_slug: string }).catch(() => false))) continue;
     if (await publishPaidOrder(o)) n++;
   }
   return n;
