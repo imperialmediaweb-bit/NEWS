@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: { city: string } })
   if (!list.length) return { robots: { index: false } };
   const town = list[0].city;
   return {
-    title: `${town} Readers' Choice ${RC_YEAR}: Vote for the Best Local Businesses | ${site.name}`,
+    title: `${town} Readers' Choice ${RC_YEAR}: Vote for the Best Local Businesses`,
     description: `Vote for the best local businesses in ${town}, ${site.state}: ${list.length} categories, one confirmed vote per person. Voting closes ${rcDate(RC_CLOSES)}.`,
     alternates: { canonical: `https://${site.domain}${rcPath(params.city)}` },
   };

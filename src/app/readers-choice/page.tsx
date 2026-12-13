@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const site = siteFromHeaders();
   return {
-    title: `${site.state} Readers' Choice ${RC_YEAR}: Vote for the Best Local Businesses | ${site.name}`,
+    title: `${site.state} Readers' Choice ${RC_YEAR}: Vote for the Best Local Businesses`,
     description: `${site.name} Readers' Choice ${RC_YEAR}: vote for the best restaurants, contractors, salons, doctors and more in your ${site.state} town. One confirmed vote per person; voting closes ${rcDate(RC_CLOSES)}.`,
     alternates: { canonical: `https://${site.domain}/readers-choice` },
   };
