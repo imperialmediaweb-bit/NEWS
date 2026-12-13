@@ -33,9 +33,10 @@ export async function GET(request: NextRequest) {
     const siteId = siteRows[0].id;
 
     // Google News sitemap: articles from last 48 hours
+    await (await import("@/lib/pipeline/publisher")).ensureSourceCount();
     const { rows: articles } = await pool.query(
       `SELECT title, slug, category, published_at, author, featured_image, summary
-       FROM articles WHERE site_id = $1 AND published_at > NOW() - INTERVAL '48 hours' AND category <> 'guides'
+       FROM articles WHERE site_id = $1 AND published_at > NOW() - INTERVAL '48 hours' AND category <> 'guides' AND source_count IS DISTINCT FROM 1
        ORDER BY published_at DESC LIMIT 1000`,
       [siteId]
     );

@@ -36,6 +36,8 @@ interface PublishOptions {
   imageCredit?: string | null;
   state: string;
   author?: string;
+  /** How many independent outlets the story was written from (1 = a single-source brief, kept out of Google). */
+  sources?: number;
 }
 
 export interface PublishResult {
@@ -53,7 +55,15 @@ export interface PublishResult {
  * and the pipeline published nothing for days while every layer above
  * reported success.
  */
+let sourceCountReady: Promise<unknown> | null = null;
+/** articles.source_count exists (sitemaps filter on it before the first story is published) */
+export function ensureSourceCount() {
+  sourceCountReady ??= pool.query("ALTER TABLE articles ADD COLUMN IF NOT EXISTS source_count SMALLINT").catch(() => { sourceCountReady = null; });
+  return sourceCountReady;
+}
+
 export async function publishArticle(opts: PublishOptions): Promise<PublishResult> {
+  await ensureSourceCount();
   // Quality gate — never publish an empty or malformed LLM response as a live,
   // sitemap-included NewsArticle page.
   //
@@ -112,8 +122,8 @@ export async function publishArticle(opts: PublishOptions): Promise<PublishResul
 
   try {
     const { rowCount } = await pool.query(
-      `INSERT INTO articles (site_id, title, slug, content, summary, category, author, featured_image, published_at, source_url, auto_generated, image_credit)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+      `INSERT INTO articles (site_id, title, slug, content, summary, category, author, featured_image, published_at, source_url, auto_generated, image_credit, source_count)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
        ON CONFLICT (site_id, slug) DO NOTHING`,
       [
         siteId,
@@ -128,6 +138,7 @@ export async function publishArticle(opts: PublishOptions): Promise<PublishResul
         opts.sourceUrl,
         true,
         opts.imageCredit || null,
+        opts.sources ?? null,
       ]
     );
 

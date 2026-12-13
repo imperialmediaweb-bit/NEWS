@@ -7,6 +7,7 @@ import { fetchSourceText } from "@/lib/pipeline/source-fetch";
 import { findImage } from "@/lib/pipeline/images";
 import { storeImage } from "@/lib/pipeline/image-store";
 import { publishArticle } from "@/lib/pipeline/publisher";
+import { findSecondSource } from "@/lib/pipeline/second-source";
 import { logRunStart, logRunEnd, isPipelineEnabled } from "@/lib/pipeline/scheduler";
 import { sites } from "@/config/sites";
 import { usedPhotos } from "@/lib/pipeline/used-photos";
@@ -224,6 +225,12 @@ export async function POST(req: NextRequest) {
         continue;
       }
 
+      // A second outlet's report of the same story, combined and credited: an article
+      // built from two sources, not one rewritten piece. Without one it is a single-source
+      // brief, still published for readers but kept out of Google (see source_count).
+      const second = await findSecondSource(item.title || "", sourceLink, publisher || hostOf(sourceLink)).catch(() => null);
+      if (second) material = `SOURCE 1 (${publisher || hostOf(sourceLink)}):\n${material.slice(0, 11000)}\n\nSOURCE 2 (${second.publisher}):\n${second.text}`;
+
       // With the real article in hand, write from it — real quotes from named
       // people, real institutions, credited to the outlet that reported them.
       const write = () => rewriteFromSource(
@@ -233,11 +240,12 @@ export async function POST(req: NextRequest) {
         material,
         publisher || hostOf(sourceLink),
         sourceLink,
-        item.category
+        item.category,
+        second ? { publisher: second.publisher, url: second.url } : null
       );
       // names and numbers must match the source exactly: misspelled names are put back to the
       // source's spelling, invented durations count as errors; one more try, then drop the story
-      const allowed = [siteEntry.name, siteEntry.state, siteEntry.city, publisher || "", hostOf(sourceLink), String(new Date().getFullYear())];
+      const allowed = [siteEntry.name, siteEntry.state, siteEntry.city, publisher || "", hostOf(sourceLink), String(new Date().getFullYear()), ...(second ? [second.publisher, hostOf(second.url)] : [])];
       const check = (r: Awaited<ReturnType<typeof write>>) => {
         const { rewrite: repaired } = repairNames(r, material);
         return { r: repaired, problems: [...factCheck(repaired, material, allowed), ...inventedDurations(repaired, material).map((d) => `duration "${d}"`)] };
@@ -284,6 +292,7 @@ export async function POST(req: NextRequest) {
         imageUrl: stored || image?.url || null,
         imageCredit: image?.credit || null,
         state: item.state,
+        sources: second ? 2 : 1,
       });
 
       // publishArticle returns 0 when it rejects the article or hits a

@@ -231,11 +231,14 @@ export async function rewriteFromSource(
   sourceText: string,
   publisher: string,
   sourceUrl: string,
-  category: string
+  category: string,
+  second?: { publisher: string; url: string } | null
 ): Promise<RewriteResult> {
   const prompt = `You are a reporter at ${siteName}, a local news site serving ${city}, ${state}.
 
-Below is the full text of a published article from ${publisher || "another outlet"}. Write your own news article covering the same events, for your readers.
+${second
+  ? `Below are two published articles about the same events: SOURCE 1 from ${publisher || "one outlet"} and SOURCE 2 from ${second.publisher}. Write your own news article covering those events for your readers, combining what both report. Where they disagree on a fact, give each version credited to its outlet, or leave it out.`
+  : `Below is the full text of a published article from ${publisher || "another outlet"}. Write your own news article covering the same events, for your readers.`}
 
 SOURCING — this is what makes the piece worth publishing:
 - Every fact, name, figure, date and quotation must come from the source text below. Nothing else exists.
@@ -247,7 +250,8 @@ SOURCING — this is what makes the piece worth publishing:
 - If the source contradicts itself or leaves something unclear, leave it out rather than resolving it yourself.
 
 CREDIT:
-- Where a fact clearly originates with the source outlet's own reporting, say so naturally: "${publisher} reported that ...". Credit is not a weakness; a piece that cites where it learned something is more credible, not less.
+- Where a fact clearly originates with the source outlet's own reporting, say so naturally: "${publisher} reported that ...". Credit is not a weakness; a piece that cites where it learned something is more credible, not less.${second ? `
+- With two sources, credit each fact to the outlet that reported it (${publisher} or ${second.publisher}); a fact both report needs no credit.` : ""}
 
 WRITING:
 - Length follows the material: cover what the source covers, in 400-800 words. Do not pad and do not compress out substance.
@@ -270,9 +274,9 @@ FORMATTING:
 - HTML with <h2>, <p>, <strong>, <em>, <ul>/<li>. No <h1>.
 
 Category: ${category}
-Source URL: ${sourceUrl}
+Source URL: ${sourceUrl}${second ? `\nSecond source URL: ${second.url}` : ""}
 
-SOURCE ARTICLE:
+SOURCE ARTICLE${second ? "S" : ""}:
 ${sourceText}
 
 FILING:

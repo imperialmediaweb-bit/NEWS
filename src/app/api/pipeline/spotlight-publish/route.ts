@@ -7,6 +7,7 @@ import { sendOwnerDrip } from "@/lib/owner-drip";
 import { sendOwnerMonthly } from "@/lib/owner-monthly";
 import { sendAgencyReminders } from "@/lib/agency-plans";
 import { sendCartReminders } from "@/lib/cart-recovery";
+import { publishDataStories } from "@/lib/data-stories";
 import { sendInvites } from "@/lib/invite";
 import { autoReviewClaims } from "@/lib/auto-approve";
 import { indexListingsTick } from "@/lib/listing-index";
@@ -36,7 +37,9 @@ export async function GET(req: NextRequest) {
   const agencyReminders = await sendAgencyReminders().catch(() => 0);
   // one reminder, 24h after an unfinished checkout
   const cartReminders = await sendCartReminders().catch(() => 0);
+  // one original story a week per paper, counted from our own directory data
+  const dataStories = await publishDataStories().catch(() => 0);
   // the nationwide offer now rides in the 'it's live' email; no separate email
   const upgradeOffers = 0;
-  return NextResponse.json({ review, written, published, reports, followups, monthly, invites, indexed, deliveryReports, upgradeOffers, agencyReminders, cartReminders });
+  return NextResponse.json({ review, written, published, reports, followups, monthly, invites, indexed, deliveryReports, upgradeOffers, agencyReminders, cartReminders, dataStories });
 }

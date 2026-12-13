@@ -256,10 +256,25 @@ const getArticleData = cache(async (siteSlug: string, articleSlug: string, domai
     // one useful link into the town's business guide (not on paid placements)
     const dirBox = isSponsored ? "" : await directoryLinkBox(siteSlug, place, String(article.title || ""), String(article.content || ""), placeLabel).catch(() => "");
 
+    // where it happened: a small map of the town the story names (centre taken from the town's listings)
+    let mapBox = "";
+    if (!isSponsored && place && !/ (county|parish)$/i.test(place)) {
+      const { rows: geo } = await pool.query(
+        `SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY lat) AS lat, percentile_cont(0.5) WITHIN GROUP (ORDER BY lon) AS lon, count(*)::int n
+           FROM businesses WHERE site_slug = $1 AND city_slug = $2 AND lat IS NOT NULL AND status = 'active'`,
+        [siteSlug, place.toLowerCase().replace(/[^a-z0-9]+/g, "-")]).catch(() => ({ rows: [] as { lat: number; lon: number; n: number }[] }));
+      const g = geo[0];
+      if (g && g.n >= 3 && Number.isFinite(Number(g.lat)) && Number.isFinite(Number(g.lon))) {
+        const la = Number(g.lat), lo = Number(g.lon);
+        const bbox = [lo - 0.06, la - 0.035, lo + 0.06, la + 0.035].map((x) => x.toFixed(4)).join(",");
+        mapBox = `\n<figure class="story-map" style="margin:24px 0"><iframe title="Map of ${esc(placeLabel)}, ${esc(sites[siteSlug]?.state || "")}" src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&amp;layer=mapnik" loading="lazy" style="width:100%;height:260px;border:0;border-radius:8px"></iframe><figcaption style="font-size:13px;color:#6b7280">Where it happened: ${esc(placeLabel)}, ${esc(sites[siteSlug]?.state || "")}. Map © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> contributors.</figcaption></figure>`;
+      }
+    }
+
     const format = (row: Record<string, unknown>, useEnrichedContent = false) => ({
       title: row.title as string,
       slug: row.slug as string,
-      content: useEnrichedContent ? readingExtras(enrichedContent, article, place) + placeBox + dirBox + prBox + creditLine : ((row.content as string) || ""),
+      content: useEnrichedContent ? readingExtras(enrichedContent, article, place) + mapBox + placeBox + dirBox + prBox + creditLine : ((row.content as string) || ""),
       summary: (row.summary as string) || "",
       category: (row.category as string) || "news",
       author: (row.author as string) || "Staff Reporter",
@@ -323,6 +338,8 @@ export async function generateMetadata({
     alternates: {
       canonical: url,
     },
+    // a single-source brief stays on the site for readers but out of Google (older stories, without a count, are unchanged)
+    ...(Number((article as { source_count?: number | null } | null)?.source_count) === 1 && { robots: { index: false, follow: true } }),
   };
 }
 

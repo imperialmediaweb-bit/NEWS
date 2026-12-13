@@ -36,10 +36,11 @@ export async function GET(
   const siteId = await getSiteId(site.slug);
   if (siteId === null) return new NextResponse("Not found", { status: 404 });
 
+  await (await import("@/lib/pipeline/publisher")).ensureSourceCount();
   const { rows } = await pool.query(
     `SELECT slug, category, published_at
        FROM articles
-      WHERE site_id = $1
+      WHERE site_id = $1 AND source_count IS DISTINCT FROM 1
       ORDER BY published_at DESC
       LIMIT $2 OFFSET $3`,
     [siteId, SITEMAP_PAGE_SIZE, (page - 1) * SITEMAP_PAGE_SIZE]
