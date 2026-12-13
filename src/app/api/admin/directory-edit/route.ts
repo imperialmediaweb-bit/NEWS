@@ -51,8 +51,14 @@ export async function GET(req: NextRequest) {
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(newSlug)) return NextResponse.json({ error: "slug: lowercase words and dashes" }, { status: 400 });
     const { rows: taken } = await pool.query(`SELECT 1 FROM businesses WHERE slug = $1 AND id <> $2 AND site_slug = (SELECT site_slug FROM businesses WHERE id = $2)`, [newSlug, id]);
     if (taken.length) return NextResponse.json({ error: "slug already used" }, { status: 400 });
+    // the old address keeps working: it sends visitors (and Google) to the new one
+    const { rows: cur } = await pool.query(`SELECT slug FROM businesses WHERE id = $1`, [id]);
+    if (cur[0]?.slug && cur[0].slug !== newSlug) await (await import("@/lib/directory")).recordSlugMove(id, cur[0].slug);
     vals.push(newSlug); sets.push(`slug = $${vals.length}`);
   }
+  // moved_from=old-slug: record an address changed earlier, so it redirects too
+  const movedFrom = p.get("moved_from");
+  if (movedFrom && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(movedFrom)) await (await import("@/lib/directory")).recordSlugMove(id, movedFrom);
   // claimed=1: the owner's listing, kept as it is by later imports
   if (p.get("claimed") === "1") sets.push("claimed = TRUE");
   // clear_location=1: no map pin (service-area businesses that don't want their street shown)

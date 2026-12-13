@@ -1,8 +1,8 @@
 import { mdStrip } from "@/lib/markdown-lite";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { siteFromHeaders } from "@/lib/topic-page";
-import { getBusiness, reviewsOf, listBusinesses, isSpotlight, ratingOf, bizHref, collapseChains, categoryPhoto, nearby, storiesAbout, liveDeals } from "@/lib/directory";
+import { slugMovedTo, getBusiness, reviewsOf, listBusinesses, isSpotlight, ratingOf, bizHref, collapseChains, categoryPhoto, nearby, storiesAbout, liveDeals } from "@/lib/directory";
 import { catBySlug } from "@/lib/directory-categories";
 import { ownerStats } from "@/lib/directory-owner";
 import { parseHours, openNow, rangeText, DAY_NAMES } from "@/lib/opening-hours";
@@ -48,7 +48,12 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 export default async function BusinessPage({ params, searchParams }: { params: { slug: string }; searchParams: { reviewed?: string; confirmed?: string } }) {
   const site = siteFromHeaders();
   const b = await getBusiness(site.slug, params.slug);
-  if (!b) notFound();
+  if (!b) {
+    // a renamed listing: its old address goes to the new one
+    const moved = await slugMovedTo(site.slug, params.slug);
+    if (moved) permanentRedirect(`/directory/listing/${moved}`);
+    notFound();
+  }
   const cat = catBySlug(b.category);
   const [reviews, related, photo, near, news] = await Promise.all([
     reviewsOf(b.id),

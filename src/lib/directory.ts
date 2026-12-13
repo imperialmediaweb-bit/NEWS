@@ -546,3 +546,16 @@ export async function cityPhoto(site: string, citySlug: string, city: string, st
   await pool.query(`INSERT INTO directory_city_photos (site_slug, city_slug, url, credit) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING`, [site, citySlug, url, img?.credit || null]);
   return url ? { url, credit: img?.credit || "" } : null;
 }
+
+/** Old page addresses of renamed listings, so links and search results keep working (301 to the new one). */
+let movedReady: Promise<unknown> | null = null;
+const movedTable = () => (movedReady ??= pool.query(`CREATE TABLE IF NOT EXISTS business_slug_moves (site_slug VARCHAR(100) NOT NULL, old_slug TEXT NOT NULL, business_id INT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (site_slug, old_slug))`).catch(() => { movedReady = null; }));
+export async function recordSlugMove(businessId: number, oldSlug: string) {
+  await movedTable();
+  await pool.query(`INSERT INTO business_slug_moves (site_slug, old_slug, business_id) SELECT site_slug, $2, id FROM businesses WHERE id = $1 ON CONFLICT (site_slug, old_slug) DO UPDATE SET business_id = EXCLUDED.business_id`, [businessId, oldSlug]);
+}
+export async function slugMovedTo(siteSlug: string, oldSlug: string): Promise<string | null> {
+  await movedTable();
+  const { rows } = await pool.query(`SELECT b.slug FROM business_slug_moves m JOIN businesses b ON b.id = m.business_id WHERE m.site_slug = $1 AND m.old_slug = $2 AND b.status = 'active' AND b.slug <> $2 LIMIT 1`, [siteSlug, oldSlug]).catch(() => ({ rows: [] as { slug: string }[] }));
+  return rows[0]?.slug || null;
+}
