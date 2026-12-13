@@ -2,6 +2,7 @@ import { mdStrip } from "@/lib/markdown-lite";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { rcPhase, voteLink, rcDate, RC_YEAR, RC_CLOSES } from "@/lib/readers-choice";
+import { proActive, type Profile } from "@/lib/verified-pro";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { slugMovedTo, getBusiness, reviewsOf, listBusinesses, isSpotlight, ratingOf, bizHref, collapseChains, categoryPhoto, nearby, storiesAbout, liveDeals } from "@/lib/directory";
 import { catBySlug } from "@/lib/directory-categories";
@@ -92,8 +93,16 @@ export default async function BusinessPage({ params, searchParams }: { params: {
   if (b.website) faqs.push([`Does ${b.name} have a website?`, `Yes: ${host || b.website}.`]);
   faqs.push([`Is ${b.name} a good ${one}?`, b.rating_count ? `${b.name} has ${rating} out of 5 stars from ${b.rating_count} verified reader review${b.rating_count === 1 ? "" : "s"} on ${site.name}.` : `${b.name} has no reviews on ${site.name} yet. If you've been a customer, you can write the first review.`]);
 
+  // Verified Pro: the owner's profile (founded, team, services, rates), shown only while it is on
+  const pro = await proActive(b.id).catch(() => false);
+  const prof: Profile = pro ? (((b as { profile?: Profile | null }).profile) || {}) : {};
   const ld: Record<string, unknown>[] = [{
     "@context": "https://schema.org", "@type": cat?.schema || "LocalBusiness", name: b.name, url,
+    ...(prof.founded ? { foundingDate: String(prof.founded) } : {}),
+    ...(prof.price_range ? { priceRange: prof.price_range } : {}),
+    ...(prof.areas ? { areaServed: prof.areas.split(/,\s*/).filter(Boolean).map((a) => ({ "@type": "Place", name: a })) } : {}),
+    ...(prof.payment ? { paymentAccepted: prof.payment } : {}),
+    ...(prof.team?.length ? { employee: prof.team.map((t) => ({ "@type": "Person", name: t.name, jobTitle: t.role })) } : {}),
     ...(b.phone ? { telephone: b.phone } : {}),
     address: { "@type": "PostalAddress", ...(b.address ? { streetAddress: b.address } : {}), addressLocality: b.city, addressRegion: site.stateAbbr, ...(b.zip ? { postalCode: b.zip } : {}), addressCountry: "US" },
     ...(b.lat != null && b.lon != null ? { geo: { "@type": "GeoCoordinates", latitude: b.lat, longitude: b.lon } } : {}),
@@ -143,7 +152,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
                 )}
                 {b.claimed && <span className="rounded-full bg-white/10 px-3 py-1 text-[13px] font-semibold ring-1 ring-white/25">✓ Claimed by owner</span>}
               </div>
-              <h1 className="mt-2 font-serif text-[36px] font-black leading-[1.03] tracking-tight drop-shadow md:text-[56px]">{b.name}</h1>
+              <h1 className="mt-2 font-serif text-[36px] font-black leading-[1.03] tracking-tight drop-shadow md:text-[56px]">{b.name}{pro && <span title="Verified Pro: owner-verified profile" className="ml-3 inline-block translate-y-[-6px] rounded-full bg-white px-3 py-1 align-middle font-sans text-[14px] font-black text-green-700 md:text-[16px]">✓ Verified</span>}</h1>
               <p className="mt-2 text-[16px] opacity-85">{cat?.icon} {cat?.name} · {fullAddress}</p>
               <div className="mt-2 [&_*]:!text-white"><Stars value={rating} count={b.rating_count} size={18} /></div>
             </div>
@@ -201,6 +210,25 @@ export default async function BusinessPage({ params, searchParams }: { params: {
           {!b.description && (b as { auto_summary?: string | null }).auto_summary && <section className="mt-8"><h2 className="text-[22px] font-black">About {b.name}</h2><p className="mt-2 text-[17px] leading-relaxed text-gray-800">{(b as { auto_summary?: string | null }).auto_summary}</p><p className="mt-1 text-[12.5px] text-gray-500">Summary based on the public listing. Is this your business? <a href={`/directory/join?b=${b.slug}`} className="underline">Claim it</a> to write your own.</p></section>}
           {b.description && <section className="mt-8"><h2 className="text-[22px] font-black">About {b.name}</h2><p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed text-gray-800">{mdStrip(b.description)}</p></section>}
           {b.article_slug && <p className="mt-4"><a href={`/${b.article_slug}`} className="font-bold underline" style={{ color: acc }}>Read the Business Spotlight profile ›</a></p>}
+
+          {pro && (prof.founded || prof.employees || prof.hourly || prof.min_project || prof.price_range || prof.areas || prof.languages || prof.licenses || prof.payment || prof.services?.length || prof.team?.length) ? (
+            <section className="mt-8">
+              <h2 className="text-[22px] font-black">{b.name} at a glance</h2>
+              <dl className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3">
+                {([["Founded", prof.founded ? `${prof.founded} (${new Date().getFullYear() - prof.founded} years)` : ""], ["Team size", prof.employees], ["Price range", prof.price_range], ["Hourly rate", prof.hourly], ["Minimum job", prof.min_project], ["Payment", prof.payment], ["Areas served", prof.areas], ["Languages", prof.languages], ["Licences & insurance", prof.licenses]] as Array<[string, string | undefined]>)
+                  .filter(([, v]) => v).map(([k, v]) => <div key={k} className="rounded-xl bg-white p-3 shadow-sm ring-1 ring-black/5"><dt className="text-[12px] font-bold uppercase tracking-wider text-gray-500">{k}</dt><dd className="mt-0.5 text-[15px] font-semibold">{v}</dd></div>)}
+              </dl>
+              {prof.services?.length ? (
+                <div className="mt-5"><p className="text-[15px] font-black">Services</p>
+                  {prof.services.map((sv) => <div key={sv.name} className="mt-2"><div className="flex justify-between text-[14px]"><span>{sv.name}</span><span className="font-bold">{sv.pct}%</span></div><div className="mt-1 h-2 rounded bg-gray-200"><div className="h-2 rounded" style={{ width: `${sv.pct}%`, background: acc }} /></div></div>)}
+                </div>) : null}
+              {prof.team?.length ? (
+                <div className="mt-5"><p className="text-[15px] font-black">The people behind it</p>
+                  <ul className="mt-2 grid grid-cols-2 gap-3 md:grid-cols-3">{prof.team.map((t) => <li key={t.name} className="rounded-xl bg-white p-3 shadow-sm ring-1 ring-black/5"><p className="text-[15px] font-bold">{t.name}</p>{t.role && <p className="text-[13px] text-gray-500">{t.role}</p>}</li>)}</ul>
+                </div>) : null}
+              <p className="mt-3 text-[12.5px] text-gray-500">✓ Verified Pro: these details come from the owner.</p>
+            </section>
+          ) : null}
 
           {week && (
             <section className="mt-8">

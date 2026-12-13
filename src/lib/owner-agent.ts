@@ -33,7 +33,8 @@ async function isPaying(b: Biz): Promise<boolean> {
   if (b.tier && b.tier !== "free" && (!b.tier_until || new Date(b.tier_until) > new Date())) return true;
   const { rows } = await pool.query(
     `SELECT 1 FROM paid_orders WHERE lower(email) = lower($1) AND status IN ('paid', 'published') AND paid_at > now() - interval '12 months'
-     UNION ALL SELECT 1 FROM business_sites WHERE business_id = $2 AND status = 'active' LIMIT 1`, [b.owner_email || "", b.id]).catch(() => ({ rows: [] }));
+     UNION ALL SELECT 1 FROM business_sites WHERE business_id = $2 AND status = 'active'
+     UNION ALL SELECT 1 FROM businesses WHERE id = $2 AND pro_status = 'active' LIMIT 1`, [b.owner_email || "", b.id]).catch(() => ({ rows: [] }));
   return rows.length > 0;
 }
 export const WELCOME_CENTS = 2900;

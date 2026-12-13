@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import ProEditor from "@/components/directory/ProEditor";
+import { proSchema, type Profile } from "@/lib/verified-pro";
 import { rcPhase, voteLink, rcDate, RC_YEAR, RC_CLOSES, RC_RESULTS } from "@/lib/readers-choice";
 import pool from "@/lib/db";
 import { siteFromHeaders } from "@/lib/topic-page";
@@ -30,6 +32,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
   const site = siteFromHeaders();
   const m = mockupOf(site.slug);
   const ink = m?.ink || "#14213d", acc = m?.acc || site.accent || "#b91c1c";
+  await proSchema();
   const own = searchParams.t ? await ownerBusinesses(searchParams.t, site.slug) : null;
   if (!own) {
     return (
@@ -127,6 +130,8 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
               <h2 className="text-[26px] font-black"><a href={`/directory/listing/${b.slug}`} className="hover:underline">{b.name}</a></h2>
               <p className="text-[14px] text-gray-500">{cat?.icon} {cat?.name} · {b.city}{isSpotlight(b as never) ? " · ★ Business Spotlight" : ""}</p>
               <p className="mt-4 bg-white p-4 text-[15px] shadow-sm">✅ Your page is live on {site.name} and open to Google, Bing and AI assistants like ChatGPT, Perplexity and Gemini, so customers can find you when they search.</p>
+              <ProEditor token={searchParams.t!} businessId={b.id as number} initial={(b as unknown as { profile?: Profile | null }).profile || null}
+                active={(b as unknown as { pro_status?: string }).pro_status === "active" || (!!bsite && isLive(bsite))} acc={acc} />
               {rcPhase() === "open" && (() => {
                 const link = voteLink(site.domain, b as unknown as { city_slug: string; category: string; slug: string });
                 const msg = `We're nominated for ${site.name} Readers' Choice ${RC_YEAR}! If you like working with us, please vote for ${String(b.name)} here: ${link}`;

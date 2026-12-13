@@ -49,6 +49,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true });
   }
   if (event.type === "customer.subscription.deleted") {
+    await pool.query("UPDATE businesses SET pro_status = 'canceled' WHERE pro_sub = $1", [event.data.object.id]).catch(() => null);
     await pool.query("UPDATE paid_orders SET status = 'ended' WHERE stripe_subscription = $1 AND product = 'listing'", [event.data.object.id]);
     await pool.query("UPDATE business_sites SET status = 'canceled' WHERE stripe_subscription = $1", [event.data.object.id]).catch(() => null);
     const b = await siteBySub(event.data.object.id);
@@ -60,6 +61,7 @@ export async function POST(req: NextRequest) {
     const inv = event.data.object as unknown as { subscription?: string; hosted_invoice_url?: string; customer_email?: string; amount_due?: number };
     const sub = inv.subscription;
     if (sub) await pool.query("UPDATE business_sites SET status = 'past_due' WHERE stripe_subscription = $1", [sub]).catch(() => null);
+    if (sub) await pool.query("UPDATE businesses SET pro_status = 'past_due' WHERE pro_sub = $1", [sub]).catch(() => null);
     // an agency plan whose renewal failed is paused until it is paid (no new articles meanwhile)
     if (sub) {
       const { rows: ag } = await pool.query("UPDATE agency_subs SET status = 'past_due' WHERE stripe_subscription = $1 AND status = 'active' RETURNING agency, plan", [sub]).catch(() => ({ rows: [] }));
@@ -78,6 +80,7 @@ export async function POST(req: NextRequest) {
   if (event.type === "invoice.paid") {
     const sub = (event.data.object as unknown as { subscription?: string }).subscription;
     if (sub) await pool.query("UPDATE business_sites SET status = 'active' WHERE stripe_subscription = $1 AND status IN ('past_due', 'active')", [sub]).catch(() => null);
+    if (sub) await pool.query("UPDATE businesses SET pro_status = 'active' WHERE pro_sub = $1 AND pro_status = 'past_due'", [sub]).catch(() => null);
     if (sub) await pool.query("UPDATE agency_subs SET status = 'active' WHERE stripe_subscription = $1 AND status = 'past_due'", [sub]).catch(() => null);
     const b = sub ? await siteBySub(sub) : undefined;
     if (b?.level === "premium") await extendPremium(b.business_id, b.plan);
@@ -102,6 +105,15 @@ export async function POST(req: NextRequest) {
       subject: plan.pack ? `${site.name}: your ${plan.name} are ready` : `${site.name}: your ${plan.name} plan is active`,
       html: `<p>Hello ${esc(m.agency)},</p><p>${plan.pack ? `Thank you, your <b>${esc(plan.name)}</b> are ready: use them whenever you like within 12 months, on any of our 50 state news sites.` : `Thank you, your <b>${esc(plan.name)}</b> plan is active: ${plan.quota} articles a month, $${(plan.cents / 100).toFixed(0)} a month.`}</p><p><b>To publish an article</b>, open your account, choose the newspaper from the list of 50, paste the text and send it. It goes live within about 30 minutes, and you get the link by email, with a certificate of publication and a delivery report.</p><p style="margin:22px 0"><a href="${link}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">${plan.pack ? "Open my account" : "Open my agency page"}</a></p><p>Keep this email: the button is your private link. The page also shows how many articles you have left.</p>${plan.pack ? "" : "<p>The plan renews monthly; to cancel, just reply to this email.</p>"}<p>${esc(site.name)}</p>`,
     }).catch(() => null);
+    return NextResponse.json({ ok: true });
+  }
+  // Verified Pro started: the mark and the profile show from now on
+  if (event.type === "checkout.session.completed" && event.data.object.metadata?.kind === "verified_pro") {
+    const m = event.data.object.metadata;
+    const { proSchema } = await import("@/lib/verified-pro");
+    await proSchema();
+    const { rows: vb } = await pool.query("UPDATE businesses SET pro_status = 'active', pro_sub = $2, updated_at = now() WHERE id = $1 RETURNING name, city, site_slug", [Number(m.business_id), event.data.object.subscription || null]).catch(() => ({ rows: [] }));
+    if (vb[0]) await notify(ADMIN_TO(), `[PAID] Verified Pro: ${vb[0].name} (${vb[0].city})`, `<p><b>${esc(vb[0].name)}</b>, ${esc(vb[0].city)} (${esc(sites[vb[0].site_slug]?.name)}) started Verified Pro, $9/month.</p>`);
     return NextResponse.json({ ok: true });
   }
   // Business Website subscription started
