@@ -80,7 +80,7 @@ export function LeaderBoards({ leaders, city, citySlug, acc, photos }: { leaders
             <article id={`best-${l.category}`} key={l.category} className="group flex scroll-mt-24 flex-col overflow-hidden rounded-3xl bg-white shadow-[0_10px_30px_-15px_rgba(0,0,0,.35)] ring-1 ring-black/5 transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_50px_-20px_rgba(0,0,0,.45)]">
               <a href={`/directory/best/${citySlug}/${l.category}`} className="relative block h-36 overflow-hidden bg-gray-200">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {img && <img src={img} alt="" loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />}
+                {img && <img src={img} alt={l.category.replace(/-/g, " ")} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />}
                 <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
                 <span className="absolute left-4 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11.5px] font-black uppercase tracking-wider text-gray-900">{l.count} ranked</span>
                 <span className="absolute bottom-3 left-4 right-4 text-[21px] font-black leading-tight text-white drop-shadow"><span aria-hidden>{c?.icon} </span>Best {c?.name.toLowerCase()}</span>

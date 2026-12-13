@@ -52,7 +52,7 @@ function injectInternalLinks(
   if (paragraphs.length < 3) return content;
 
   // Pick up to 5 articles to link, spread evenly through the content
-  const maxLinks = Math.min(5, linkArticles.length);
+  const maxLinks = Math.min(2, linkArticles.length);
   const linksToInsert = linkArticles.slice(0, maxLinks);
 
   // Calculate insertion points — skip first and last paragraphs
@@ -211,13 +211,10 @@ const getArticleData = cache(async (siteSlug: string, articleSlug: string, domai
       .filter((r: { slug: string }) => (seenRel.has(r.slug) ? false : (seenRel.add(r.slug), true)))
       .slice(0, 5));
 
-    // Get articles for internal linking (mix of same category + other categories)
-    const { rows: linkRows } = await pool.query(
-      `(SELECT title, slug, category FROM articles WHERE site_id = $1 AND category = $2 AND id != $3 ORDER BY published_at DESC LIMIT 3)
-       UNION ALL
-       (SELECT title, slug, category FROM articles WHERE site_id = $1 AND category != $2 ORDER BY published_at DESC LIMIT 3)`,
-      [siteId, article.category, article.id]
-    );
+    // In-text links: at most 2, only stories from the same town or county, else the same section
+    // around this story's date. Random other sections (a game score inside a law story) hurt more than help.
+    const linkRows = (relatedRows as { title: string; slug: string; category: string; rk: number }[])
+      .filter((r) => r.rk <= 1).slice(0, 2);
 
     // Inject internal links into article content
     // Paid placements are left alone. A "Related:" box about high-school

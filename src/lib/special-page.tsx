@@ -106,7 +106,7 @@ export async function SpecialPage({ site, path, h1, answer, children, storiesTit
                     <span className="pc-zoom block aspect-[16/10] overflow-hidden" style={{ background: ink }}>
                       {a.featured_image && (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={a.featured_image} alt="" className="h-full w-full object-cover" loading="lazy" />
+                        <img src={a.featured_image} alt={a.title} className="h-full w-full object-cover" loading="lazy" />
                       )}
                     </span>
                     <span className="block px-4 pt-3 text-[17px] font-bold leading-snug group-hover:text-[var(--sp-acc)]">{a.title}</span>

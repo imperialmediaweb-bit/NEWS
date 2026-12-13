@@ -119,7 +119,7 @@ export default function ArticlePageClient({ site, article, related, categorySlug
             className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-60"
             onError={(e) => { e.currentTarget.style.display = 'none'; }}
           />
-          <img src={displayImage} alt="" className="relative w-full h-full object-contain" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+          <img src={displayImage} alt={article?.title || ""} className="relative w-full h-full object-contain" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
           <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
           <div className="absolute bottom-0 left-0 right-0 p-6 md:p-10">
             <div className="max-w-[1300px] mx-auto">

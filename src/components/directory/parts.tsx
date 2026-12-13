@@ -21,7 +21,7 @@ export function BizCard({ b, acc, showCity = false }: { b: Business & { location
       {spot && <span className="absolute -top-3 left-5 rounded-full px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-white shadow" style={{ background: acc }}>★ Featured · Sponsored</span>}
       {b.photo_url ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={b.photo_url} alt="" loading="lazy" className="h-20 w-20 shrink-0 rounded-2xl object-cover md:h-24 md:w-24" />
+        <img src={b.photo_url} alt={b.name} loading="lazy" className="h-20 w-20 shrink-0 rounded-2xl object-cover md:h-24 md:w-24" />
       ) : (
         <span aria-hidden className="grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-gray-50 to-gray-200 text-[34px] md:h-24 md:w-24">{cat?.icon || "🏪"}</span>
       )}

@@ -69,7 +69,7 @@ export async function directoryLinkBox(siteSlug: string, place: string | null, t
   const e = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   if (best) {
     const c = catBySlug(best)!;
-    return `\n<aside class="pr-offer"><b>Need ${e(c.one.startsWith("a") || c.one.startsWith("e") || c.one.startsWith("i") || c.one.startsWith("o") || c.one.startsWith("u") ? "an" : "a")} ${e(c.one)} in ${e(cityLabel)}?</b> See the <a href="/directory/best/${citySlug}/${best}">top ${e(c.name.toLowerCase())} in ${e(cityLabel)}</a>, ranked by reader reviews, or <a href="/directory/${citySlug}/${best}">get free quotes</a>.</aside>`;
+    return `\n<aside class="pr-offer"><b>Need ${e(c.one.startsWith("a") || c.one.startsWith("e") || c.one.startsWith("i") || c.one.startsWith("o") || c.one.startsWith("u") ? "an" : "a")} ${e(c.one)} in ${e(cityLabel)}?</b> See the <a href="/directory/best/${citySlug}/${best}">top ${e(c.name.toLowerCase())} in ${e(cityLabel)}</a> with phone and hours, or <a href="/directory/${citySlug}/${best}">get free quotes</a>.</aside>`;
   }
-  return `\n<aside class="pr-offer"><b>Living in ${e(cityLabel)}?</b> The <a href="/directory/${citySlug}">${e(cityLabel)} Business Guide</a> ranks ${total.toLocaleString("en-US")} local businesses by reader reviews.</aside>`;
+  return `\n<aside class="pr-offer"><b>Living in ${e(cityLabel)}?</b> The <a href="/directory/${citySlug}">${e(cityLabel)} Business Guide</a> lists ${total.toLocaleString("en-US")} local businesses with phone numbers, hours and reader reviews.</aside>`;
 }

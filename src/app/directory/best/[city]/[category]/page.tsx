@@ -27,11 +27,15 @@ export async function generateMetadata({ params }: { params: { city: string; cat
   const list = await rank(site.slug, params.city, params.category);
   const town = list[0]?.city;
   if (!town) return { robots: { index: false } };
+  // "best" only where readers have actually reviewed: 3+ reviewed businesses; otherwise an honest title and out of Google
+  const real = list.filter((b) => b.rating_count > 0).length >= 3;
   return {
-    title: `Best ${cat.name} in ${town}, ${site.stateAbbr} (${month()}): Top ${list.length}`,
-    description: `The top ${list.length} ${cat.name.toLowerCase()} in ${town}, ${site.state}, ranked by verified reader reviews and complete, current listings. Phone numbers, hours and addresses. Updated ${month()}.`,
+    title: real ? `Best ${cat.name} in ${town}, ${site.stateAbbr} (${month()}): Top ${list.length}` : `${cat.name} in ${town}, ${site.stateAbbr}: ${list.length} Listed, Phone & Hours`,
+    description: real
+      ? `The top ${list.length} ${cat.name.toLowerCase()} in ${town}, ${site.state}, ranked by verified reader reviews and complete, current listings. Phone numbers, hours and addresses. Updated ${month()}.`
+      : `${list.length} ${cat.name.toLowerCase()} in ${town}, ${site.state}, ordered by how complete and current their listings are. Phone numbers, hours and addresses. Updated ${month()}.`,
     alternates: { canonical: `https://${site.domain}/directory/best/${params.city}/${params.category}` },
-    robots: list.length >= 5 ? undefined : { index: false, follow: true },
+    robots: list.length >= 5 && real ? undefined : { index: false, follow: true },
   };
 }
 
@@ -45,13 +49,16 @@ export default async function Best({ params }: { params: { city: string; categor
   const m = mockupOf(site.slug);
   const ink = m?.ink || "#14213d", acc = m?.acc || site.accent || "#b91c1c";
   const url = `https://${site.domain}/directory/best/${params.city}/${params.category}`;
-  const ld = { "@context": "https://schema.org", "@type": "ItemList", name: `Best ${cat.name} in ${town}, ${site.state}`, itemListOrder: "https://schema.org/ItemListOrderDescending", numberOfItems: list.length, url,
+  const ld = { "@context": "https://schema.org", "@type": "ItemList", name: `${cat.name} in ${town}, ${site.state}`, itemListOrder: "https://schema.org/ItemListOrderDescending", numberOfItems: list.length, url,
     itemListElement: list.map((b, i) => ({ "@type": "ListItem", position: i + 1, url: `https://${site.domain}${bizHref(b)}`, name: b.name })) };
   // a direct answer, the sentence AI assistants and search snippets quote
   const top3 = list.slice(0, 3).map((b) => b.name);
-  const answer = `According to the ${site.name} Business Guide (${month()}), the top-rated ${cat.name.toLowerCase()} in ${town}, ${site.state} are ${top3.length > 1 ? `${top3.slice(0, -1).join(", ")} and ${top3[top3.length - 1]}` : top3[0]}, ranked by the Express Score: verified reader reviews, a complete profile and a confirmed owner. Nobody can pay to be on this list.`;
+  const real = list.filter((b) => b.rating_count > 0).length >= 3;
+  const answer = !real
+    ? `No ${cat.name.toLowerCase()} in ${town} has enough reader reviews yet for a review ranking. This list orders the ${list.length} listed in the ${site.name} Business Guide by how complete and current their listings are: phone, hours, website and a confirmed owner. Nobody can pay to be on this list.`
+    : `According to the ${site.name} Business Guide (${month()}), the top-rated ${cat.name.toLowerCase()} in ${town}, ${site.state} are ${top3.length > 1 ? `${top3.slice(0, -1).join(", ")} and ${top3[top3.length - 1]}` : top3[0]}, ranked by the Express Score: verified reader reviews, a complete profile and a confirmed owner. Nobody can pay to be on this list.`;
   const faq = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: [
-    { "@type": "Question", name: `What are the best ${cat.name.toLowerCase()} in ${town}, ${site.state}?`, acceptedAnswer: { "@type": "Answer", text: answer } },
+    { "@type": "Question", name: real ? `What are the best ${cat.name.toLowerCase()} in ${town}, ${site.state}?` : `Which ${cat.name.toLowerCase()} are in ${town}, ${site.state}?`, acceptedAnswer: { "@type": "Answer", text: answer } },
     { "@type": "Question", name: `How is this ${town} ranking made?`, acceptedAnswer: { "@type": "Answer", text: `Every business gets an Express Score from 0 to 100: verified reader reviews up to 55 points, a complete profile up to 30 and a confirmed owner 15. Payment never changes the score; sponsored places are labelled.` } },
     { "@type": "Question", name: `How do I get quotes from ${cat.name.toLowerCase()} in ${town}?`, acceptedAnswer: { "@type": "Answer", text: `Describe the job once on the ${cat.name} in ${town} page of ${site.name}; up to 3 local ${cat.name.toLowerCase()} receive it and contact you, free.` } },
   ] };
@@ -59,10 +66,10 @@ export default async function Best({ params }: { params: { city: string; categor
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([ld, faq]) }} />
       <Header site={site} />
-      <PhotoHero photo={photo?.url} ink={ink} acc={acc} kicker={`${month()} ranking`}
+      <PhotoHero photo={photo?.url} ink={ink} acc={acc} kicker={real ? `${month()} ranking` : `Updated ${month()}`}
         crumbs={<Crumbs domain={site.domain} items={[["Directory", "/directory"], [town, `/directory/${params.city}`], [cat.name, `/directory/${params.city}/${cat.slug}`], ["Best", `/directory/best/${params.city}/${cat.slug}`]]} />}
-        title={<>The {list.length} best {cat.name.toLowerCase()} in {town}</>}
-        sub={<p>Ranked by the Express Score: verified reader reviews, a complete profile and a confirmed owner. Nobody can pay to be on this list.</p>} />
+        title={real ? <>The {list.length} best {cat.name.toLowerCase()} in {town}</> : <>{list.length} {cat.name.toLowerCase()} in {town}</>}
+        sub={<p>{real ? "Ranked by the Express Score: verified reader reviews, a complete profile and a confirmed owner." : "Not enough reader reviews yet: ordered by how complete and current each listing is."} Nobody can pay to be on this list.</p>} />
       <div className="bg-[#f6f5f1]">
       <main className="mx-auto max-w-[1000px] px-4 py-9">
         <p className="mb-6 rounded-2xl bg-white p-4 text-[16px] leading-relaxed text-gray-800 shadow-sm ring-1 ring-black/5"><b>Short answer:</b> {answer}</p>
