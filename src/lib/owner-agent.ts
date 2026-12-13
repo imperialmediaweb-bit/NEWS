@@ -30,6 +30,7 @@ export const LIMITS = { free: { q: 10, drafts: 3 }, paid: { q: 100, drafts: 20 }
 export const UPSELL = "That's all the free help for today. With Business Spotlight ($49 a year) or any article you publish with us ($29 or $49), your assistant gives you much more every day.";
 
 async function isPaying(b: Biz): Promise<boolean> {
+  await (await import("@/lib/verified-pro")).proSchema();
   if (b.tier && b.tier !== "free" && (!b.tier_until || new Date(b.tier_until) > new Date())) return true;
   const { rows } = await pool.query(
     `SELECT 1 FROM paid_orders WHERE lower(email) = lower($1) AND status IN ('paid', 'published') AND paid_at > now() - interval '12 months'
