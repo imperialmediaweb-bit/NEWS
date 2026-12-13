@@ -99,7 +99,7 @@ export const industryBySlug = (s: string) => PRESS_INDUSTRIES.find((i) => i.slug
 /** The press-release page for a directory category (e.g. "lawyers" → law-firms). */
 const FIELD_OF: Record<string, string[]> = {
   restaurants: ["restaurants", "pizza", "mexican-restaurants", "bbq", "coffee-shops", "bakeries", "bars", "breweries", "fast-food", "ice-cream"],
-  "home-services": ["plumbers", "electricians", "hvac", "roofers", "contractors", "home-inspectors", "landscapers", "locksmiths", "pest-control", "cleaning-services", "painters", "movers", "self-storage"],
+  "home-services": ["plumbers", "electricians", "hvac", "roofers", "contractors", "home-inspectors", "landscapers", "locksmiths", "pest-control", "cleaning-services", "painters", "movers", "self-storage", "metal-buildings", "solar-installers", "fence-companies", "pool-services", "appliance-repair", "garage-doors", "flooring-stores", "tree-services", "glass-windows"],
   "medical-practices": ["dentists", "doctors", "chiropractors", "optometrists", "physical-therapy", "pharmacies", "urgent-care", "therapists"],
   "auto-dealers": ["car-dealers", "auto-repair", "tire-shops", "car-washes", "auto-body", "towing", "car-rental", "bike-shops"],
   "law-firms": ["lawyers"],
