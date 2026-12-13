@@ -95,12 +95,15 @@ Answer only JSON: {"kind": "...", "business": "", "city": "", "website": "", "ca
   // the listing they mean: by the link they quote, else by name (and website) in this paper's guide
   const slugFromUrl = `${v.listing_url || ""} ${m.text}`.match(/\/directory\/listing\/([a-z0-9-]+)/)?.[1];
   const { rows: found } = await pool.query(
-    `SELECT id, name, slug, website, owner_email, claimed FROM businesses WHERE site_slug = $1 AND status <> 'hidden'
+    `SELECT id, name, slug, city, website, owner_email, claimed FROM businesses WHERE site_slug = $1 AND status <> 'hidden'
        AND (slug = $2 OR (lower(name) = lower($3) AND ($4 = '' OR city ILIKE $4)) OR ($5 <> '' AND website ILIKE '%' || $5 || '%')) LIMIT 10`,
     [site.slug, slugFromUrl || "", v.business || "", v.city || "", hostOf(v.website)]).catch(() => ({ rows: [] as Record<string, any>[] })); // eslint-disable-line @typescript-eslint/no-explicit-any
   // the exact link wins; else one match, or the one in the town they name
+  // a branch in another town (same name or website) is a different listing, not the one they mean
+  const townOk = (x: Record<string, any>) => !v.city || String(x.city || "").toLowerCase() === String(v.city).toLowerCase() // eslint-disable-line @typescript-eslint/no-explicit-any
+    || String(x.slug).endsWith(`-${String(v.city).toLowerCase().replace(/[^a-z0-9]+/g, "-")}`);
   const b = found.find((x) => slugFromUrl && x.slug === slugFromUrl)
-    || (found.length === 1 ? found[0] : found.filter((x) => v.city && String(x.slug).endsWith(`-${String(v.city).toLowerCase().replace(/[^a-z0-9]+/g, "-")}`))[0] || null);
+    || (found.length === 1 ? (townOk(found[0]) ? found[0] : null) : found.filter((x) => v.city && townOk(x))[0] || null);
   const page = b ? `https://${site.domain}/directory/listing/${b.slug}` : "";
   const joinUrl = `https://${site.domain}/directory/join`;
   const catName = DIR_CATEGORIES.find((c) => c.slug === v.category)?.name;
