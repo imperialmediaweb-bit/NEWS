@@ -103,14 +103,17 @@ export async function serviceArticleFor(siteSlug: string): Promise<string | null
 - Business directory: free listing; Business Spotlight ${price.spotlight} once for 12 months at the top of the town's list plus a profile article. Page: [[directory]].
 - Every paid order is reviewed; full refund if declined. Payment by card. No subscriptions.
 - ${site.state} towns you may mention: ${towns.slice(0, 8).join(", ")}.`;
-  const out = await llmJson<{ title: string; summary: string; sections: Array<{ heading: string; text: string }>; faqs: Array<{ q: string; a: string }> }>(
+  const out = await llmJson<{ title: string; summary: string; takeaways?: string[]; sections: Array<{ heading: string; text: string }>; faqs: Array<{ q: string; a: string }> }>(
     `You write a helpful, practical article for the "Guides" section of ${site.name}. Title (keep it exactly): "${title}". Topic angle: ${topic.angle}.
 Rules:
-- Answer the reader's question honestly and usefully, in plain American English, 700-1,100 words.
+- Answer the reader's question honestly and usefully, in plain American English, 1,300-1,900 words of real help (more detail, steps, checklists and examples; never padding). Address the reader as "you".
+- The first paragraph answers the title's question directly. The exact title phrase appears in the first paragraph, in at most 2 headings and a few more times in the text; elsewhere use natural variations. Never repeat it mechanically.
+- Never use filler: "in conclusion", "don't miss", "it's worth noting", "in today's world", "unforgettable", "a testament to", "look no further". Never claim first-hand experience ("we tried", "I have seen").
+- Money, health and legal topics: general information only, no personal advice, no promises ("guaranteed", "no checks").
 - General how-to advice is fine. Do NOT state statistics, studies, laws, legal deadlines, other companies' or newspapers' prices, or quotes. Do not invent anything about ${site.name}: use only the FACTS below for it.
 - Mention ${townBased ? town : site.state} naturally; do not claim anything specific about a town beyond its name.
 - Put internal links in the text using these exact placeholders where they fit naturally (use 2 or 3 of them, each once): [[obituary]] = "place an obituary in ${site.state}", [[release]] = "publish a press release in ${site.state}", [[advertise]] = "advertise your business in ${site.state}", [[directory]] = "add your business to the ${site.state} directory". Write the placeholder alone, the anchor text is added for you.
-- Return JSON: {"title": "${title}", "summary": "one sentence, max 160 characters", "sections": [{"heading": "question-style subheading", "text": "1-3 paragraphs separated by blank lines"}] (5-7 sections; for template topics include the template in one section as plain lines), "faqs": [{"q": "...", "a": "..."}] (3 questions people search, short answers)}.
+- Return JSON: {"title": "${title}", "summary": "140-155 characters that make a reader click", "takeaways": ["3-5 short key points"], "sections": [{"heading": "clear, distinct subheading", "text": "2-4 paragraphs separated by blank lines; a line starting with '- ' is a list item"}] (6-8 sections; for template topics include the template in one section as plain lines), "faqs": [{"q": "...", "a": "2-3 sentences"}] (5 real questions people type into Google or ask ChatGPT)}.
 ${facts}`, 4000).catch(() => null);
   if (!out?.sections?.length) return null;
   const L = links(site);
@@ -126,10 +129,21 @@ ${facts}`, 4000).catch(() => null);
   const want: Array<keyof typeof L> = product === "obituary" ? ["obituary", "advertise"] : product === "release" ? ["release", "advertise"] : product === "advertise" ? ["advertise", "release", "directory"] : ["directory", "advertise"];
   const missing = want.filter((k) => !usedKeys.has(k));
   const related = missing.length ? `\n<p class="guide-related">Related: you can ${missing.map((k) => L[k]).join(" or ")} on ${esc(site.name)}.</p>` : "";
-  const html = out.sections.map((x) => `<h2>${esc(x.heading)}</h2>\n${String(x.text).split(/\n\s*\n/).map((p) => `<p>${fill(p.trim()).replace(/\n/g, "<br>")}</p>`).join("\n")}`).join("\n")
+  // a number, year, percentage or price that is not in the FACTS is a guess: the sentence holding it is dropped
+  const allowedNums = new Set((facts.match(/\$?\d[\d,.]*%?/g) || []).map((x) => x.replace(/[,.]$/, "")));
+  const safe = (t: string) => String(t).split(/(?<=[.!?])\s+/).filter((sent) => (sent.match(/\$?\d[\d,.]*%?/g) || []).every((n) => allowedNums.has(n.replace(/[,.]$/, "")) || /^\d$/.test(n))).join(" ");
+  const para = (p: string) => {
+    const lines = p.split("\n").map((l) => l.trim()).filter(Boolean);
+    if (lines.length > 1 && lines.every((l) => l.startsWith("- "))) return `<ul>${lines.map((l) => `<li>${fill(safe(l.slice(2)))}</li>`).join("")}</ul>`;
+    return `<p>${fill(safe(p.trim())).replace(/\n/g, "<br>")}</p>`;
+  };
+  const takeaways = (out.takeaways || []).map(String).filter(Boolean).slice(0, 5);
+  const box = takeaways.length >= 3 ? `<aside class="key-facts"><p class="key-facts-h">Key takeaways</p><ul>${takeaways.map((t) => `<li>${fill(safe(t))}</li>`).join("")}</ul></aside>\n` : "";
+  const html = box + out.sections.map((x) => `<h2>${esc(x.heading)}</h2>\n${String(x.text).split(/\n\s*\n/).map(para).filter((h) => !/^<p><\/p>$/.test(h)).join("\n")}`).join("\n")
     + related
     + `\n${cta}`
-    + (out.faqs?.length ? `\n<h2>Frequently asked questions</h2>\n${out.faqs.map((f) => `<h3>${esc(f.q)}</h3>\n<p>${fill(f.a)}</p>`).join("\n")}` : "");
+    + (out.faqs?.length ? `\n<h2>Frequently asked questions</h2>\n${out.faqs.slice(0, 5).map((f) => `<h3>${esc(f.q)}</h3>\n<p>${fill(safe(f.a))}</p>`).join("\n")}` : "")
+    + `\n<p class="guide-updated"><em>Updated ${new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" })}. Details can change; check with the official source.</em></p>`;
   const { rows: s } = await pool.query("SELECT id FROM sites WHERE slug = $1", [site.slug]);
   if (!s[0]) return null;
   // Pexels first (free licence, reliable hotlinking); our own copy when the store works
@@ -145,12 +159,12 @@ ${facts}`, 4000).catch(() => null);
   return ins.rows[0] ? `guides/${slug}` : null;
 }
 
-/** Cron: up to `max` papers whose last guide is 22+ hours old get the next one. */
+/** Cron: up to `max` papers whose last guide is 46+ hours old get the next one (one guide every two days per paper). */
 export async function serviceArticlesTick(max = 3) {
   await schema();
   const { rows } = await pool.query(`SELECT site_slug, MAX(created_at) last FROM service_articles_log GROUP BY site_slug`);
   const last = new Map(rows.map((r: { site_slug: string; last: string }) => [r.site_slug, new Date(r.last).getTime()]));
-  const due = Object.keys(sites).filter((s) => Date.now() - (last.get(s) || 0) > 22 * 3600000)
+  const due = Object.keys(sites).filter((s) => Date.now() - (last.get(s) || 0) > 46 * 3600000)
     .sort((a, b) => (last.get(a) || 0) - (last.get(b) || 0)).slice(0, max);
   const out: Array<{ site: string; article: string | null }> = [];
   for (const s of due) out.push({ site: s, article: await serviceArticleFor(s).catch((e) => { console.error("service article", s, e); return null; }) });

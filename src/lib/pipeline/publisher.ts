@@ -18,12 +18,12 @@ export function newsroomByline(state: string): string {
   return `${cfg?.name || "Express"} Newsroom`;
 }
 
+// short page addresses (search engines and people read them): at most ~75 characters, cut at a word
 function slugify(title: string): string {
-  return title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 200);
+  const full = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  if (full.length <= 75) return full;
+  const cut = full.slice(0, 76);
+  return cut.slice(0, cut.lastIndexOf("-") > 40 ? cut.lastIndexOf("-") : 75).replace(/-$/, "");
 }
 
 interface PublishOptions {

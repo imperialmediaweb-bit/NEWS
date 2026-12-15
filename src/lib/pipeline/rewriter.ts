@@ -263,6 +263,15 @@ WRITING:
 - Dates of upcoming events: write the full date when the source gives it ("Friday, Dec. 18"). Never turn a day into "this weekend", "next week", "tomorrow" or "tonight" unless the source uses exactly those words; if the source gives only a weekday, keep only the weekday and do not guess which week. Readers come days after the story is written, so a wrong "this weekend" sends them a week early.
 - Third person, straightforward news style.
 
+SEARCH (so Google and AI assistants index and quote it, without looking written for them):
+- Headline: at most 65 characters, the main search phrase first (the place and the main subject, e.g. "Savannah bars pull THC seltzers after federal ban").
+- Summary: 140-155 characters, plain and specific, the kind a reader clicks; no clickbait, no question marks unless the article answers it.
+- The main search phrase appears in the headline, the first paragraph and at most 2 subheadings; elsewhere use natural variations. Never repeat it mechanically.
+- Body: 3-5 <h2> sections with short, distinct, descriptive subheadings (what a reader would look for), when the material supports that many; otherwise fewer.
+- Never use filler: "in conclusion", "don't miss", "stay tuned", "it's worth noting", "it remains to be seen", "unforgettable", "in today's world", "a testament to", "nestled", "boasts", "vibrant", "bustling".
+- Never claim first-hand experience: no "we visited", "we tried", "our reporter saw", "I".
+- Money, health and legal stories: report what happened only; no advice, no promises, no "guaranteed".
+
 LEGAL SAFETY (mandatory):
 - "alleged", "accused of", "charged with" — never assert guilt; only a court decides
 - No home addresses, phone numbers or medical details
@@ -285,8 +294,8 @@ FILING:
 
 Return ONLY valid JSON, no markdown fences:
 {
-  "title": "a plain, accurate headline",
-  "summary": "1-2 sentences under 160 characters",
+  "title": "a plain, accurate headline of at most 65 characters, place and subject first",
+  "summary": "140-155 characters",
   "content": "the article body as HTML",
   "suggestedImageQuery": "2-4 words describing a generic scene, never a specific person",
   "section": "one of politics | business | sports | life | local-news",
@@ -294,7 +303,7 @@ Return ONLY valid JSON, no markdown fences:
   "keyFacts": ["3 short bullet facts a reader needs: what happened, where, when / what is next. Only from the source."],
   "faqs": [{"q": "a question a ${state} reader would search about this story", "a": "a 1-2 sentence answer taken only from the source"}]
 }
-"faqs": 2 or 3 questions, only ones the source answers; no question about anything the source does not say.`;
+"faqs": 3 questions when the source answers 3 (otherwise 2), the way people type them into Google; only ones the source answers.`;
 
   return restoreSourceSpellings(await callWithFallback(prompt), sourceText);
 }

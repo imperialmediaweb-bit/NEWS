@@ -475,9 +475,17 @@ export default async function ArticlePage({
       : null;
 
   const ArticleView = { peach: ArticlePeach, tabloid: ArticleTabloid, magazine: ArticleMagazine, broadsheet: ArticleBroadsheet, coastal: ArticleCoastal, dark: ArticleDark, western: ArticleWestern, gazette: ArticleGazette, live: ArticleLive }[design.family || "live"];
+  // the story's own questions and answers ("Questions answered" / "Frequently asked questions"), as FAQPage
+  // data, so search engines and AI assistants (ChatGPT, Perplexity, Gemini, Copilot) can quote them directly
+  const qaHtml = String(article?.content || "").split(/<h2[^>]*>(?:Questions answered|Frequently asked questions)<\/h2>/i)[1] || "";
+  const strip = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
+  const qa = Array.from(qaHtml.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>\s*<p[^>]*>([\s\S]*?)<\/p>/gi)).map((m) => [strip(m[1]), strip(m[2])]).filter(([q, a]) => q.length > 8 && a.length > 15).slice(0, 6);
+  const faqJsonLd = qa.length >= 2 ? { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: qa.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) } : null;
+
   return (
     <>
       <link rel="amphtml" href={ampUrl} />
+      {faqJsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />}
       {design.preview && <meta name="robots" content="noindex, nofollow" />}
       <script
         type="application/ld+json"
