@@ -22,6 +22,8 @@ HOLD if any of these is true:
 - It attacks people for race, religion, sex, origin, or is hate or harassment.
 - It looks copied word for word from another outlet's news article (not the customer's own release).
 - It is about an election or a candidate and makes factual claims that could be false.
+- It is spam written for a link, not for readers: stuffed with repeated keywords, or a generic list or how-to about online services with no real local business, person or event behind it (essay writing, VPNs, crypto or forex trading, loans, SEO or backlink services, replica goods, adult sites), or mostly a vehicle for links.
+- It is unreadable: machine-like gibberish, mostly repeated phrases, or text that says nothing.
 
 Otherwise it is OK: ordinary company news, events, openings, awards, hires, product launches, and lawsuits or legal news written as allegations with a source are OK.
 
@@ -46,7 +48,9 @@ export async function clearToPublish(o: { id: number; product: string; title: st
   await schema();
   if (o.legal_check === "ok") return true;
   if (o.legal_check?.startsWith("hold")) return false;
-  const v = await legalCheck(o);
+  // a text carrying more than 2 web addresses is a link vehicle, not news: held without asking the model
+  const urls = (o.body.match(/https?:\/\/|\bwww\.[a-z0-9-]+\.[a-z]{2,}/gi) || []).length;
+  const v = urls > 2 ? { risk: "hold" as const, reasons: [`${urls} web addresses in the text (at most 2)`] } : await legalCheck(o);
   const stale = o.paid_at && Date.now() - new Date(o.paid_at).getTime() > 6 * 3600e3;
   if (!v && !stale) return false;
   const verdict: LegalVerdict = v || { risk: "hold", reasons: ["the automatic check did not answer for 6 hours"] };
