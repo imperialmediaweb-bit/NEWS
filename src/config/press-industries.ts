@@ -107,7 +107,7 @@ const FIELD_OF: Record<string, string[]> = {
   "real-estate": ["real-estate-agents"],
   "hotels-tourism": ["hotels", "bed-and-breakfasts", "travel-transportation"],
   events: ["event-venues"],
-  schools: ["child-care"],
+  schools: ["child-care", "driving-schools", "cpr-first-aid-training"],
   "startups-tech": ["it-services"],
 };
 const FIELD_BY_CATEGORY: Record<string, string> = Object.fromEntries(Object.entries(FIELD_OF).flatMap(([f, cats]) => cats.map((c) => [c, f])));
