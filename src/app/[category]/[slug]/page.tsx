@@ -338,8 +338,6 @@ export async function generateMetadata({
     alternates: {
       canonical: url,
     },
-    // a single-source brief stays on the site for readers but out of Google (older stories, without a count, are unchanged)
-    ...(Number((article as { source_count?: number | null } | null)?.source_count) === 1 && { robots: { index: false, follow: true } }),
   };
 }
 

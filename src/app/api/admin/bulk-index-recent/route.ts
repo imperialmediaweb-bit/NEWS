@@ -64,7 +64,7 @@ export async function GET(req: NextRequest) {
          FROM articles a
          JOIN sites s ON a.site_id = s.id
         WHERE s.slug = $1
-          AND a.source_count IS DISTINCT FROM 1
+         
           AND a.published_at > NOW() - ($2 || ' days')::interval
         ORDER BY a.published_at DESC
         LIMIT $3`,

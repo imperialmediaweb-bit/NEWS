@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
        FROM articles a
        JOIN sites s ON a.site_id = s.id
        WHERE a.auto_generated = true
-       AND a.source_count IS DISTINCT FROM 1
+      
        AND a.published_at > NOW() - INTERVAL '3 hours'
        LIMIT 500`
     );

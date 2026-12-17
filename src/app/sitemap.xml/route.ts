@@ -160,7 +160,7 @@ export async function GET(request: NextRequest) {
       // coverage buys nothing while costing memory and egress.
       await (await import("@/lib/pipeline/publisher")).ensureSourceCount();
       const { rows: articles } = await pool.query(
-        "SELECT slug, category, published_at FROM articles WHERE site_id = $1 AND source_count IS DISTINCT FROM 1 ORDER BY published_at DESC LIMIT 10000",
+        "SELECT slug, category, published_at FROM articles WHERE site_id = $1 ORDER BY published_at DESC LIMIT 10000",
         [siteId]
       );
       const articlePages: SitemapEntry[] = articles.filter((row: Record<string, unknown>) => /^[a-z0-9-]+$/i.test(String(row.slug))).map((row: Record<string, unknown>) => ({

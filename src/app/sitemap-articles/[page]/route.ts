@@ -40,7 +40,7 @@ export async function GET(
   const { rows } = await pool.query(
     `SELECT slug, category, published_at
        FROM articles
-      WHERE site_id = $1 AND source_count IS DISTINCT FROM 1
+      WHERE site_id = $1
       ORDER BY published_at DESC
       LIMIT $2 OFFSET $3`,
     [siteId, SITEMAP_PAGE_SIZE, (page - 1) * SITEMAP_PAGE_SIZE]
