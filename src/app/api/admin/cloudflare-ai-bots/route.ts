@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
       const cur = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/bot_management`, { headers: H }).then((x) => x.json()).catch(() => null);
       const conf = { ...(cur?.result || {}) } as Record<string, unknown>;
       for (const k of ["using_latest_model", "is_robots_txt_managed", "ai_bots_migration_opt_out", "bot_preference_sync_enabled"]) delete conf[k];
-      conf.ai_training = "allow";
+      conf.ai_training = "disabled";
       const bm = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/bot_management`, { method: "PUT", headers: H, body: JSON.stringify(conf) }).then((x) => x.json()).catch(() => null);
       res.push({ zone: z.name, rulesOff: target.length, ruleOk, ruleErr, trainingAllowed: !!bm?.success, bmErr: bm?.success ? undefined : JSON.stringify(bm?.errors || "").slice(0, 200) });
     }
