@@ -51,6 +51,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ link: `https://${sites[o[0].site_slug]?.domain}/directory/owner?t=${await newOwnerToken(o[0].owner_email, o[0].site_slug)}` });
   }
   const sets: string[] = [], vals: unknown[] = [id];
+  // booking_url: the business's own online booking page, shown as a "Book online" button (https only)
+  const bu = p.get("booking_url");
+  if (bu !== null) {
+    await pool.query(`ALTER TABLE businesses ADD COLUMN IF NOT EXISTS booking_url TEXT`);
+    if (bu && !/^https:\/\/[^\s<>"]+$/.test(bu)) return NextResponse.json({ error: "booking_url must be an https link" }, { status: 400 });
+    vals.push(bu.slice(0, 300) || null); sets.push(`booking_url = $${vals.length}`);
+  }
   for (const f of ["name", "website", "phone", "address", "owner_email", "hours", "zip", "facebook", "instagram"]) {
     const v = p.get(f);
     if (v !== null) { vals.push(v.slice(0, 300) || null); sets.push(`${f} = $${vals.length}`); }

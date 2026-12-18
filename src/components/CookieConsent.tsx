@@ -6,6 +6,8 @@ export default function CookieConsent() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
+    // widgets shown inside other websites (reviews, AI assistant) never show our banner
+    if (location.pathname.startsWith("/embed/")) return;
     // Check if user already accepted/declined
     const consent = localStorage.getItem("cookie_consent");
     if (!consent) {
