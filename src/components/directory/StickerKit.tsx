@@ -11,6 +11,7 @@ export default function StickerKit({ token, businessId, slug, domain, siteName, 
   const [page, setPage] = useState("");
   const listing = `https://${domain}/directory/listing/${slug}`;
   const code = `<a href="${listing}" target="_blank" rel="noopener"><img src="https://${domain}/api/directory/badge?b=${slug}" alt="${siteName}: verified local business" width="440" height="150"></a>`;
+  const widget = `<iframe src="https://${domain}/embed/reviews/${slug}" title="Reviews on ${siteName}" width="100%" height="420" style="border:0;max-width:520px" loading="lazy"></iframe>\n<p><a href="${listing}">Read our reviews on ${siteName}</a></p>`;
   const send = async (fd: FormData) => {
     setBusy(true); setMsg("");
     fd.set("token", token); fd.set("business_id", String(businessId));
@@ -60,6 +61,12 @@ export default function StickerKit({ token, businessId, slug, domain, siteName, 
           <p className="text-[14px] font-bold">✉️ Email signature</p>
           <textarea readOnly value={`Find us on ${siteName}: ${listing}`} onFocus={(e) => e.currentTarget.select()} className="mt-2 h-24 w-full rounded border p-2 text-[12px]" aria-label="Email signature line" />
           <span className="block text-center text-[12.5px] text-gray-500">Paste it under your name in every email</span>
+        </div>
+        <div className="rounded-xl border border-gray-200 p-3 sm:col-span-2">
+          <p className="text-[14px] font-bold">⭐ Live reviews widget for your website</p>
+          <p className="text-[12.5px] text-gray-500">Shows your rating, your Express Score and your 3 latest reviews. Updates by itself.</p>
+          <textarea readOnly value={widget} onFocus={(e) => e.currentTarget.select()} className="mt-2 h-24 w-full rounded border p-2 font-mono text-[10.5px]" aria-label="Reviews widget code" />
+          <a href={`/embed/reviews/${slug}`} target="_blank" rel="noopener" className="text-[13px] font-bold underline">Preview the widget ↗</a>
         </div>
         <div className="rounded-xl border border-gray-200 p-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}

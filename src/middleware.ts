@@ -364,7 +364,9 @@ export function middleware(req: NextRequest) {
   response.headers.set("X-XSS-Protection", "1; mode=block");
 
   // Prevent clickjacking
-  response.headers.set("X-Frame-Options", "SAMEORIGIN");
+  // the reviews widget is made to be shown inside businesses' own websites
+  const embeddable = req.nextUrl.pathname.startsWith("/embed/");
+  if (!embeddable) response.headers.set("X-Frame-Options", "SAMEORIGIN");
 
   // Referrer policy
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
@@ -392,7 +394,7 @@ export function middleware(req: NextRequest) {
       "img-src 'self' data: https: http:",
       "connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://*.google-analytics.com https://*.analytics.google.com https://region1.google-analytics.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://cloudflareinsights.com",
       "frame-src 'self' https://www.openstreetmap.org https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.doubleclick.net https://*.googlesyndication.com",
-      "frame-ancestors 'self'",
+      embeddable ? "frame-ancestors *" : "frame-ancestors 'self'",
       "base-uri 'self'",
       "form-action 'self'",
     ].join("; ")
