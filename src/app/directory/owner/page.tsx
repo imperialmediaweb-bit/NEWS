@@ -149,7 +149,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
             <section key={b.id as number}>
               <h2 className="text-[26px] font-black"><a href={`/directory/listing/${b.slug}`} className="hover:underline">{b.name}</a></h2>
               <p className="text-[14px] text-gray-500">{cat?.icon} {cat?.name} · {b.city}{isSpotlight(b as never) ? " · ★ Business Spotlight" : ""}</p>
-              <p className="mt-4 bg-white p-4 text-[15px] shadow-sm">✅ Your page is live on {site.name} and open to Google, Bing and AI assistants like ChatGPT, Perplexity and Gemini, so customers can find you when they search.</p>
+              <p className="mt-4 bg-white p-4 text-[15px] shadow-sm">✅ Your page is live on {site.name} and optimized to be found: it carries the structured data Google and AI assistants read (your hours, address, services and reviews), it is in our sitemaps, and it is open to ChatGPT, Claude, Gemini, Perplexity and Copilot. The same way you found us, your customers can find you.</p>
               <LogoUpload token={searchParams.t!} businessId={b.id as number} current={(b as unknown as { logo_url?: string | null }).logo_url || null} acc={acc} />
               <GrowPanel siteName={site.name} slug={String(b.slug)} city={String(b.city)} catName={cat?.name || "businesses"} acc={acc} ink={ink}
                 standing={standing ? { position: standing.position, total: standing.total } : null} views={Number((stats as Record<string, number>)?.view || 0)}

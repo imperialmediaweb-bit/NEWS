@@ -404,7 +404,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
               <span className="text-[30px]" aria-hidden>{b.claimed ? "✓" : "🏪"}</span>
               <div className="min-w-0 flex-1">
                 <p className="pf-display text-[20px] font-black">{b.claimed ? "Get Verified Pro: $9/month" : "Is this your business? Claim it free."}</p>
-                <p className="text-[14px] opacity-85">{b.claimed ? "A ✓ Verified mark, your team and services, a Book online button and ready-written review replies." : "Update your details, add photos and your logo, and reply to reviews. Free, in two minutes."}</p>
+                <p className="text-[14px] opacity-85">{b.claimed ? "A ✓ Verified mark, your team and services, a Book online button and ready-written review replies." : "Claim it and your page opens to Google and AI assistants like ChatGPT, with your details, photos, logo and replies to reviews. Free, in two minutes."}</p>
               </div>
               <a href={b.claimed ? "/directory/owner" : `/directory/join?b=${b.slug}`} className="rounded-full px-5 py-2.5 text-[14.5px] font-black" style={{ background: acc }}>{b.claimed ? "Get Verified Pro ›" : "Claim your business ›"}</a>
             </section>
