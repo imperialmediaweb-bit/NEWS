@@ -28,6 +28,10 @@ export async function GET(req: NextRequest) {
       pool.query(`SELECT slug, (description IS NOT NULL OR auto_summary IS NOT NULL) has_text FROM businesses WHERE site_slug = $1 AND status = 'active' AND (claimed OR rating_count > 0 OR description IS NOT NULL OR index_ok) LIMIT 30000`, [site.slug]),
     ]);
     for (const c of cats) urls.push(`${base}/directory/category/${c.category}`);
+    // theme hubs with at least 10 listings
+    const { TOPICS, topicCats } = await import("@/lib/directory-topics");
+    const { rows: tc } = await pool.query(`SELECT category, COUNT(*)::int n FROM businesses WHERE site_slug = $1 AND status = 'active' GROUP BY category`, [site.slug]);
+    for (const t of TOPICS) if (tc.filter((x: { category: string }) => topicCats(t.group).includes(x.category)).reduce((n: number, x: { n: number }) => n + x.n, 0) >= 10) urls.push(`${base}/directory/topic/${t.slug}`);
     for (const c of cities) urls.push(`${base}/directory/${c.city_slug}`);
     for (const c of cities) urls.push(`${base}/directory/${c.city_slug}/open-now`);
     for (const c of cc) urls.push(`${base}/directory/${c.city_slug}/${c.category}`);

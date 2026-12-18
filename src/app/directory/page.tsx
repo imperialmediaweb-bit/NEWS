@@ -12,6 +12,7 @@ import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
 import { BizCard, OsmCredit } from "@/components/directory/parts";
 import pool from "@/lib/db";
+import { topicOfGroup } from "@/lib/directory-topics";
 
 /** /directory: the state's business directory hub, search by service and town. */
 export const dynamic = "force-dynamic";
@@ -94,7 +95,7 @@ export default async function DirectoryHub({ searchParams }: { searchParams: { q
           if (!cats.length) return null;
           return (
             <section key={g} className="mb-10" data-fx="reveal">
-              <H2>{g}</H2>
+              <div className="flex items-end justify-between gap-3"><H2>{topicOfGroup(g)?.title || g}</H2>{topicOfGroup(g) && <a href={`/directory/topic/${topicOfGroup(g)!.slug}`} className="text-[14.5px] font-bold underline" style={{ color: acc }}>All {topicOfGroup(g)!.title.toLowerCase()} ›</a>}</div>
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                 {cats.map((c) => (
                   <a key={c.slug} data-spot href={`/directory/category/${c.slug}`} className="group flex items-center gap-3 rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-black/5">
