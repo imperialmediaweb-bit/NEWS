@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { listBusinesses, categoryCounts, topCities, ratingOf, bizHref, collapseChains, categoryPhoto } from "@/lib/directory";
 import { catBySlug, DIR_CATEGORIES } from "@/lib/directory-categories";
-import { parseHours } from "@/lib/opening-hours";
+import { parseHours, openNow } from "@/lib/opening-hours";
+import { TZ } from "@/config/timezones";
+import ProfileFx from "@/components/directory/ProfileFx";
 import { rcPhase, rcPath, RC_YEAR, RC_MIN_LISTED } from "@/lib/readers-choice";
 import { mockupOf } from "@/config/design-cfg";
 import Header from "@/components/Header";
@@ -40,10 +42,17 @@ export async function generateMetadata({ params }: { params: { city: string; cat
   };
 }
 
-export default async function CityCategory({ params }: { params: { city: string; category: string } }) {
+export default async function CityCategory({ params, searchParams }: { params: { city: string; category: string }; searchParams: { f?: string } }) {
   const d = await load(params.city, params.category);
   if (!d?.cityName) notFound();
   const { site, cat, list, cityName } = d;
+  const tz = TZ[site.state] || "America/New_York";
+  // filters work on the listings' own data: open at this minute, weekend hours, reader reviews, a confirmed owner
+  const isOpen = (b: (typeof list)[number]) => { const w = parseHours(b.hours); return !!w && openNow(w, tz).open; };
+  const weekend = (b: (typeof list)[number]) => { const w = parseHours(b.hours); return !!w && (w[5].length > 0 || w[6].length > 0); };
+  const FILTERS: Array<[string, string, (b: (typeof list)[number]) => boolean]> = [["open", "Open now", isOpen], ["weekend", "Open weekends", weekend], ["reviewed", "Has reviews", (b) => b.rating_count > 0], ["owner", "Owner confirmed", (b) => b.claimed]];
+  const active = FILTERS.find(([k]) => k === searchParams.f);
+  const shownList = active ? list.filter(active[2]) : list;
   const [counts, nearby, photo] = await Promise.all([categoryCounts(site.slug, params.city), topCities(site.slug, 14, cat.slug), categoryPhoto(cat.slug).catch(() => null)]);
   const m = mockupOf(site.slug);
   const ink = m?.ink || "#14213d", acc = m?.acc || site.accent || "#b91c1c";
@@ -82,6 +91,7 @@ export default async function CityCategory({ params }: { params: { city: string;
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <ProfileFx />
       <Header site={site} />
       <PhotoHero photo={photo?.url} ink={ink} acc={acc} kicker={`Updated ${month()}`}
         crumbs={<Crumbs domain={site.domain} items={[["Directory", "/directory"], [cityName!, `/directory/${params.city}`], [cat.name, `/directory/${params.city}/${cat.slug}`]]} />}
@@ -94,24 +104,29 @@ export default async function CityCategory({ params }: { params: { city: string;
       <main className="mx-auto max-w-[1100px] px-4 py-9">
         {rcPhase() === "open" && list.length >= RC_MIN_LISTED && <a href={rcPath(params.city, cat.slug)} className="mb-6 flex items-center gap-3 rounded-2xl p-4 text-white shadow-sm" style={{ background: ink }}><span className="text-[26px]">🏆</span><span className="text-[16px] font-black">Vote for the best {cat.name.toLowerCase()} in {cityName}: Readers&apos; Choice {RC_YEAR}</span><span className="ml-auto shrink-0 rounded-full px-4 py-2 text-[14px] font-black" style={{ background: acc }}>Vote ›</span></a>}
         <div className="mb-6"><QuoteForm category={cat.slug} categoryName={cat.name} one={cat.one} city={cityName!} citySlug={params.city} siteName={site.name} acc={acc} /></div>
-        <div className="grid gap-5">{collapseChains(list).map((b) => <BizCard key={b.id} b={b} acc={acc} />)}</div>
+        <nav className="mb-5 flex flex-wrap gap-2" aria-label="Filter">
+          <a href={`/directory/${params.city}/${cat.slug}`} className={`rounded-full border px-4 py-1.5 text-[14px] font-bold ${active ? "border-gray-300 bg-white" : "border-gray-900 bg-gray-900 text-white"}`}>All · {list.length}</a>
+          {FILTERS.map(([k, label, fn]) => { const n = list.filter(fn).length; return n ? <a key={k} rel="nofollow" href={`/directory/${params.city}/${cat.slug}?f=${k}`} className={`rounded-full border px-4 py-1.5 text-[14px] font-bold ${active?.[0] === k ? "border-gray-900 bg-gray-900 text-white" : "border-gray-300 bg-white hover:border-gray-900"}`}>{k === "open" && <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-500" />}{label} · {n}</a> : null; })}
+        </nav>
+        {active && !shownList.length && <p className="rounded-2xl bg-white p-5 text-[16px] shadow-sm">No {cat.name.toLowerCase()} match “{active[1]}” right now. <a href={`/directory/${params.city}/${cat.slug}`} className="font-bold underline">See all {list.length}</a>.</p>}
+        <div className="grid gap-5">{collapseChains(shownList).map((b) => <BizCard key={b.id} b={b} acc={acc} tz={tz} />)}</div>
         <aside className="mt-8 flex flex-col items-start justify-between gap-3 p-5 text-white sm:flex-row sm:items-center" style={{ background: ink }}>
           <p className="text-[16px]"><b>Are you a {cat.one} in {cityName}?</b> Claim your listing free, or get to the top with Business Spotlight.</p>
           <a href="/directory/join" className="shrink-0 px-5 py-2.5 font-black" style={{ background: acc }}>Add or claim ›</a>
         </aside>
         <section className="mt-10">
-          <h2 className="text-[22px] font-black">Questions about {cat.name.toLowerCase()} in {cityName}</h2>
+          <h2 className="pf-display text-[24px] font-black">Questions about {cat.name.toLowerCase()} in {cityName}</h2>
           <div className="mt-3 divide-y border-y bg-white">
             {faqs.map(([q, a]) => <details key={q} className="group p-4"><summary className="cursor-pointer text-[16.5px] font-bold">{q}</summary><p className="mt-2 text-[15.5px] text-gray-700">{a}</p></details>)}
           </div>
         </section>
         {others.length > 0 && (
-          <section className="mt-10"><h2 className="text-[20px] font-black">More in {cityName}</h2>
+          <section className="mt-10"><h2 className="pf-display text-[22px] font-black">More in {cityName}</h2>
             <div className="mt-3 flex flex-wrap gap-2">{others.map((c) => <a key={c.slug} href={`/directory/${params.city}/${c.slug}`} className="border border-gray-300 bg-white px-3 py-1.5 text-[14px] font-semibold hover:border-gray-900">{c.icon} {c.name}</a>)}</div>
           </section>
         )}
         {nearby.length > 1 && (
-          <section className="mt-8"><h2 className="text-[20px] font-black">{cat.name} in other {site.state} towns</h2>
+          <section className="mt-8"><h2 className="pf-display text-[22px] font-black">{cat.name} in other {site.state} towns</h2>
             <div className="mt-3 flex flex-wrap gap-2">{nearby.filter((c) => c.city_slug !== params.city).map((c) => <a key={c.city_slug} href={`/directory/${c.city_slug}/${cat.slug}`} className="border border-gray-300 bg-white px-3 py-1.5 text-[14px] font-semibold hover:border-gray-900">{c.city} <span className="text-gray-500">{c.n}</span></a>)}</div>
           </section>
         )}

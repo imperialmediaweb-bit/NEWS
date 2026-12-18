@@ -1,4 +1,7 @@
 import type { Business } from "@/lib/directory";
+import { expressScore } from "@/lib/express-score";
+import { parseHours, openNow } from "@/lib/opening-hours";
+import Ic from "@/components/directory/Ic";
 import { isSpotlight, ratingOf, bizHref } from "@/lib/directory";
 import { catBySlug } from "@/lib/directory-categories";
 
@@ -13,22 +16,31 @@ export function Stars({ value, count, size = 15 }: { value: number | null; count
   );
 }
 
-export function BizCard({ b, acc, showCity = false }: { b: Business & { locations?: number; branches?: Array<{ slug: string; address: string | null; phone: string | null }> }; acc: string; showCity?: boolean }) {
+export function BizCard({ b, acc, showCity = false, tz }: { b: Business & { locations?: number; branches?: Array<{ slug: string; address: string | null; phone: string | null }> }; acc: string; showCity?: boolean; tz?: string }) {
   const spot = isSpotlight(b);
   const cat = catBySlug(b.category);
+  const score = expressScore(b).total;
+  const week = tz ? parseHours(b.hours) : null;
+  const st = week && tz ? openNow(week, tz) : null;
   return (
-    <article className={`relative flex gap-4 rounded-3xl bg-white p-4 shadow-[0_10px_30px_-18px_rgba(0,0,0,.35)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_20px_40px_-20px_rgba(0,0,0,.4)] md:p-5 ${spot ? "ring-2" : "ring-1 ring-black/5"}`} style={spot ? { ["--tw-ring-color" as string]: acc } as React.CSSProperties : undefined}>
-      {spot && <span className="absolute -top-3 left-5 rounded-full px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-white shadow" style={{ background: acc }}>★ Featured · Sponsored</span>}
+    <article data-spot data-fx="reveal" className={`relative flex gap-4 rounded-2xl bg-white p-4 shadow-sm md:p-5 ${spot ? "ring-2" : "ring-1 ring-black/5"}`} style={spot ? { ["--tw-ring-color" as string]: acc } as React.CSSProperties : undefined}>
+      {spot && <span className="absolute -top-3 left-5 rounded-full px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-white shadow" style={{ background: acc }}>Featured · Sponsored</span>}
       {b.photo_url ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={b.photo_url} alt={b.name} loading="lazy" className="h-20 w-20 shrink-0 rounded-2xl object-cover md:h-24 md:w-24" />
+        <img src={b.photo_url} alt={b.name} loading="lazy" className="h-20 w-20 shrink-0 rounded-xl object-cover md:h-28 md:w-28" />
       ) : (
-        <span aria-hidden className="grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-gray-50 to-gray-200 text-[34px] md:h-24 md:w-24">{cat?.icon || "🏪"}</span>
+        <span aria-hidden className="grid h-20 w-20 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-gray-50 to-gray-200 text-[34px] md:h-28 md:w-28">{cat?.icon || "🏪"}</span>
       )}
       <div className="min-w-0 flex-1">
-        <h3 className="text-[18px] font-extrabold leading-snug md:text-[20px]"><a href={bizHref(b)} className="hover:underline">{b.name}</a></h3>
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="pf-display text-[19px] font-black leading-snug md:text-[22px]"><a href={bizHref(b)} className="hover:underline">{b.name}</a>{b.claimed && <span className="ml-2 inline-block translate-y-[-2px] rounded-full bg-green-50 px-2 py-0.5 align-middle font-sans text-[11px] font-bold text-green-800 ring-1 ring-green-200">✓ Owner confirmed</span>}</h3>
+          <span className="shrink-0 rounded-lg bg-gray-900 px-2 py-1 text-center text-[13px] font-black leading-none text-white" title="Express Score, 0-100: reviews, complete profile, confirmed owner. It cannot be bought.">{score}<span className="block text-[9px] font-semibold uppercase tracking-wider opacity-70">score</span></span>
+        </div>
         <p className="mt-0.5 text-[13px] font-semibold text-gray-500">{cat?.name}{showCity || !b.address || (b.branches?.length || 0) > 1 ? ` · ${b.city}` : ""}{b.address && (b.branches?.length || 0) <= 1 ? ` · ${b.address}` : ""}</p>
-        <div className="mt-1"><Stars value={ratingOf(b)} count={b.rating_count} /></div>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Stars value={ratingOf(b)} count={b.rating_count} />
+          {st && <span className={`text-[13px] font-bold ${st.open ? "text-emerald-700" : "text-gray-500"}`}><span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${st.open ? "bg-emerald-500" : "bg-gray-400"}`} />{st.label}</span>}
+        </div>
         {(b.branches?.length || 0) > 1 && (
           <details className="mt-1.5">
             <summary className="cursor-pointer text-[13.5px] font-bold" style={{ color: acc }}>{b.branches!.length} locations in {b.city}</summary>
@@ -40,9 +52,9 @@ export function BizCard({ b, acc, showCity = false }: { b: Business & { location
           </details>
         )}
         {b.description && <p className="mt-1.5 line-clamp-2 text-[14.5px] text-gray-700">{b.description}</p>}
-        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[14px] font-bold">
-          {b.phone && (b.branches?.length || 0) <= 1 && <a href={`tel:${b.phone.replace(/[^\d+]/g, "")}`} style={{ color: acc }}>☎ {b.phone}</a>}
-          {b.website && <a href={b.website} target="_blank" rel={spot ? "sponsored noopener" : "nofollow noopener"} style={{ color: acc }}>Website ›</a>}
+        <p className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[14px] font-bold">
+          {b.phone && (b.branches?.length || 0) <= 1 && <a href={`tel:${b.phone.replace(/[^\d+]/g, "")}`} style={{ color: acc }}><Ic n="phone" size={15} className="mr-1 -translate-y-px" />{b.phone}</a>}
+          {b.website && <a href={b.website} target="_blank" rel={spot ? "sponsored noopener" : "nofollow noopener"} style={{ color: acc }}><Ic n="globe" size={15} className="mr-1 -translate-y-px" />Website</a>}
           <a href={bizHref(b)} className="text-gray-700">Details &amp; reviews ›</a>
         </p>
       </div>
