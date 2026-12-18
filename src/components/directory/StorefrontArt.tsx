@@ -6,7 +6,7 @@ export default function StorefrontArt({ name, icon, ink, acc }: { name: string; 
   const sign = name.length > 26 ? `${name.slice(0, 25)}…` : name;
   const fs = sign.length > 18 ? 22 : sign.length > 12 ? 27 : 32;
   const stripes = Array.from({ length: 10 }, (_, i) => `<rect x="${40 + i * 52}" y="150" width="26" height="54" fill="${acc}"/>`).join("");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 460" preserveAspectRatio="xMidYMid slice">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 460" preserveAspectRatio="xMidYMid meet" width="100%" height="100%">
 <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf6e9"/><stop offset="1" stop-color="#f3e7d2"/></linearGradient></defs>
 <rect width="600" height="460" fill="url(#sky)"/>
 <circle cx="510" cy="70" r="34" fill="${acc}" opacity=".18"/>
@@ -24,12 +24,7 @@ export default function StorefrontArt({ name, icon, ink, acc }: { name: string; 
 <rect x="372" y="218" width="140" height="10" rx="3" fill="${acc}"/>
 <text x="442" y="304" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="20" fill="#ffffff">OPEN</text>
 <rect x="56" y="384" width="282" height="14" rx="4" fill="${ink}" opacity=".25"/>
+<text x="197" y="335" text-anchor="middle" font-size="76">${icon}</text>
 </svg>`;
-  return (
-    <div className="absolute inset-0">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`data:image/svg+xml;utf8,${encodeURIComponent(svg)}`} alt="" className="h-full w-full object-cover" />
-      <span className="absolute left-[19%] top-[64%] -translate-x-1/2 -translate-y-1/2 text-[54px] md:text-[64px]" aria-hidden>{icon}</span>
-    </div>
-  );
+  return <div className="absolute inset-0" style={{ background: "linear-gradient(#fdf6e9, #f3e7d2)" }} dangerouslySetInnerHTML={{ __html: svg }} />;
 }
