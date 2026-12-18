@@ -11,7 +11,7 @@ export function offersHtml(site: SiteConfig) {
   const p = {
     pro: c(process.env.PRICE_VERIFIED_PRO_CENTS, 900), ai: c(process.env.PRICE_AI_ASSISTANT_CENTS, 900),
     spot: c(process.env.PRICE_SPOTLIGHT_CENTS, 4900), sponsored: c(process.env.PRICE_SPONSORED_CENTS, 4900),
-    pr: c(process.env.PRICE_PRESS_RELEASE_CENTS, 4900), network: c(process.env.PRICE_NETWORK_CENTS, 14900),
+    pr: c(process.env.PRICE_PRESS_RELEASE_CENTS, 4900),
     interview: c(process.env.PRICE_OWNER_INTERVIEW_CENTS, 7900), opening: c(process.env.PRICE_GRAND_OPENING_CENTS, 3900),
     deal: c(process.env.PRICE_DEAL_CENTS, 1900), photos: c(process.env.PRICE_PHOTO_PACK_CENTS, 1900),
   };
@@ -33,7 +33,7 @@ export function offersHtml(site: SiteConfig) {
 <ul style="margin:0 0 10px;padding-left:20px">${[
     `<b>Business Spotlight, ${usd(p.spot)}/year:</b> first place in your town's category for 12 months, with a profile article in the paper`,
     `<b>Sponsored article, ${usd(p.sponsored)}:</b> your own story in ${site.name} (<a href="${d}/sponsored-posts">details</a>)`,
-    `<b>Press release, ${usd(p.pr)}</b> in ${site.name}, or <b>${usd(p.network)} in all 50 of our state papers</b> (<a href="${d}/press-release">details</a>)`,
+    `<b>Press release, ${usd(p.pr)}:</b> your news in ${site.name} (<a href="${d}/press-release">details</a>)`,
     `<b>Meet the Owner interview, ${usd(p.interview)}:</b> a feature on you and your business; answer the questions by voice if you like (<a href="${d}/meet-the-owner">details</a>)`,
     `<b>Grand Opening announcement, ${usd(p.opening)}:</b> for a new business or a new location`,
     `<b>Deal or coupon, ${usd(p.deal)}:</b> on your listing and in our deals section for up to 30 days`,
