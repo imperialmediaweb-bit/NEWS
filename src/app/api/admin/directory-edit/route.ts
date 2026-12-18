@@ -11,6 +11,16 @@ export async function GET(req: NextRequest) {
   const p = req.nextUrl.searchParams;
   const key = p.get("key") || req.headers.get("authorization")?.replace("Bearer ", "");
   if (!process.env.CRON_SECRET || key !== process.env.CRON_SECRET) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  // ?stuck=1: listings still 'pending' with no request waiting in the approval queue (nobody can approve them there)
+  if (p.get("stuck") === "1") {
+    const { rows } = await pool.query(
+      `SELECT b.id, b.site_slug, b.name, b.city, b.category, b.phone, b.website, b.owner_email, b.created_at,
+              (SELECT string_agg(c.status || COALESCE(':' || c.reviewed_by, '') || CASE WHEN c.order_id IS NOT NULL THEN ':order' ELSE '' END, ', ') FROM business_claims c WHERE c.business_id = b.id) AS claims
+         FROM businesses b
+        WHERE b.status = 'pending' AND NOT EXISTS (SELECT 1 FROM business_claims c WHERE c.business_id = b.id AND c.status = 'pending' AND c.order_id IS NULL)
+        ORDER BY b.id DESC LIMIT 300`);
+    return NextResponse.json({ stuck: rows });
+  }
   // ?create=1&site=...&name=...&category=...&city=...: a listing requested by its owner (verified, active)
   if (p.get("create") === "1") {
     const { dirSchema, uniqueSlug } = await import("@/lib/directory");
