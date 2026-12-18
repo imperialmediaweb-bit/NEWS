@@ -343,6 +343,9 @@ export function middleware(req: NextRequest) {
   if (isControlPath) {
     response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate");
     response.headers.set("CDN-Cache-Control", "no-store");
+    // Cloudflare's cache-everything rule ignores no-store, but it never stores a response that sets a
+    // cookie: a tiny, harmless one keeps the owner dashboard and the live assistant always fresh
+    if (pathname.startsWith("/directory/owner") || pathname.startsWith("/embed/assistant/")) response.headers.append("Set-Cookie", "xs_fresh=1; Path=/; Max-Age=60; Secure; HttpOnly; SameSite=Lax");
   }
 
   if (!isPrivatePath) {
