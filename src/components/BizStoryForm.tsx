@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import VoiceAnswers from "@/components/VoiceAnswers";
 
 /**
  * Order form for the two owner stories: "Meet the Owner" (an interview in the owner's own
@@ -59,6 +60,7 @@ export default function BizStoryForm({ mode, price, acc, siteName, prefill, rewa
         {mode === "owner_interview" && <label className="block text-[14px] font-bold">Owner&apos;s name<input name="owner" required maxLength={80} className={input} /></label>}
         <label className="block text-[14px] font-bold">Website <span className="font-normal text-gray-500">(optional)</span><input name="website" type="url" placeholder="https://" defaultValue={prefill?.website} className={input} /></label>
       </div>
+      <VoiceAnswers acc={acc} questions={QUESTIONS[mode].filter((q) => q.long || mode === "owner_interview").map(({ k, q }) => ({ k, q }))} onAnswers={(x) => setA((cur) => { const n = { ...cur }; for (const [k, v] of Object.entries(x)) if (v) n[k] = v; return n; })} />
       {QUESTIONS[mode].map((q) => (
         <label key={q.k} className="block text-[14.5px] font-bold">{q.q}{q.optional && <span className="font-normal text-gray-500"> (optional)</span>}
           {q.long
