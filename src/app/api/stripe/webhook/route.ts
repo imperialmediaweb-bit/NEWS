@@ -116,6 +116,17 @@ export async function POST(req: NextRequest) {
     if (vb[0]) await notify(ADMIN_TO(), `[PAID] Verified Pro: ${vb[0].name} (${vb[0].city})`, `<p><b>${esc(vb[0].name)}</b>, ${esc(vb[0].city)} (${esc(sites[vb[0].site_slug]?.name)}) started Verified Pro, $9/month.</p>`);
     return NextResponse.json({ ok: true });
   }
+  // AI Photo Pack paid: paint the background (one OpenAI image) and email the owner
+  if (event.type === "checkout.session.completed" && event.data.object.metadata?.kind === "photo_pack" && event.data.object.payment_status === "paid") {
+    const m = event.data.object.metadata;
+    const { packSchema, makePack } = await import("@/lib/photo-pack");
+    await packSchema();
+    const ins = await pool.query(`INSERT INTO photo_packs (business_id, site_slug, paid_session) VALUES ($1, $2, $3) ON CONFLICT (business_id) DO UPDATE SET status = 'pending', paid_session = EXCLUDED.paid_session WHERE photo_packs.status = 'failed' RETURNING business_id`, [Number(m.business_id), m.site, event.data.object.id]).catch(() => ({ rows: [] }));
+    if (ins.rows[0]) void makePack(Number(m.business_id)).catch((e) => console.error("[photo-pack]", e));
+    const { rows: pb } = await pool.query("SELECT name, city FROM businesses WHERE id = $1", [Number(m.business_id)]).catch(() => ({ rows: [] }));
+    if (pb[0]) await notify(ADMIN_TO(), `[PAID] AI Photo Pack: ${pb[0].name} (${pb[0].city})`, `<p><b>${esc(pb[0].name)}</b>, ${esc(pb[0].city)} (${esc(sites[m.site]?.name)}) bought the AI Photo Pack, $${((event.data.object.amount_total || 1900) / 100).toFixed(0)}.</p>`);
+    return NextResponse.json({ ok: true });
+  }
   // Business Website subscription started
   if (event.type === "checkout.session.completed" && event.data.object.metadata?.kind === "business_site") {
     const m = event.data.object.metadata;

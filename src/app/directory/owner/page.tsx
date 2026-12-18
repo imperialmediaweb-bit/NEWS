@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import StickerKit from "@/components/directory/StickerKit";
 import { rewardOf } from "@/lib/sticker-reward";
 import ProEditor from "@/components/directory/ProEditor";
+import PhotoPack from "@/components/directory/PhotoPack";
+import { packOf } from "@/lib/photo-pack";
 import { proSchema, type Profile } from "@/lib/verified-pro";
 import { rcPhase, voteLink, rcDate, RC_YEAR, RC_CLOSES, RC_RESULTS } from "@/lib/readers-choice";
 import pool from "@/lib/db";
@@ -38,6 +40,8 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
   const own = searchParams.t ? await ownerBusinesses(searchParams.t, site.slug) : null;
   const rewards: Record<number, Awaited<ReturnType<typeof rewardOf>> | null> = {};
   for (const x of own?.businesses || []) rewards[x.id] = await rewardOf(x.id).catch(() => null);
+  const packs: Record<number, string | null> = {};
+  for (const x of own?.businesses || []) packs[x.id] = (await packOf(x.id).catch(() => null))?.status || null;
   if (!own) {
     return (
       <>
@@ -136,6 +140,8 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
               <p className="mt-4 bg-white p-4 text-[15px] shadow-sm">✅ Your page is live on {site.name} and open to Google, Bing and AI assistants like ChatGPT, Perplexity and Gemini, so customers can find you when they search.</p>
               <StickerKit token={searchParams.t!} businessId={b.id as number} slug={String(b.slug)} domain={site.domain} siteName={site.name} acc={acc} ink={ink}
                 status={rewards[b.id as number]?.status === "approved" ? (rewards[b.id as number]?.used_order ? "used" : "approved") : "none"} />
+              <PhotoPack token={searchParams.t!} businessId={b.id as number} name={String(b.name)} line={`${cat?.name || ""} · ${b.city}, ${site.stateAbbr}`} siteName={site.name} domain={site.domain} acc={acc}
+                rating={Number(b.rating_count) > 0 ? `★ ${(Number(b.rating_sum) / Number(b.rating_count)).toFixed(1)} · ${b.rating_count} reviews` : ""} status={packs[b.id as number]} />
               <ProEditor token={searchParams.t!} businessId={b.id as number} initial={(b as unknown as { profile?: Profile | null }).profile || null}
                 active={(b as unknown as { pro_status?: string }).pro_status === "active" || (!!bsite && isLive(bsite))} acc={acc} />
               {rcPhase() === "open" && (() => {
