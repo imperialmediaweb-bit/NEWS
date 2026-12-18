@@ -106,7 +106,7 @@ const FIELD_OF: Record<string, string[]> = {
   "financial-services": ["accountants", "insurance-agents", "financial-advisors", "banks"],
   "real-estate": ["real-estate-agents"],
   "hotels-tourism": ["hotels", "bed-and-breakfasts", "travel-transportation"],
-  events: ["event-venues"],
+  events: ["event-venues", "party-rentals"],
   schools: ["child-care", "driving-schools", "cpr-first-aid-training"],
   "startups-tech": ["it-services"],
 };
