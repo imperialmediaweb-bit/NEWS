@@ -31,17 +31,17 @@ export async function GET(req: NextRequest) {
       ? `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1250" viewBox="0 0 1000 1250">
 <rect width="1000" height="1250" rx="48" fill="#ffffff"/><rect x="18" y="18" width="964" height="1214" rx="36" fill="none" stroke="${ink}" stroke-width="10"/>
 <rect x="18" y="18" width="964" height="210" rx="36" fill="${ink}"/><rect x="18" y="190" width="964" height="38" fill="${ink}"/><rect x="18" y="228" width="964" height="12" fill="${acc}"/>
-<text x="500" y="105" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="700" letter-spacing="8" fill="#ffffff" opacity=".85">FIND US ON</text>
+<text x="500" y="105" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="700" letter-spacing="8" fill="#ffffff" opacity=".85">${b.claimed ? "VERIFIED BY" : "FIND US ON"}</text>
 <text x="500" y="180" text-anchor="middle" font-family="Georgia,serif" font-size="70" font-weight="700" fill="#ffffff">${x(site.name)}</text>
 <svg x="230" y="300" width="540" height="540" viewBox="${qvb}">${qin}</svg>
 <text x="500" y="920" text-anchor="middle" font-family="Georgia,serif" font-size="58" font-weight="700" fill="${ink}">${x(nm)}</text>
-<text x="500" y="995" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" fill="#374151">Scan for hours, reviews &amp; directions</text>
+<text x="500" y="995" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" fill="#374151">${b.rating_count ? `★ ${(b.rating_sum / b.rating_count).toFixed(1)} · ${b.rating_count} reviews · ` : ""}Scan for hours, reviews &amp; directions</text>
 <rect x="250" y="1060" width="500" height="88" rx="44" fill="${acc}"/>
 <text x="500" y="1117" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="800" fill="#ffffff">${x(site.domain)}</text></svg>`
       : `<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="560" viewBox="0 0 1400 560">
 <rect width="1400" height="560" rx="40" fill="${ink}"/><rect x="0" y="0" width="22" height="560" fill="${acc}"/>
 <rect x="60" y="60" width="440" height="440" rx="24" fill="#ffffff"/><svg x="80" y="80" width="400" height="400" viewBox="${qvb}">${qin}</svg>
-<text x="560" y="140" font-family="Arial,sans-serif" font-size="34" font-weight="700" letter-spacing="7" fill="#ffffff" opacity=".8">FIND US ON</text>
+<text x="560" y="140" font-family="Arial,sans-serif" font-size="34" font-weight="700" letter-spacing="7" fill="#ffffff" opacity=".8">${b.claimed ? "VERIFIED BY" : "FIND US ON"}</text>
 <text x="560" y="225" font-family="Georgia,serif" font-size="80" font-weight="700" fill="#ffffff">${x(site.name)}</text>
 <text x="560" y="320" font-family="Georgia,serif" font-size="52" font-weight="700" fill="#ffffff">${x(nm)}</text>
 <text x="560" y="390" font-family="Arial,sans-serif" font-size="34" fill="#ffffff" opacity=".85">Scan: hours, reviews &amp; directions</text>

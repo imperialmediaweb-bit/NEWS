@@ -10,7 +10,7 @@ export default function StickerKit({ token, businessId, slug, domain, siteName, 
   const [busy, setBusy] = useState(false);
   const [page, setPage] = useState("");
   const listing = `https://${domain}/directory/listing/${slug}`;
-  const code = `<a href="${listing}" target="_blank" rel="noopener"><img src="https://${domain}/api/directory/badge?b=${slug}" alt="Find us on ${siteName}" width="200" height="64"></a>`;
+  const code = `<a href="${listing}" target="_blank" rel="noopener"><img src="https://${domain}/api/directory/badge?b=${slug}" alt="${siteName}: verified local business" width="320" height="124"></a>`;
   const send = async (fd: FormData) => {
     setBusy(true); setMsg("");
     fd.set("token", token); fd.set("business_id", String(businessId));
@@ -35,7 +35,7 @@ export default function StickerKit({ token, businessId, slug, domain, siteName, 
         </a>
         <div className="rounded-xl border border-gray-200 p-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/api/directory/badge?b=${slug}`} alt="Website badge" width={200} height={64} className="mx-auto" />
+          <img src={`/api/directory/badge?b=${slug}`} alt="Website badge" width={240} height={93} className="mx-auto" />
           <textarea readOnly value={code} onFocus={(e) => e.currentTarget.select()} className="mt-2 h-20 w-full rounded border p-2 font-mono text-[10.5px]" aria-label="Badge code for your website" />
           <span className="block text-center text-[13px] font-bold">Website badge: copy the code</span>
         </div>
