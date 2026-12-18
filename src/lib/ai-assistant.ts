@@ -9,6 +9,8 @@ import { parseHours, type Week } from "@/lib/opening-hours";
  * declines each request with one click; the customer is told by email.
  */
 export const AI_CENTS = Number(process.env.PRICE_AI_ASSISTANT_CENTS || 900);
+/** Verified Pro + AI Assistant together, one subscription. */
+export const BUNDLE_CENTS = Number(process.env.PRICE_PRO_AI_BUNDLE_CENTS || 1500);
 let ready: Promise<unknown> | null = null;
 export const aiSchema = () => (ready ??= pool.query(`ALTER TABLE businesses ADD COLUMN IF NOT EXISTS ai_status VARCHAR(12);
   ALTER TABLE businesses ADD COLUMN IF NOT EXISTS ai_sub TEXT;

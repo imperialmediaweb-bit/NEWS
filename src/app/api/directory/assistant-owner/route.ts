@@ -3,7 +3,7 @@ import pool from "@/lib/db";
 import { getSiteByDomain } from "@/config/sites";
 import { ownerBusinesses } from "@/lib/directory-owner";
 import { stripe } from "@/lib/paid";
-import { aiSchema, AI_CENTS, cleanServices, newToken, hhmm } from "@/lib/ai-assistant";
+import { aiSchema, AI_CENTS, BUNDLE_CENTS, cleanServices, newToken, hhmm } from "@/lib/ai-assistant";
 
 /**
  * The owner's side of the AI Assistant (owner link token required):
@@ -32,17 +32,19 @@ export async function POST(req: NextRequest) {
     const { rows } = await pool.query(`SELECT name, to_char(day, 'Dy Mon DD') AS day, minute, service, status, token FROM assistant_bookings WHERE business_id = $1 AND day >= current_date ORDER BY day, minute LIMIT 30`, [biz.id]);
     return NextResponse.json({ bookings: rows.map((r: { name: string; day: string; minute: number; service: string | null; status: string; token: string }) => ({ name: r.name, day: r.day, time: hhmm(r.minute), service: r.service, status: r.status, token: r.token })) });
   }
-  if (body.action === "checkout") {
+  if (body.action === "checkout" || body.action === "bundle") {
     if (!process.env.STRIPE_SECRET_KEY) return NextResponse.json({ error: "Payments are not set up yet." }, { status: 503 });
     if (biz.ai_status === "active") return NextResponse.json({ error: "Your assistant is already on." }, { status: 400 });
+    const bundle = body.action === "bundle";
+    if (bundle && biz.pro_status === "active") return NextResponse.json({ error: "You already have Verified Pro: add the assistant on its own." }, { status: 400 });
     const back = `https://${site.domain}/directory/owner?t=${encodeURIComponent(String(body.token))}`;
     const session = await stripe<{ id: string; url: string }>("checkout/sessions", {
       mode: "subscription", customer_email: own.email,
-      "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "usd", "line_items[0][price_data][unit_amount]": String(AI_CENTS),
+      "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "usd", "line_items[0][price_data][unit_amount]": String(bundle ? BUNDLE_CENTS : AI_CENTS),
       "line_items[0][price_data][recurring][interval]": "month",
-      "line_items[0][price_data][product_data][name]": `AI Assistant: ${biz.name}`.slice(0, 250),
-      "metadata[kind]": "ai_assistant", "metadata[business_id]": String(biz.id), "metadata[site]": site.slug,
-      "subscription_data[metadata][kind]": "ai_assistant", "subscription_data[metadata][business_id]": String(biz.id),
+      "line_items[0][price_data][product_data][name]": `${bundle ? "Verified Pro + AI Assistant" : "AI Assistant"}: ${biz.name}`.slice(0, 250),
+      "metadata[kind]": bundle ? "pro_ai_bundle" : "ai_assistant", "metadata[business_id]": String(biz.id), "metadata[site]": site.slug,
+      "subscription_data[metadata][kind]": bundle ? "pro_ai_bundle" : "ai_assistant", "subscription_data[metadata][business_id]": String(biz.id),
       success_url: `${back}&ai=1#assistant`, cancel_url: `${back}#assistant`,
     });
     return NextResponse.json({ url: session.url });

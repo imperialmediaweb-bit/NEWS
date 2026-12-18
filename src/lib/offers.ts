@@ -37,6 +37,7 @@ export function offersHtml(site: SiteConfig) {
 <ul style="margin:0 0 10px;padding-left:20px">${[
     `<b>Verified Pro, ${usd(p.pro)}/month:</b> a "Book online" button to your booking page, a ✓ Verified mark, a full profile (services, prices, team) and ready-written replies to your reviews`,
     `<b>AI Assistant, ${usd(p.ai)}/month:</b> answers your customers 24/7 in English and Spanish, on your listing and on your own website, and takes appointment requests that sync with your calendar`,
+    `<b>Both together, ${usd(c(process.env.PRICE_PRO_AI_BUNDLE_CENTS, 1500))}/month</b> (save ${usd(p.pro + p.ai - c(process.env.PRICE_PRO_AI_BUNDLE_CENTS, 1500))})`,
   ].map(li).join("")}</ul>
 <p style="margin:0 0 4px"><b>One-time</b></p>
 <ul style="margin:0 0 10px;padding-left:20px">${[

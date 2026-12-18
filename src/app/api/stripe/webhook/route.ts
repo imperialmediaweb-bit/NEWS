@@ -130,6 +130,16 @@ export async function POST(req: NextRequest) {
     if (pb[0]) await notify(ADMIN_TO(), `[PAID] AI Photo Pack: ${pb[0].name} (${pb[0].city})`, `<p><b>${esc(pb[0].name)}</b>, ${esc(pb[0].city)} (${esc(sites[m.site]?.name)}) bought the AI Photo Pack, $${((event.data.object.amount_total || 1900) / 100).toFixed(0)}.</p>`);
     return NextResponse.json({ ok: true });
   }
+  // Verified Pro + AI Assistant together: one subscription switches both on (and off: both columns hold the same id)
+  if (event.type === "checkout.session.completed" && event.data.object.metadata?.kind === "pro_ai_bundle") {
+    const m = event.data.object.metadata;
+    const [{ aiSchema }, { proSchema }] = await Promise.all([import("@/lib/ai-assistant"), import("@/lib/verified-pro")]);
+    await Promise.all([aiSchema(), proSchema()]);
+    const sub = event.data.object.subscription || null;
+    const { rows: ab } = await pool.query("UPDATE businesses SET ai_status = 'active', ai_sub = $2, pro_status = 'active', pro_sub = $2, updated_at = now() WHERE id = $1 RETURNING name, city, site_slug", [Number(m.business_id), sub]).catch(() => ({ rows: [] }));
+    if (ab[0]) await notify(ADMIN_TO(), `[PAID] Pro + AI Assistant: ${ab[0].name} (${ab[0].city})`, `<p><b>${esc(ab[0].name)}</b>, ${esc(ab[0].city)} (${esc(sites[ab[0].site_slug]?.name)}) took Verified Pro + AI Assistant, $15/month.</p>`);
+    return NextResponse.json({ ok: true });
+  }
   // AI Assistant switched on
   if (event.type === "checkout.session.completed" && event.data.object.metadata?.kind === "ai_assistant") {
     const m = event.data.object.metadata;

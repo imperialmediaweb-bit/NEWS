@@ -152,7 +152,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
               <AssistantPanel token={searchParams.t!} businessId={b.id as number} slug={String(b.slug)} domain={site.domain} acc={acc}
                 active={(b as unknown as { ai_status?: string }).ai_status === "active"} hasHours={!!b.hours}
                 initial={cleanServices((b as unknown as { ai_services?: unknown }).ai_services)} greeting0={String((b as unknown as { ai_greeting?: string | null }).ai_greeting || "")} bookings={bookingsOf[b.id as number] || []}
-                feedKey={feedKeys[b.id as number] || ""} ical0={String((b as unknown as { ai_ical_url?: string | null }).ai_ical_url || "")} />
+                proOn={(b as unknown as { pro_status?: string }).pro_status === "active"} feedKey={feedKeys[b.id as number] || ""} ical0={String((b as unknown as { ai_ical_url?: string | null }).ai_ical_url || "")} />
               <PhotoPack token={searchParams.t!} businessId={b.id as number} name={String(b.name)} line={`${cat?.name || ""} · ${b.city}, ${site.stateAbbr}`} siteName={site.name} domain={site.domain} acc={acc}
                 rating={Number(b.rating_count) > 0 ? `★ ${(Number(b.rating_sum) / Number(b.rating_count)).toFixed(1)} · ${b.rating_count} reviews` : ""} status={packs[b.id as number]} />
               <ProEditor token={searchParams.t!} businessId={b.id as number} initial={(b as unknown as { profile?: Profile | null }).profile || null}

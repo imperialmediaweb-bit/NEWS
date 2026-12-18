@@ -6,8 +6,8 @@ type Svc = { name: string; minutes: number; price?: string };
 type Booking = { name: string; day: string; time: string; service: string | null; status: string; token: string };
 
 /** Owner dashboard: switch on the AI Assistant, set services and greeting, copy the website code, see bookings. */
-export default function AssistantPanel({ token, businessId, slug, domain, acc, active, hasHours, initial, greeting0, bookings, feedKey, ical0 }: {
-  token: string; businessId: number; slug: string; domain: string; acc: string; active: boolean; hasHours: boolean; initial: Svc[]; greeting0: string; bookings: Booking[]; feedKey: string; ical0: string;
+export default function AssistantPanel({ token, businessId, slug, domain, acc, active, hasHours, initial, greeting0, bookings, feedKey, ical0, proOn = false }: {
+  token: string; businessId: number; slug: string; domain: string; acc: string; active: boolean; hasHours: boolean; initial: Svc[]; greeting0: string; bookings: Booking[]; feedKey: string; ical0: string; proOn?: boolean;
 }) {
   const [svcs, setSvcs] = useState<Svc[]>(initial.length ? initial : [{ name: "", minutes: 30, price: "" }]);
   const [greeting, setGreeting] = useState(greeting0);
@@ -24,7 +24,7 @@ export default function AssistantPanel({ token, businessId, slug, domain, acc, a
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
   async function save() { setBusy(true); const r = await post({ action: "save", services: svcs, greeting, ical_url: ical }); setBusy(false); setMsg(r?.ok ? "Saved." : r?.error || "Could not save."); }
-  async function buy() { setBusy(true); const r = await post({ action: "checkout" }); if (r?.url) { location.href = r.url; return; } setBusy(false); setMsg(r?.error || "Something went wrong."); }
+  async function buy(bundle = false) { setBusy(true); const r = await post({ action: bundle ? "bundle" : "checkout" }); if (r?.url) { location.href = r.url; return; } setBusy(false); setMsg(r?.error || "Something went wrong."); }
   const input = "rounded-lg border border-gray-300 px-2.5 py-1.5 text-[14px]";
   return (
     <section id="assistant" className="mt-6 scroll-mt-24 rounded-xl bg-white p-5 shadow-sm">
@@ -34,7 +34,11 @@ export default function AssistantPanel({ token, businessId, slug, domain, acc, a
         <>
           <ul className="mt-3 list-disc pl-5 text-[14px] text-gray-700"><li>Never miss a customer at night or on weekends</li><li>Online booking with your services and prices</li><li>Works on your listing and on your own website</li></ul>
           {!hasHours && <p className="mt-2 text-[13.5px] text-amber-700">Add your opening hours to your listing so customers can book times.</p>}
-          <button onClick={buy} disabled={busy} className="mt-3 rounded-full px-5 py-2 text-[14.5px] font-black text-white disabled:opacity-50" style={{ background: acc }}>Turn on: $9/month</button>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            {!proOn && <button onClick={() => buy(true)} disabled={busy} className="rounded-full px-5 py-2 text-[14.5px] font-black text-white disabled:opacity-50" style={{ background: acc }}>Pro + Assistant: $15/month <span className="font-semibold opacity-80">(save $3)</span></button>}
+            <button onClick={() => buy(false)} disabled={busy} className={proOn ? "rounded-full px-5 py-2 text-[14.5px] font-black text-white disabled:opacity-50" : "rounded-full border border-gray-300 px-5 py-2 text-[14.5px] font-bold disabled:opacity-50"} style={proOn ? { background: acc } : undefined}>Assistant only: $9/month</button>
+          </div>
+          {!proOn && <p className="mt-1 text-[12.5px] text-gray-500">Pro + Assistant adds the ✓ Verified mark, a full profile, a “Book online” button and ready-written review replies.</p>}
         </>
       ) : (
         <>
