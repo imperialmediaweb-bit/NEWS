@@ -4,6 +4,7 @@ import { rewardOf } from "@/lib/sticker-reward";
 import ProEditor from "@/components/directory/ProEditor";
 import PhotoPack from "@/components/directory/PhotoPack";
 import AssistantPanel from "@/components/directory/AssistantPanel";
+import GrowPanel from "@/components/directory/GrowPanel";
 import { aiSchema, cleanServices, hhmm, newToken } from "@/lib/ai-assistant";
 import { packOf } from "@/lib/photo-pack";
 import { proSchema, type Profile } from "@/lib/verified-pro";
@@ -138,7 +139,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
           </section>
         )}
         {items.length === 0 && orders.length === 0 && <p>Nothing yet for this email on {site.name}.</p>}
-        {items.map(({ b, pos, reviews, bsite, questions, leads, standing }) => {
+        {items.map(({ b, pos, reviews, bsite, questions, leads, standing, stats }) => {
           const cat = catBySlug(b.category as string);
           const badgeUrl = `https://${site.domain}/api/directory/top10?b=${b.slug}`;
           const pageUrl = `https://${site.domain}/directory/listing/${b.slug}`;
@@ -147,6 +148,9 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
               <h2 className="text-[26px] font-black"><a href={`/directory/listing/${b.slug}`} className="hover:underline">{b.name}</a></h2>
               <p className="text-[14px] text-gray-500">{cat?.icon} {cat?.name} · {b.city}{isSpotlight(b as never) ? " · ★ Business Spotlight" : ""}</p>
               <p className="mt-4 bg-white p-4 text-[15px] shadow-sm">✅ Your page is live on {site.name} and open to Google, Bing and AI assistants like ChatGPT, Perplexity and Gemini, so customers can find you when they search.</p>
+              <GrowPanel siteName={site.name} slug={String(b.slug)} city={String(b.city)} catName={cat?.name || "businesses"} acc={acc} ink={ink}
+                standing={standing ? { position: standing.position, total: standing.total } : null} views={Number((stats as Record<string, number>)?.view || 0)}
+                has={{ spotlight: isSpotlight(b as never), pro: (b as unknown as { pro_status?: string }).pro_status === "active", ai: (b as unknown as { ai_status?: string }).ai_status === "active" }} />
               <StickerKit token={searchParams.t!} businessId={b.id as number} slug={String(b.slug)} domain={site.domain} siteName={site.name} acc={acc} ink={ink}
                 status={rewards[b.id as number]?.status === "approved" ? (rewards[b.id as number]?.used_order ? "used" : "approved") : "none"} />
               <AssistantPanel token={searchParams.t!} businessId={b.id as number} slug={String(b.slug)} domain={site.domain} acc={acc}

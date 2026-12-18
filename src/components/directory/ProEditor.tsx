@@ -28,7 +28,7 @@ export default function ProEditor({ token, businessId, initial, active, acc }: {
   );
   const sum = services.reduce((a, s) => a + (Number(s.pct) || 0), 0);
   return (
-    <div className="mt-3 bg-white p-5 shadow-sm ring-1 ring-black/5">
+    <div id="pro" className="mt-3 scroll-mt-24 bg-white p-5 shadow-sm ring-1 ring-black/5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[18px] font-black">{active ? "✓ Verified Pro is on" : "Verified Pro"}</p>
         {!active && <button onClick={buy} disabled={busy} className="rounded-full px-5 py-2 text-[14.5px] font-black text-white disabled:opacity-50" style={{ background: acc }}>Turn on: $9/month</button>}

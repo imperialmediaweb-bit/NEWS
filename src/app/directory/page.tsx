@@ -13,6 +13,7 @@ import { generateContent } from "@/data/generate-content";
 import { BizCard, OsmCredit } from "@/components/directory/parts";
 import pool from "@/lib/db";
 import { topicOfGroup } from "@/lib/directory-topics";
+import { catalog, priceLabel } from "@/lib/catalog";
 
 /** /directory: the state's business directory hub, search by service and town. */
 export const dynamic = "force-dynamic";
@@ -150,7 +151,8 @@ export default async function DirectoryHub({ searchParams }: { searchParams: { q
           <section className="mb-10" data-fx="reveal">
             <H2>For business owners</H2>
             <div className="mt-5 grid gap-4 md:grid-cols-3">
-              {([["Free listing", "$0", "Your page with hours, phone, photos and reviews. Customers can message you.", "/directory/join", "Add my business"], ["Verified Pro", "$9/month", "A Verified mark, a full profile (team, services, rates, areas) and AI-written replies to your reviews, ready in one click.", "/directory/owner", "Open my account"], ["Business Spotlight", "$49/year", "First in your town's list for 12 months, with a profile article in the paper.", "/directory/join", "Get Spotlight"]] as const).map(([t, price, d, href, cta], i) => (
+              {([["Free listing", "$0", "Your page with hours, phone, photos and reviews, plus a free marketing kit. Customers can message you.", "/directory/join", "Add my business"],
+                ...(["spotlight", "pro_ai"].map((id) => { const o = catalog(site.name).find((x) => x.id === id)!; return [o.name, priceLabel(o), o.blurb, o.href, id === "spotlight" ? "Get Spotlight" : "Open my account"] as const; }))] as const).map(([t, price, d, href, cta], i) => (
                 <div key={t} data-spot className={`rounded-3xl bg-white p-6 shadow-sm ${i === 1 ? "ring-2" : "ring-1 ring-black/5"}`} style={i === 1 ? { ["--tw-ring-color" as string]: acc } as React.CSSProperties : undefined}>
                   <b className="pf-display block text-[22px]">{t}</b>
                   <p className="pf-display mt-1 text-[30px] font-black" style={{ color: acc }}>{price}</p>
@@ -159,7 +161,7 @@ export default async function DirectoryHub({ searchParams }: { searchParams: { q
                 </div>
               ))}
             </div>
-            <p className="mt-4 text-[14.5px]">Also: <a href="/meet-the-owner" className="font-bold underline">Meet the Owner interview ($79)</a> · <a href="/grand-opening" className="font-bold underline">Grand Opening announcement ($39)</a> · <a href="/press-release" className="font-bold underline">Press release ($49)</a></p>
+            <p className="mt-4 text-[14.5px]">Also: {catalog(site.name).filter((o) => o.group === "news").map((o, k) => <span key={o.id}>{k ? " · " : ""}<a href={o.href} className="font-bold underline">{o.name} ({priceLabel(o)})</a></span>)} · <a href="/directory/for-owners" className="font-black underline" style={{ color: acc }}>See everything we offer ›</a></p>
           </section>
         )}
         <OsmCredit />
