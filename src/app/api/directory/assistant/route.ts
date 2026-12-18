@@ -35,12 +35,14 @@ export async function POST(req: NextRequest) {
   const tz = TZ[site.state] || "America/New_York";
   const services = cleanServices(biz.ai_services);
   const bookable = !!(b.hours && biz.owner_email && b.claimed);
+  // our own bookings block their whole length (the service's minutes), not just the start
+  const ownBusy = async (id: number) => (await pool.query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, minute, service FROM assistant_bookings WHERE business_id = $1 AND day >= current_date AND status <> 'declined'`, [id])).rows
+    .map((r: { day: string; minute: number; service: string | null }) => ({ day: r.day, from: r.minute, to: r.minute + (services.find((x) => x.name === r.service)?.minutes || 30) }));
 
   if (body.action === "slots") {
     const svc = services.find((s) => s.name === body.service);
-    const { rows } = await pool.query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, minute FROM assistant_bookings WHERE business_id = $1 AND day >= current_date AND status <> 'declined'`, [b.id]);
-    const busy = await busyFromIcal(biz.ai_ical_url, tz).catch(() => []);
-    return NextResponse.json({ slots: bookable ? slots(b.hours, tz, rows, svc?.minutes || 30, busy) : [] });
+    const busy = [...await ownBusy(b.id), ...await busyFromIcal(biz.ai_ical_url, tz).catch(() => [])];
+    return NextResponse.json({ slots: bookable ? slots(b.hours, tz, [], svc?.minutes || 30, busy) : [] });
   }
 
   if (body.action === "book") {
@@ -49,9 +51,8 @@ export async function POST(req: NextRequest) {
     const name = s("name", 100), email = s("email", 200), phone = s("phone", 40), note = s("note", 500), day = s("day", 10), minute = Number(body.minute);
     const svc = services.find((x) => x.name === body.service);
     if (!name || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) return NextResponse.json({ error: "Please add your name and email." }, { status: 400 });
-    const { rows: taken } = await pool.query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, minute FROM assistant_bookings WHERE business_id = $1 AND day >= current_date AND status <> 'declined'`, [b.id]);
-    const busy = await busyFromIcal(biz.ai_ical_url, tz).catch(() => []);
-    const ok = slots(b.hours, tz, taken, svc?.minutes || 30, busy).some((d) => d.day === day && d.times.includes(minute));
+    const busy = [...await ownBusy(b.id), ...await busyFromIcal(biz.ai_ical_url, tz).catch(() => [])];
+    const ok = slots(b.hours, tz, [], svc?.minutes || 30, busy).some((d) => d.day === day && d.times.includes(minute));
     if (!ok) return NextResponse.json({ error: "That time was just taken. Please pick another." }, { status: 409 });
     const { rows: n } = await pool.query(`SELECT COUNT(*)::int n FROM assistant_bookings WHERE business_id = $1 AND created_at > now() - interval '24 hours'`, [b.id]);
     if (n[0].n >= 40) return NextResponse.json({ error: "Too many requests today. Please call." }, { status: 429 });
