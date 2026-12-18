@@ -23,7 +23,24 @@ export function kitSvg(kind: "window" | "car" | "social" | "door" | "tent" | "ca
   const logo = (lx: number, ly: number, lw: number, lh: number) => logoAt(d.siteSlug, lx, ly, lw, lh) || `<text x="${lx + lw / 2}" y="${ly + lh * 0.65}" text-anchor="middle" font-family="Georgia,serif" font-size="${Math.round(lh * 0.4)}" font-weight="700" fill="${d.ink}">${x(d.siteName)}</text>`;
   const qr = (qx: number, qy: number, s: number) => `<svg x="${qx}" y="${qy}" width="${s}" height="${s}" viewBox="${d.qrViewBox}">${d.qrInner}</svg>`;
   const pill = (cx: number, y: number, w: number, h: number, fs: number) => `<rect x="${cx - w / 2}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="${d.claimed ? "#15803d" : d.acc}"/><text x="${cx}" y="${y + h * 0.66}" text-anchor="middle" font-family="Arial,sans-serif" font-size="${fs}" font-weight="800" letter-spacing="2" fill="#ffffff">${d.claimed ? "✓ " : ""}${head}</text>`;
-  const shadow = `<defs><filter id="sh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="10" stdDeviation="18" flood-color="#000" flood-opacity=".28"/></filter></defs>`;
+  const shadow = `<defs><filter id="sh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="10" stdDeviation="18" flood-color="#000" flood-opacity=".28"/></filter>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a6a1f"/><stop offset=".28" stop-color="#f7e08b"/><stop offset=".5" stop-color="#b8892b"/><stop offset=".72" stop-color="#f3d77a"/><stop offset="1" stop-color="#8a6a1f"/></linearGradient>
+<linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf8"/><stop offset="1" stop-color="#f5eedd"/></linearGradient></defs>`;
+  const now = new Date(), year = now.getUTCMonth() >= 11 ? now.getUTCFullYear() + 1 : now.getUTCFullYear();
+  // ivory card with a double gold rule
+  const card = (cx: number, cy: number, w: number, h: number, r: number) => `<rect x="${cx}" y="${cy}" width="${w}" height="${h}" rx="${r}" fill="url(#ivory)" filter="url(#sh)"/><rect x="${cx + 14}" y="${cy + 14}" width="${w - 28}" height="${h - 28}" rx="${r - 10}" fill="none" stroke="url(#gold)" stroke-width="6"/><rect x="${cx + 26}" y="${cy + 26}" width="${w - 52}" height="${h - 52}" rx="${r - 18}" fill="none" stroke="url(#gold)" stroke-width="1.6"/>`;
+  // gold medallion: VERIFIED · year
+  const seal = (cx: number, cy: number, r: number) => `<g><circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#gold)" filter="url(#sh)"/><circle cx="${cx}" cy="${cy}" r="${r * 0.86}" fill="${d.ink}"/><circle cx="${cx}" cy="${cy}" r="${r * 0.8}" fill="none" stroke="url(#gold)" stroke-width="${r * 0.03}" stroke-dasharray="${r * 0.04} ${r * 0.04}"/>
+<path transform="translate(${cx - r * 0.17} ${cy - r * 0.62}) scale(${(r * 0.34) / 24})" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" fill="url(#gold)"/>
+<text x="${cx}" y="${cy + r * 0.1}" text-anchor="middle" font-family="Georgia,serif" font-size="${r * 0.27}" font-weight="700" letter-spacing="${r * 0.02}" fill="url(#gold)">${d.claimed ? "VERIFIED" : "LISTED"}</text>
+<text x="${cx}" y="${cy + r * 0.45}" text-anchor="middle" font-family="Georgia,serif" font-size="${r * 0.3}" font-weight="700" fill="#ffffff">${year}</text></g>`;
+  // gold ribbon with notched ends in place of the flat pill
+  const ribbon = (cx: number, y: number, w: number, h: number, fs: number) => {
+    const l = cx - w / 2, r = cx + w / 2, n = h * 0.35;
+    return `<path d="M${l - n * 1.6} ${y + h * 0.18} h${n * 2.2} v${h} h-${n * 2.2} l${n} -${h / 2} z" fill="${d.ink}" opacity=".9"/><path d="M${r + n * 1.6} ${y + h * 0.18} h-${n * 2.2} v${h} h${n * 2.2} l-${n} -${h / 2} z" fill="${d.ink}" opacity=".9"/>
+<rect x="${l}" y="${y}" width="${w}" height="${h}" fill="url(#gold)" filter="url(#sh)"/><rect x="${l + 6}" y="${y + 6}" width="${w - 12}" height="${h - 12}" fill="none" stroke="${d.ink}" stroke-opacity=".35" stroke-width="1.5"/>
+<text x="${cx}" y="${y + h * 0.64}" text-anchor="middle" font-family="Georgia,serif" font-size="${fs}" font-weight="700" letter-spacing="3" fill="${d.ink}">${d.claimed ? "✓ VERIFIED BUSINESS" : "FIND US ONLINE"}</text>`;
+  };
   if (kind === "door") {
     // round door decal, like the ones by the entrance: logo, Business Guide, verified, QR
     const W = 1000, H = 1000;
@@ -72,7 +89,7 @@ ${qr(660, 60, 340)}
   if (kind === "window") {
     const W = 1000, H = 1500, bg = d.art ? `<image href="${d.art}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>` : `<rect width="${W}" height="${H}" fill="${d.ink}"/>`;
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${shadow}${bg}
-<rect x="120" y="230" width="760" height="1040" rx="40" fill="#ffffff" filter="url(#sh)"/>
+${card(120, 230, 760, 1040, 40)}
 ${logo(260, 262, 480, 190)}
 <text x="500" y="490" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" font-weight="800" letter-spacing="7" fill="${d.acc}">${x(guide)}</text>
 <rect x="300" y="510" width="400" height="3" fill="${d.ink}" opacity=".15"/>
@@ -80,29 +97,32 @@ ${qr(320, 540, 360)}
 <text x="500" y="975" text-anchor="middle" font-family="Georgia,serif" font-size="${d.name.length > 26 ? 40 : 50}" font-weight="700" fill="${d.ink}">${x(nm(34))}</text>
 ${stars(500, 1000, 34, d.rating)}
 <text x="500" y="1080" text-anchor="middle" font-family="Arial,sans-serif" font-size="28" fill="#374151">${x(rate)}</text>
-${pill(500, 1120, 520, 80, 30)}
+${ribbon(500, 1115, 520, 82, 31)}
+${seal(500, 118, 92)}
 <text x="500" y="1245" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" font-weight="700" fill="${d.ink}">${x(d.domain)}</text></svg>`;
   }
   if (kind === "car") {
     const W = 1500, H = 1000, bg = d.art ? `<image href="${d.art}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>` : `<rect width="${W}" height="${H}" fill="${d.ink}"/>`;
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${shadow}${bg}
-<rect x="90" y="150" width="1320" height="700" rx="44" fill="#ffffff" filter="url(#sh)"/>
+${card(90, 150, 1320, 700, 44)}
 ${qr(150, 225, 550)}
 ${logo(760, 190, 560, 210)}
 <text x="1040" y="440" text-anchor="middle" font-family="Arial,sans-serif" font-size="30" font-weight="800" letter-spacing="7" fill="${d.acc}">${x(guide)}</text>
 <text x="1040" y="540" text-anchor="middle" font-family="Georgia,serif" font-size="${d.name.length > 20 ? 42 : 58}" font-weight="700" fill="${d.ink}">${x(nm(30))}</text>
 ${stars(1040, 568, 36, d.rating)}
 <text x="1040" y="655" text-anchor="middle" font-family="Arial,sans-serif" font-size="30" fill="#374151">${x(rate)}</text>
-${pill(1040, 690, 520, 76, 28)}
+${ribbon(1040, 688, 500, 78, 29)}
+${seal(1335, 175, 100)}
 <text x="1040" y="822" text-anchor="middle" font-family="Arial,sans-serif" font-size="30" font-weight="800" fill="${d.ink}">${x(d.domain)}</text></svg>`;
   }
   const W = 1080, H = 1080, bg = d.art ? `<image href="${d.art}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>` : `<rect width="${W}" height="${H}" fill="${d.ink}"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${shadow}${bg}
-<rect x="140" y="110" width="800" height="860" rx="44" fill="#ffffff" filter="url(#sh)"/>
+${card(140, 110, 800, 860, 44)}
 ${logo(300, 135, 480, 170)}
 <text x="540" y="345" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" font-weight="800" letter-spacing="6" fill="${d.acc}">${x(guide)}</text>
-${pill(540, 372, 470, 66, 25)}
+${ribbon(540, 368, 470, 70, 26)}
 ${qr(395, 470, 290)}
+${seal(915, 135, 100)}
 <text x="540" y="830" text-anchor="middle" font-family="Georgia,serif" font-size="50" font-weight="700" fill="${d.ink}">${x(nm(26))}</text>
 ${stars(540, 852, 30, d.rating)}
 <text x="540" y="935" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#374151">${x(rate)} · ${x(d.domain)}</text></svg>`;
