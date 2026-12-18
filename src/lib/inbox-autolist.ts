@@ -18,12 +18,21 @@ const DAILY = Number(process.env.INBOX_AUTOLIST_PER_DAY || 10);
 export type AutoAsk = { business?: string; city?: string; website?: string; category?: string; address?: string; zip?: string; phone?: string; hours?: string; description?: string; no_address?: boolean; wanted_category?: string };
 
 async function domainAgeDays(host: string): Promise<number | null> {
-  const root = host.split(".").slice(-2).join(".");
-  const r = await fetch(`https://rdap.org/domain/${encodeURIComponent(root)}`, { signal: AbortSignal.timeout(8000), headers: { accept: "application/rdap+json" } }).catch(() => null);
-  if (!r?.ok) return null;
-  const j = (await r.json().catch(() => null)) as { events?: Array<{ eventAction?: string; eventDate?: string }> } | null;
-  const reg = j?.events?.find((e) => e.eventAction === "registration")?.eventDate;
-  return reg ? (Date.now() - new Date(reg).getTime()) / 864e5 : null;
+  const root = host.split(".").slice(-2).join("."), tld = root.split(".").pop() || "";
+  // the registry's own RDAP for the common endings, then the public redirector
+  const urls = [
+    ...(tld === "com" || tld === "net" ? [`https://rdap.verisign.com/${tld}/v1/domain/${root}`] : []),
+    ...(tld === "org" ? [`https://rdap.publicinterestregistry.org/rdap/domain/${root}`] : []),
+    `https://rdap.org/domain/${root}`,
+  ];
+  for (const u of urls) {
+    const r = await fetch(u, { signal: AbortSignal.timeout(8000), redirect: "follow", headers: { accept: "application/rdap+json, application/json", "user-agent": "Mozilla/5.0 (compatible; ExpressDirectory/1.0)" } }).catch(() => null);
+    if (!r?.ok) continue;
+    const j = (await r.json().catch(() => null)) as { events?: Array<{ eventAction?: string; eventDate?: string }> } | null;
+    const reg = j?.events?.find((e) => e.eventAction === "registration")?.eventDate;
+    if (reg) return (Date.now() - new Date(reg).getTime()) / 864e5;
+  }
+  return null;
 }
 
 /** The listing's slug when it was created, or the reason it was not (for the log). */
