@@ -6,6 +6,7 @@ import { getBusiness, ratingOf } from "@/lib/directory";
 import { catBySlug } from "@/lib/directory-categories";
 import { expressScore } from "@/lib/express-score";
 import PrintButton from "@/components/directory/PrintButton";
+import { kitArtUrl } from "@/lib/kit-art";
 
 /**
  * Certificate of verification for an owner-confirmed business: printable (letter, landscape) and
@@ -14,7 +15,7 @@ import PrintButton from "@/components/directory/PrintButton";
  */
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Certificate of verification", robots: { index: false, follow: false } };
-const BG = process.env.CERTIFICATE_BG_URL || "/certificate-bg.jpg";
+
 
 export default async function Certificate({ params }: { params: { slug: string } }) {
   const site = siteFromHeaders();
@@ -23,6 +24,7 @@ export default async function Certificate({ params }: { params: { slug: string }
   const cat = catBySlug(b.category);
   const r = ratingOf(b), score = expressScore(b).total;
   const qr = await QRCode.toString(`https://${site.domain}/directory/listing/${b.slug}?utm_source=qr_certificate#review`, { type: "svg", margin: 0, color: { dark: "#0b2545", light: "#00000000" }, errorCorrectionLevel: "M" });
+  const BG = (await kitArtUrl(site.slug, "certificate").catch(() => null)) || "/certificate-bg.jpg";
   const when = new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" });
   return (
     <main className="min-h-screen bg-[#e9e6df] py-6 print:bg-white print:py-0">

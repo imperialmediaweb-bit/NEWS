@@ -137,7 +137,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
       review: reviews.slice(0, 10).map((r) => ({ "@type": "Review", reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5 }, author: { "@type": "Person", name: r.name }, datePublished: String(r.created_at).slice(0, 10), reviewBody: r.body })),
     } : {}),
   }, { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }];
-  const badge = `<a href="${url}" target="_blank" rel="noopener"><img src="https://${site.domain}/api/directory/badge?b=${b.slug}" alt="${site.name}: ${b.name.replace(/"/g, "")}" width="320" height="124"></a>`;
+  const badge = `<a href="${url}" target="_blank" rel="noopener"><img src="https://${site.domain}/api/directory/badge?b=${b.slug}" alt="${site.name}: ${b.name.replace(/"/g, "")}" width="440" height="150"></a>`;
   const others = collapseChains(related.filter((x) => x.id !== b.id && x.name !== b.name)).slice(0, 6);
 
   return (
@@ -399,7 +399,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
             <div className="bg-white p-5 shadow-sm">
               <h2 className="text-[15px] font-black">Badge for your website</h2>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/api/directory/badge?b=${b.slug}`} alt={`Featured on ${site.name}`} width={240} height={93} className="mt-2" />
+              <img src={`/api/directory/badge?b=${b.slug}`} alt={`Featured on ${site.name}`} width={264} height={90} className="mt-2" />
               <textarea readOnly value={badge} className="mt-2 h-24 w-full border p-2 font-mono text-[11px]" aria-label="Badge code" />
             </div>
           )}
