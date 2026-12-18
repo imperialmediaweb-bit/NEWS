@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import pool from "@/lib/db";
 import { getActiveSite, getSiteByDomain } from "@/config/sites";
 import { dirSchema } from "@/lib/directory";
+import { esOn } from "@/lib/spanish";
 
 /**
  * The directory pages worth indexing: the hub, statewide categories with 5+
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
       pool.query(`SELECT city_slug, category, COUNT(*)::int n, COUNT(*) FILTER (WHERE rating_count > 0)::int reviewed FROM businesses WHERE site_slug = $1 AND status = 'active' GROUP BY city_slug, category HAVING COUNT(*) >= 3`, [site.slug]),
       pool.query(`SELECT category FROM businesses WHERE site_slug = $1 AND status = 'active' GROUP BY category HAVING COUNT(*) >= 5`, [site.slug]),
       pool.query(`SELECT city_slug FROM businesses WHERE site_slug = $1 AND status = 'active' GROUP BY city_slug HAVING COUNT(*) >= 5`, [site.slug]),
-      pool.query(`SELECT slug FROM businesses WHERE site_slug = $1 AND status = 'active' AND (claimed OR rating_count > 0 OR description IS NOT NULL OR index_ok) LIMIT 30000`, [site.slug]),
+      pool.query(`SELECT slug, (description IS NOT NULL OR auto_summary IS NOT NULL) has_text FROM businesses WHERE site_slug = $1 AND status = 'active' AND (claimed OR rating_count > 0 OR description IS NOT NULL OR index_ok) LIMIT 30000`, [site.slug]),
     ]);
     for (const c of cats) urls.push(`${base}/directory/category/${c.category}`);
     for (const c of cities) urls.push(`${base}/directory/${c.city_slug}`);
@@ -32,6 +33,8 @@ export async function GET(req: NextRequest) {
     for (const c of cc) urls.push(`${base}/directory/${c.city_slug}/${c.category}`);
     for (const c of cc) if (c.n >= 5 && c.reviewed >= 3) urls.push(`${base}/directory/best/${c.city_slug}/${c.category}`);
     for (const b of biz) urls.push(`${base}/directory/listing/${b.slug}`);
+    // Spanish profiles with a translated description
+    if (esOn(site.stateAbbr)) for (const b of biz) if (b.has_text) urls.push(`${base}/directory/listing/${b.slug}/es`);
     // Readers' Choice: the state page and each town with a contest
     urls.push(`${base}/readers-choice`);
     for (const c of Array.from(new Set(cc.map((x: { city_slug: string }) => x.city_slug)))) urls.push(`${base}/readers-choice/${c}`);

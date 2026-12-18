@@ -25,6 +25,7 @@ import FollowBox from "@/components/directory/FollowBox";
 import Ic from "@/components/directory/Ic";
 import { bizSiteFor, isLive } from "@/lib/business-site";
 import BizTracker from "@/components/directory/BizTracker";
+import { esOn } from "@/lib/spanish";
 
 /**
  * One business. LocalBusiness markup with the specific schema.org type; stars
@@ -47,7 +48,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   return {
     title: `${b.name} · ${cat?.one ? cat.one[0].toUpperCase() + cat.one.slice(1) : "Business"} in ${b.city}, ${site.stateAbbr}: Hours, Phone, Reviews`,
     description: `${b.name} in ${b.city}, ${site.state}${b.address ? ` at ${b.address}` : ""}: ${b.phone ? `phone ${b.phone}, ` : ""}opening hours, map, directions${b.rating_count ? ` and ${b.rating_count} reader review${b.rating_count === 1 ? "" : "s"}` : " and reader reviews"}.`,
-    alternates: { canonical: `https://${site.domain}${bizHref(b)}` },
+    alternates: { canonical: `https://${site.domain}${bizHref(b)}`, languages: esOn(site.stateAbbr) && (b.description || (b as { auto_summary?: string | null }).auto_summary) ? { en: `https://${site.domain}${bizHref(b)}`, es: `https://${site.domain}${bizHref(b)}/es` } : undefined },
     robots: rich && b.status === "active" ? undefined : { index: false, follow: true },
     openGraph: b.photo_url ? { images: [b.photo_url] } : undefined,
   };
@@ -190,6 +191,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
                 <a href="#review" className="pf-btn rounded-lg border border-gray-300 py-2 text-center text-[14px] font-bold hover:border-gray-900"><Ic n="star" size={16} className="mr-1.5" />Review</a>
               </div>
               <a href="#ask" className="pf-btn mt-3 flex items-center justify-center gap-2 rounded-lg py-2.5 text-[14.5px] font-black text-white" style={{ background: "linear-gradient(120deg,#7c3aed,#0ea5e9)" }}>✨ Ask AI about {b.name.length > 28 ? "this business" : b.name}</a>
+              {esOn(site.stateAbbr) && <a href={`${bizHref(b)}/es`} hrefLang="es" className="mt-3 mr-4 inline-block text-[14px] font-bold underline">🇪🇸 Ver en español</a>}
               {siteLive && <a href={`/b/${bsite!.slug}`} className="mt-3 inline-block text-[14.5px] font-bold underline" style={{ color: acc }}>✨ Visit {b.name}&apos;s own page ›</a>}
             </div>
           </section>
