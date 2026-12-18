@@ -1,0 +1,70 @@
+import pool from "@/lib/db";
+import { sites } from "@/config/sites";
+type SiteConfig = (typeof sites)[string];
+import { catBySlug } from "@/lib/directory-categories";
+
+/**
+ * A free listing asked for by email is created automatically only when the business checks out
+ * on its own, with no human: the sender writes from the business's own domain (not Gmail and
+ * the like), that domain is the website (or the website names it), the website is at least six
+ * months old, and the page shows the business name. A phone is kept only if the website shows
+ * it. Anything else goes on as before: the sender gets the join form, the newsroom the email.
+ */
+const FREE_MAIL = /^(gmail|googlemail|yahoo|ymail|outlook|hotmail|live|msn|aol|icloud|me|mac|proton|protonmail|pm|gmx|mail|zoho|yandex|comcast|att|verizon|sbcglobal|bellsouth|cox|charter|earthlink)\.[a-z.]+$/;
+const hostOf = (u?: string | null) => { try { return new URL(String(u)).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; } };
+const publicHost = (h: string) => h.includes(".") && !/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|0\.|\[)/.test(h) && !/^\d+(\.\d+){3}$/.test(h);
+const DAILY = Number(process.env.INBOX_AUTOLIST_PER_DAY || 10);
+
+export type AutoAsk = { business?: string; city?: string; website?: string; category?: string; address?: string; zip?: string; phone?: string; hours?: string; description?: string; no_address?: boolean; wanted_category?: string };
+
+async function domainAgeDays(host: string): Promise<number | null> {
+  const root = host.split(".").slice(-2).join(".");
+  const r = await fetch(`https://rdap.org/domain/${encodeURIComponent(root)}`, { signal: AbortSignal.timeout(8000), headers: { accept: "application/rdap+json" } }).catch(() => null);
+  if (!r?.ok) return null;
+  const j = (await r.json().catch(() => null)) as { events?: Array<{ eventAction?: string; eventDate?: string }> } | null;
+  const reg = j?.events?.find((e) => e.eventAction === "registration")?.eventDate;
+  return reg ? (Date.now() - new Date(reg).getTime()) / 864e5 : null;
+}
+
+/** The listing's slug when it was created, or the reason it was not (for the log). */
+export async function autoList(site: SiteConfig, from: string, v: AutoAsk, dry: boolean): Promise<{ slug?: string; why?: string; category?: string }> {
+  if (process.env.INBOX_AUTOLIST === "0") return { why: "off" };
+  const fromDomain = from.split("@")[1] || "";
+  const name = String(v.business || "").trim().slice(0, 160), city = String(v.city || "").trim().slice(0, 120);
+  const cat = catBySlug(String(v.category || ""));
+  if (!name || !city || !cat) return { why: "name, town or category missing" };
+  if (!fromDomain || FREE_MAIL.test(fromDomain)) return { why: "sender uses a free mailbox" };
+  const webHost = hostOf(v.website) || fromDomain;
+  if (!publicHost(webHost)) return { why: "no public website" };
+  const { rows: cnt } = await pool.query(`SELECT COUNT(*)::int n FROM contact_inbox WHERE action = 'answered: listed' AND created_at > now() - interval '24 hours'`).catch(() => ({ rows: [{ n: 0 }] }));
+  if ((cnt[0]?.n || 0) >= DAILY) return { why: "daily limit of automatic listings" };
+  const age = await domainAgeDays(webHost);
+  if (age === null || age < 180) return { why: age === null ? "website age unknown" : `website is ${Math.round(age)} days old` };
+  const res = await fetch(`https://${webHost}/`, { signal: AbortSignal.timeout(12000), redirect: "follow", headers: { "user-agent": "Mozilla/5.0 (compatible; ExpressDirectory/1.0)" } }).catch(() => null);
+  if (!res?.ok || !publicHost(hostOf(res.url))) return { why: "website did not open" };
+  const html = (await res.text().catch(() => "")).slice(0, 600000);
+  const text = html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").toLowerCase();
+  // the sender's domain is the website, or the website itself names that domain (an email on its contact page)
+  if (webHost !== fromDomain && !html.toLowerCase().includes(fromDomain)) return { why: "the website does not name the sender's domain" };
+  const words = name.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !/^(llc|inc|the|and|company|corp|ltd)$/.test(w));
+  if (!words.length || words.filter((w) => text.includes(w)).length < Math.ceil(words.length * 0.6)) return { why: "the website does not show the business name" };
+  const { bannedReason } = await import("@/lib/paid");
+  if (bannedReason(name, String(v.description || ""), v.website || "")) return { why: "not accepted in the directory" };
+  const digits = String(v.phone || "").replace(/\D/g, "").slice(-10);
+  const phoneOk = digits.length === 10 && html.replace(/\D/g, "").includes(digits);
+  const { mdStrip } = await import("@/lib/markdown-lite");
+  const { humanToOsm } = await import("@/lib/opening-hours");
+  const description = mdStrip(String(v.description || "")).replace(/https?:\/\/\S+/g, "").trim().slice(0, 700) || null;
+  const hours = v.hours ? humanToOsm(String(v.hours)).slice(0, 300) || null : null;
+  if (dry) return { slug: "(dry run)", category: cat.slug };
+  const { dirSchema, uniqueSlug } = await import("@/lib/directory");
+  const { slugOf } = await import("@/lib/topic-page");
+  await dirSchema();
+  const slug = await uniqueSlug(site.slug, name, slugOf(city));
+  const { rows } = await pool.query(
+    `INSERT INTO businesses (site_slug, slug, name, category, city, city_slug, address, zip, phone, website, description, hours, owner_email, source, status, claimed)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'owner','active',TRUE) RETURNING slug`,
+    [site.slug, slug, name, cat.slug, city, slugOf(city), v.no_address ? null : String(v.address || "").slice(0, 200) || null, /^\d{5}$/.test(String(v.zip || "")) ? v.zip : null,
+     phoneOk ? String(v.phone).slice(0, 40) : null, `https://${webHost}/`, description, hours, from]);
+  return { slug: rows[0]?.slug, category: cat.slug };
+}
