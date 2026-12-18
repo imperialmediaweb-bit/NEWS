@@ -20,6 +20,8 @@ import ReviewForm from "@/components/directory/ReviewForm";
 import RemoveRequest from "@/components/directory/RemoveRequest";
 import AskBiz from "@/components/directory/AskBiz";
 import SiteContact from "@/components/directory/SiteContact";
+import ProfileFx from "@/components/directory/ProfileFx";
+import Ic from "@/components/directory/Ic";
 import { bizSiteFor, isLive } from "@/lib/business-site";
 import BizTracker from "@/components/directory/BizTracker";
 
@@ -111,10 +113,10 @@ export default async function BusinessPage({ params, searchParams }: { params: {
   const canMessage = !!(b.claimed && (b as { owner_email?: string | null }).owner_email);
   // only what is true of this listing
   const badges: Array<[string, string]> = [
-    ...(b.claimed ? [["🛡️", "Owner confirmed"] as [string, string]] : []),
-    ...(b.rating_count > 0 ? [["⭐", `${b.rating_count} reader review${b.rating_count === 1 ? "" : "s"}`] as [string, string]] : []),
-    ...(rcPhase() === "open" ? [["🏆", `Readers' Choice ${RC_YEAR} nominee`] as [string, string]] : []),
-    ...(prof.founded ? [["📅", `In business since ${prof.founded}`] as [string, string]] : []),
+    ...(b.claimed ? [["shield", "Owner confirmed"] as [string, string]] : []),
+    ...(b.rating_count > 0 ? [["star", `${b.rating_count} reader review${b.rating_count === 1 ? "" : "s"}`] as [string, string]] : []),
+    ...(rcPhase() === "open" ? [["trophy", `Readers' Choice ${RC_YEAR} nominee`] as [string, string]] : []),
+    ...(prof.founded ? [["calendar", `In business since ${prof.founded}`] as [string, string]] : []),
   ];
   const ld: Record<string, unknown>[] = [{
     "@context": "https://schema.org", "@type": cat?.schema || "LocalBusiness", name: b.name, url,
@@ -142,6 +144,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <BizTracker slug={b.slug} />
+      <ProfileFx />
       <Header site={site} />
       <div style={{ background: ink }} className="text-white">
         <div className="mx-auto max-w-[1200px] px-4 py-3"><Crumbs domain={site.domain} items={[["Directory", "/directory"], [b.city, `/directory/${b.city_slug}`], [cat?.name || "Businesses", `/directory/${b.city_slug}/${b.category}`], [b.name, bizHref(b)]]} /></div>
@@ -149,8 +152,8 @@ export default async function BusinessPage({ params, searchParams }: { params: {
       <div className="bg-[#f6f5f1] pb-20 lg:pb-0">
       <main className="mx-auto grid max-w-[1200px] gap-6 px-4 py-6 lg:grid-cols-[1fr_340px]">
         <div className="min-w-0">
-          <section className="mb-5 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 md:grid md:grid-cols-[44%_1fr]">
-            <div className="relative grid min-h-[230px] place-items-center md:min-h-[360px]" style={{ background: ink }}>
+          <section data-fx="reveal" className="mb-5 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 md:grid md:grid-cols-[44%_1fr]">
+            <div className="pf-photo relative grid min-h-[230px] place-items-center overflow-hidden md:min-h-[360px]" style={{ background: ink }}>
               {(b.photo_url || hero) ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={b.photo_url || hero!} alt={b.name} className="absolute inset-0 h-full w-full object-cover" />
@@ -162,17 +165,17 @@ export default async function BusinessPage({ params, searchParams }: { params: {
               {photo?.credit && !b.photo_url && <p className="absolute bottom-1.5 right-3 text-[10.5px] text-white opacity-70">{photo.credit}</p>}
             </div>
             <div className="p-5 md:p-7">
-              <h1 className="font-serif text-[32px] font-black leading-[1.05] tracking-tight md:text-[44px]" style={{ color: ink }}>{b.name}{pro ? <span title="Verified Pro: owner-verified profile" className="ml-3 inline-block translate-y-[-5px] rounded-full bg-green-700 px-3 py-1 align-middle font-sans text-[13px] font-black text-white">✓ Verified</span> : b.claimed ? <span className="ml-3 inline-block translate-y-[-5px] rounded-full bg-gray-100 px-3 py-1 align-middle font-sans text-[12.5px] font-bold text-gray-700">✓ Claimed by owner</span> : null}</h1>
-              <p className="mt-2 text-[16px] text-gray-700">{cat?.icon} {cat?.name} <span className="mx-1 text-gray-300">|</span> 📍 {b.city}, {site.stateAbbr}</p>
+              <h1 className="pf-display text-[32px] font-black leading-[1.05] tracking-tight md:text-[44px]" style={{ color: ink }}>{b.name}{pro ? <span title="Verified Pro: owner-verified profile" className="ml-3 inline-block translate-y-[-5px] rounded-full bg-green-700 px-3 py-1 align-middle font-sans text-[13px] font-black text-white">✓ Verified</span> : b.claimed ? <span className="ml-3 inline-block translate-y-[-5px] rounded-full bg-gray-100 px-3 py-1 align-middle font-sans text-[12.5px] font-bold text-gray-700">✓ Claimed by owner</span> : null}</h1>
+              <p className="mt-2 text-[16px] text-gray-700">{cat?.name} <span className="mx-1 text-gray-300">|</span> <Ic n="pin" size={15} className="-translate-y-px" /> {b.city}, {site.stateAbbr}</p>
               <div className="mt-2"><Stars value={rating} count={b.rating_count} size={20} /></div>
               {status && <p className={`mt-2 text-[15px] font-bold ${status.open ? "text-emerald-700" : "text-gray-600"}`}><span className={`mr-2 inline-block h-2.5 w-2.5 rounded-full ${status.open ? "bg-emerald-500" : "bg-gray-400"}`} />{status.label}</p>}
               {(b.description || (b as { auto_summary?: string | null }).auto_summary) && <p className="mt-3 line-clamp-3 text-[15px] leading-relaxed text-gray-700">{mdStrip(b.description || (b as { auto_summary?: string | null }).auto_summary || "")}</p>}
-              {b.phone && <a data-track="call" href={`tel:${b.phone.replace(/[^\d+]/g, "")}`} className="mt-4 block rounded-lg py-3 text-center text-[17px] font-black text-white shadow" style={{ background: acc }}>📞 Call {b.phone}</a>}
+              {b.phone && <a data-track="call" href={`tel:${b.phone.replace(/[^\d+]/g, "")}`} className="pf-btn pf-call mt-4 block rounded-lg py-3 text-center text-[17px] font-black text-white shadow" style={{ background: acc }}><Ic n="phone" className="mr-2" />Call {b.phone}</a>}
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {b.website && <a data-track="website" href={b.website} target="_blank" rel={spot ? "sponsored noopener" : "nofollow noopener"} className="rounded-lg border border-gray-300 py-2 text-center text-[14px] font-bold hover:border-gray-900">🌐 Website</a>}
-                <a data-track="directions" href={mapUrl} target="_blank" rel="noopener nofollow" className="rounded-lg border border-gray-300 py-2 text-center text-[14px] font-bold hover:border-gray-900">📍 Directions</a>
-                {canMessage && <a href="#message" className="rounded-lg border border-gray-300 py-2 text-center text-[14px] font-bold hover:border-gray-900">💬 Message</a>}
-                <a href="#review" className="rounded-lg border border-gray-300 py-2 text-center text-[14px] font-bold hover:border-gray-900">☆ Review</a>
+                {b.website && <a data-track="website" href={b.website} target="_blank" rel={spot ? "sponsored noopener" : "nofollow noopener"} className="pf-btn rounded-lg border border-gray-300 py-2 text-center text-[14px] font-bold hover:border-gray-900"><Ic n="globe" size={16} className="mr-1.5" />Website</a>}
+                <a data-track="directions" href={mapUrl} target="_blank" rel="noopener nofollow" className="pf-btn rounded-lg border border-gray-300 py-2 text-center text-[14px] font-bold hover:border-gray-900"><Ic n="pin" size={16} className="mr-1.5" />Directions</a>
+                {canMessage && <a href="#message" className="pf-btn rounded-lg border border-gray-300 py-2 text-center text-[14px] font-bold hover:border-gray-900"><Ic n="message" size={16} className="mr-1.5" />Message</a>}
+                <a href="#review" className="pf-btn rounded-lg border border-gray-300 py-2 text-center text-[14px] font-bold hover:border-gray-900"><Ic n="star" size={16} className="mr-1.5" />Review</a>
               </div>
               {siteLive && <a href={`/b/${bsite!.slug}`} className="mt-3 inline-block text-[14.5px] font-bold underline" style={{ color: acc }}>✨ Visit {b.name}&apos;s own page ›</a>}
             </div>
@@ -182,25 +185,25 @@ export default async function BusinessPage({ params, searchParams }: { params: {
 
 
           {/* Express Score: what it is made of; it cannot be bought */}
-          <section className="overflow-hidden rounded-2xl shadow-sm ring-1 ring-black/5 md:grid md:grid-cols-[46%_1fr]" aria-label="Express Score">
+          <section data-fx="reveal" className="overflow-hidden rounded-2xl shadow-sm ring-1 ring-black/5 md:grid md:grid-cols-[46%_1fr]" aria-label="Express Score">
             <div className="flex items-center justify-between gap-4 p-6 text-white" style={{ background: ink }}>
-              <div><p className="font-serif text-[28px] font-black leading-none">Express Score</p><p className="mt-2 text-[13.5px] italic opacity-85">Nobody can pay for this score.</p></div>
+              <div><p className="pf-display text-[28px] font-black leading-none">Express Score</p><p className="mt-2 text-[13.5px] italic opacity-85">Nobody can pay for this score.</p></div>
               <div className="grid h-[104px] w-[104px] shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(${acc} ${score.total * 3.6}deg, rgba(255,255,255,.22) 0deg)` }}>
-                <div className="grid h-[82px] w-[82px] place-items-center rounded-full text-center" style={{ background: ink }}><span className="font-serif text-[32px] font-black leading-none">{score.total}<span className="block text-[12px] font-normal opacity-80">/100</span></span></div>
+                <div className="grid h-[82px] w-[82px] place-items-center rounded-full text-center" style={{ background: ink }}><span className="pf-display text-[32px] font-black leading-none"><span data-fx="count" data-to={score.total}>{score.total}</span><span className="block text-[12px] font-normal opacity-80">/100</span></span></div>
               </div>
             </div>
             <div className="bg-white p-5">
               {score.parts.map((pt) => (
                 <div key={pt.label} className="mb-3 last:mb-0">
                   <div className="flex justify-between text-[14.5px]"><span className="font-bold">{pt.label}</span><span className="text-gray-600">{pt.points} / {pt.max}</span></div>
-                  <div className="mt-1 h-2 rounded bg-gray-200"><div className="h-2 rounded" style={{ width: `${Math.round((pt.points / pt.max) * 100)}%`, background: acc }} /></div>
+                  <div className="mt-1 h-2 rounded bg-gray-200"><div data-fx="bar" className="h-2 rounded" style={{ width: `${Math.round((pt.points / pt.max) * 100)}%`, background: acc }} /></div>
                 </div>
               ))}
             </div>
           </section>
           {badges.length > 0 && (
             <ul className="mt-3 grid grid-cols-2 overflow-hidden rounded-2xl bg-white text-[14px] font-bold shadow-sm ring-1 ring-black/5 md:flex">
-              {badges.map(([ic, label]) => <li key={label} className="flex flex-1 items-center justify-center gap-2 border-b border-r border-gray-100 px-3 py-3.5 text-center last:border-r-0"><span aria-hidden className="text-[18px]">{ic}</span>{label}</li>)}
+              {badges.map(([ic, label]) => <li key={label} className="flex flex-1 items-center justify-center gap-2 border-b border-r border-gray-100 px-3 py-3.5 text-center last:border-r-0"><span style={{ color: acc }}><Ic n={ic} size={20} /></span>{label}</li>)}
             </ul>
           )}
 
@@ -227,21 +230,21 @@ export default async function BusinessPage({ params, searchParams }: { params: {
           ))}
           {canMessage && (
             <section className="mt-8 scroll-mt-24" id="message">
-              <h2 className="font-serif text-[24px] font-black" style={{ color: ink }}>Message {b.name}</h2>
+              <h2 className="pf-display text-[24px] font-black" style={{ color: ink }}>Message {b.name}</h2>
               <p className="mb-3 mt-1 text-[14.5px] text-gray-600">Ask a question or request a quote. Your message goes straight to the owner; it&apos;s free.</p>
               <SiteContact slug={b.slug} acc={acc} enabled endpoint="/api/directory/message" />
             </section>
           )}
           <AskBiz slug={b.slug} name={b.name} acc={acc} hasHours={!!b.hours} hasReviews={b.rating_count > 0} />
 
-          {!b.description && (b as { auto_summary?: string | null }).auto_summary && <section className="mt-8"><h2 className="font-serif text-[24px] font-black" style={{ color: ink }}>About {b.name}</h2><p className="mt-2 text-[17px] leading-relaxed text-gray-800">{(b as { auto_summary?: string | null }).auto_summary}</p><p className="mt-1 text-[12.5px] text-gray-500">Summary based on the public listing. Is this your business? <a href={`/directory/join?b=${b.slug}`} className="underline">Claim it</a> to write your own.</p></section>}
-          {b.description && <section className="mt-8"><h2 className="font-serif text-[24px] font-black" style={{ color: ink }}>About {b.name}</h2><p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed text-gray-800">{mdStrip(b.description)}</p></section>}
+          {!b.description && (b as { auto_summary?: string | null }).auto_summary && <section data-fx="reveal" className="mt-8"><h2 className="pf-display text-[24px] font-black" style={{ color: ink }}>About {b.name}</h2><p className="mt-2 text-[17px] leading-relaxed text-gray-800">{(b as { auto_summary?: string | null }).auto_summary}</p><p className="mt-1 text-[12.5px] text-gray-500">Summary based on the public listing. Is this your business? <a href={`/directory/join?b=${b.slug}`} className="underline">Claim it</a> to write your own.</p></section>}
+          {b.description && <section data-fx="reveal" className="mt-8"><h2 className="pf-display text-[24px] font-black" style={{ color: ink }}>About {b.name}</h2><p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed text-gray-800">{mdStrip(b.description)}</p></section>}
           {b.article_slug && <p className="mt-4"><a href={`/${b.article_slug}`} className="font-bold underline" style={{ color: acc }}>Read the Business Spotlight profile ›</a></p>}
 
           {pro && (prof.founded || prof.employees || prof.hourly || prof.min_project || prof.price_range || prof.areas || prof.languages || prof.licenses || prof.payment || prof.services?.length || prof.team?.length) ? (
-            <section className="mt-5 grid gap-5 md:grid-cols-2">
+            <section data-fx="reveal" className="mt-5 grid gap-5 md:grid-cols-2">
               <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-                <h2 className="font-serif text-[21px] font-black" style={{ color: ink }}>At a Glance</h2>
+                <h2 className="pf-display text-[21px] font-black" style={{ color: ink }}>At a Glance</h2>
                 <dl className="mt-3 divide-y divide-gray-100 text-[14.5px]">
                   {([["📅", "Founded", prof.founded ? `${prof.founded} (${new Date().getFullYear() - prof.founded} years)` : ""], ["👥", "Team size", prof.employees], ["🏷️", "Price range", prof.price_range], ["💲", "Hourly rate", prof.hourly], ["🧰", "Minimum job", prof.min_project], ["💳", "Payment accepted", prof.payment], ["📍", "Areas served", prof.areas], ["🗣️", "Languages", prof.languages], ["🛡️", "Licences & insurance", prof.licenses]] as Array<[string, string, string | undefined]>)
                     .filter(([, , v]) => v).map(([ic, k, v]) => <div key={k} className="flex gap-3 py-2"><dt className="w-[150px] shrink-0 font-bold"><span aria-hidden className="mr-2">{ic}</span>{k}</dt><dd className="text-gray-700">{v}</dd></div>)}
@@ -250,12 +253,12 @@ export default async function BusinessPage({ params, searchParams }: { params: {
               <div className="space-y-5">
                 {prof.services?.length ? (
                   <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-                    <h2 className="font-serif text-[21px] font-black" style={{ color: ink }}>Services</h2>
+                    <h2 className="pf-display text-[21px] font-black" style={{ color: ink }}>Services</h2>
                     {prof.services.map((sv) => <div key={sv.name} className="mt-3"><div className="flex justify-between text-[14.5px] font-bold"><span>{sv.name}</span><span>{sv.pct}%</span></div><div className="mt-1 h-2 rounded bg-gray-200"><div className="h-2 rounded" style={{ width: `${sv.pct}%`, background: acc }} /></div></div>)}
                   </div>) : null}
                 {prof.team?.length ? (
                   <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-                    <h2 className="font-serif text-[21px] font-black" style={{ color: ink }}>Our Team</h2>
+                    <h2 className="pf-display text-[21px] font-black" style={{ color: ink }}>Our Team</h2>
                     <ul className="mt-3 grid grid-cols-2 gap-3">{prof.team.map((t) => <li key={t.name} className="flex items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[15px] font-black text-white" style={{ background: ink }}>{t.name.slice(0, 1).toUpperCase()}</span><span><span className="block text-[14.5px] font-bold leading-tight">{t.name}</span>{t.role && <span className="block text-[12.5px] text-gray-500">{t.role}</span>}</span></li>)}</ul>
                   </div>) : null}
               </div>
@@ -265,16 +268,16 @@ export default async function BusinessPage({ params, searchParams }: { params: {
 
 
           {news.length > 0 && (
-            <section className="mt-8">
-              <h2 className="font-serif text-[24px] font-black" style={{ color: ink }}>{b.name} in the news</h2>
+            <section data-fx="reveal" className="mt-8">
+              <h2 className="pf-display text-[24px] font-black" style={{ color: ink }}>{b.name} in the news</h2>
               <ul className="mt-3 space-y-2">
                 {news.map((n) => <li key={n.slug} className="border-l-4 bg-white p-3 shadow-sm" style={{ borderColor: acc }}><a href={`/${n.category}/${n.slug}`} className="font-bold hover:underline">{n.title}</a><span className="block text-[12.5px] text-gray-500">{new Date(n.published_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} · {site.name}</span></li>)}
               </ul>
             </section>
           )}
 
-          <section className="mt-8" id="reviews">
-            <h2 className="font-serif text-[24px] font-black" style={{ color: ink }}>Reviews of {b.name}</h2>
+          <section data-fx="reveal" className="mt-8" id="reviews">
+            <h2 className="pf-display text-[24px] font-black" style={{ color: ink }}>Reviews of {b.name}</h2>
             {reviews.length ? (
               <ul className="mt-4 space-y-4">
                 {reviews.map((r) => (
@@ -292,7 +295,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
           <section className="mt-8 scroll-mt-24" id="review"><ReviewForm slug={b.slug} name={b.name} acc={acc} /></section>
 
           <section className="mt-10">
-            <h2 className="font-serif text-[24px] font-black" style={{ color: ink }}>Questions about {b.name}</h2>
+            <h2 className="pf-display text-[24px] font-black" style={{ color: ink }}>Questions about {b.name}</h2>
             <div className="mt-3 divide-y border-y bg-white">
               {faqs.map(([q, a]) => <details key={q} className="p-4"><summary className="cursor-pointer text-[16px] font-bold">{q}</summary><p className="mt-2 text-[15px] text-gray-700">{a}</p></details>)}
             </div>
@@ -300,14 +303,14 @@ export default async function BusinessPage({ params, searchParams }: { params: {
         </div>
 
         <aside className="space-y-5">
-          <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
-            <h2 className="px-5 py-3 font-serif text-[19px] font-black text-white" style={{ background: ink }}>Contact This Business</h2>
+          <div data-spot className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
+            <h2 className="px-5 py-3 pf-display text-[19px] font-black text-white" style={{ background: ink }}>Contact This Business</h2>
             <dl className="space-y-3 p-5 text-[15px]">
-              {b.phone && <div className="flex items-start gap-3"><dt aria-hidden>📞</dt><dd><a data-track="call" href={`tel:${b.phone.replace(/[^\d+]/g, "")}`} className="font-bold" style={{ color: acc }}>{b.phone}</a></dd></div>}
-              {host && <div className="flex items-start gap-3"><dt aria-hidden>🌐</dt><dd><a data-track="website" href={b.website!} target="_blank" rel={spot ? "sponsored noopener" : "nofollow noopener"} className="break-all underline">{host}</a></dd></div>}
-              <div className="flex items-start gap-3"><dt aria-hidden>📍</dt><dd>{fullAddress}</dd></div>
-              {!week && b.hours && <div className="flex items-start gap-3"><dt aria-hidden>🕒</dt><dd className="whitespace-pre-line">{b.hours.replace(/;\s*/g, "\n")}</dd></div>}
-              {(b.facebook || b.instagram) && <div className="flex items-start gap-3"><dt aria-hidden>💬</dt><dd className="flex gap-3">{b.facebook && <a href={b.facebook} target="_blank" rel="nofollow noopener" className="underline">Facebook</a>}{b.instagram && <a href={b.instagram} target="_blank" rel="nofollow noopener" className="underline">Instagram</a>}</dd></div>}
+              {b.phone && <div className="flex items-start gap-3"><dt aria-hidden style={{ color: acc }}><Ic n="phone" /></dt><dd><a data-track="call" href={`tel:${b.phone.replace(/[^\d+]/g, "")}`} className="font-bold" style={{ color: acc }}>{b.phone}</a></dd></div>}
+              {host && <div className="flex items-start gap-3"><dt aria-hidden style={{ color: acc }}><Ic n="globe" /></dt><dd><a data-track="website" href={b.website!} target="_blank" rel={spot ? "sponsored noopener" : "nofollow noopener"} className="break-all underline">{host}</a></dd></div>}
+              <div className="flex items-start gap-3"><dt aria-hidden style={{ color: acc }}><Ic n="pin" /></dt><dd>{fullAddress}</dd></div>
+              {!week && b.hours && <div className="flex items-start gap-3"><dt aria-hidden style={{ color: acc }}><Ic n="clock" /></dt><dd className="whitespace-pre-line">{b.hours.replace(/;\s*/g, "\n")}</dd></div>}
+              {(b.facebook || b.instagram) && <div className="flex items-start gap-3"><dt aria-hidden style={{ color: acc }}><Ic n="share" /></dt><dd className="flex gap-3">{b.facebook && <a href={b.facebook} target="_blank" rel="nofollow noopener" className="underline">Facebook</a>}{b.instagram && <a href={b.instagram} target="_blank" rel="nofollow noopener" className="underline">Instagram</a>}</dd></div>}
             </dl>
             <div className="mx-5 mb-5 flex items-center gap-3 rounded-xl border border-gray-200 p-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -317,8 +320,8 @@ export default async function BusinessPage({ params, searchParams }: { params: {
           </div>
 
           {rcPhase() === "open" && (
-            <a href={voteLink(site.domain, b)} className="block rounded-2xl p-5 text-center text-white shadow-sm" style={{ background: acc }}>
-              <p className="font-serif text-[22px] font-black leading-tight">🏆 Vote for us<br />Readers&apos; Choice {RC_YEAR}</p>
+            <a data-spot href={voteLink(site.domain, b)} className="block rounded-2xl p-5 text-center text-white shadow-sm" style={{ background: acc }}>
+              <p className="pf-display text-[22px] font-black leading-tight"><Ic n="trophy" size={22} className="mr-2 -translate-y-0.5" />Vote for us<br />Readers&apos; Choice {RC_YEAR}</p>
               <p className="mt-1 text-[13px] opacity-90">Best {(cat?.name || "businesses").toLowerCase()} in {b.city} · closes {rcDate(RC_CLOSES)}</p>
               <span className="mt-3 inline-block rounded-full bg-white px-6 py-2 text-[14px] font-black" style={{ color: acc }}>Cast your vote</span>
             </a>
@@ -326,7 +329,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
 
           {week && (
             <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-              <h2 className="font-serif text-[19px] font-black">Hours</h2>
+              <h2 className="pf-display text-[19px] font-black">Hours</h2>
               {status && <p className={`mt-1 text-[14px] font-bold ${status.open ? "text-emerald-700" : "text-gray-600"}`}>{status.open ? "● " : ""}{status.label}</p>}
               <table className="mt-3 w-full text-[14.5px]">
                 <tbody>
@@ -346,7 +349,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
             <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
               <iframe title={`Map of ${b.name}`} src={embed} loading="lazy" className="h-[220px] w-full border-0" />
               <div className="p-4">
-                <p className="text-[14px] text-gray-700">📍 {fullAddress}</p>
+                <p className="flex gap-2 text-[14px] text-gray-700"><Ic n="pin" size={16} className="mt-0.5" />{fullAddress}</p>
                 <a data-track="directions" href={mapUrl} target="_blank" rel="noopener nofollow" className="mt-3 block rounded-full border-2 py-2 text-center text-[14.5px] font-black" style={{ borderColor: acc, color: acc }}>Get Directions</a>
               </div>
             </div>
@@ -393,14 +396,14 @@ export default async function BusinessPage({ params, searchParams }: { params: {
       </main>
       </div>
       <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 gap-2 border-t border-gray-200 bg-white p-2 shadow-[0_-6px_20px_rgba(0,0,0,.12)] lg:hidden" aria-label="Quick actions">
-        {b.phone ? <a data-track="call" href={`tel:${b.phone.replace(/[^\d+]/g, "")}`} className="rounded-lg py-2.5 text-center text-[14px] font-black text-white" style={{ background: acc }}>📞 Call</a> : <a href="#review" className="rounded-lg border border-gray-300 py-2.5 text-center text-[14px] font-bold">☆ Review</a>}
-        <a href={canMessage ? "#message" : "#review"} className="rounded-lg border border-gray-300 py-2.5 text-center text-[14px] font-bold">{canMessage ? "💬 Message" : "☆ Review"}</a>
-        <a data-track="directions" href={mapUrl} target="_blank" rel="noopener nofollow" className="rounded-lg border border-gray-300 py-2.5 text-center text-[14px] font-bold">📍 Directions</a>
+        {b.phone ? <a data-track="call" href={`tel:${b.phone.replace(/[^\d+]/g, "")}`} className="rounded-lg py-2.5 text-center text-[14px] font-black text-white" style={{ background: acc }}><Ic n="phone" size={16} className="mr-1.5" />Call</a> : <a href="#review" className="rounded-lg border border-gray-300 py-2.5 text-center text-[14px] font-bold">☆ Review</a>}
+        <a href={canMessage ? "#message" : "#review"} className="rounded-lg border border-gray-300 py-2.5 text-center text-[14px] font-bold">{canMessage ? "Message" : "Review"}</a>
+        <a data-track="directions" href={mapUrl} target="_blank" rel="noopener nofollow" className="rounded-lg border border-gray-300 py-2.5 text-center text-[14px] font-bold"><Ic n="pin" size={16} className="mr-1.5" />Directions</a>
       </nav>
 
       {others.length > 0 && (
         <section className="mx-auto max-w-[1100px] px-4 pb-10">
-          <h2 className="font-serif text-[24px] font-black" style={{ color: ink }}>More {cat?.name.toLowerCase()} in {b.city}</h2>
+          <h2 className="pf-display text-[24px] font-black" style={{ color: ink }}>More {cat?.name.toLowerCase()} in {b.city}</h2>
           <div className="mt-4 grid gap-5 md:grid-cols-2">{others.map((x) => <BizCard key={x.id} b={x} acc={acc} />)}</div>
           <p className="mt-4"><a href={`/directory/${b.city_slug}/${b.category}`} className="font-bold underline">All {cat?.name.toLowerCase()} in {b.city} ›</a></p>
         </section>
