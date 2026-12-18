@@ -21,6 +21,7 @@ import RemoveRequest from "@/components/directory/RemoveRequest";
 import AskBiz from "@/components/directory/AskBiz";
 import SiteContact from "@/components/directory/SiteContact";
 import ProfileFx from "@/components/directory/ProfileFx";
+import StorefrontArt from "@/components/directory/StorefrontArt";
 import FollowBox from "@/components/directory/FollowBox";
 import Ic from "@/components/directory/Ic";
 import { bizSiteFor, isLive } from "@/lib/business-site";
@@ -85,7 +86,6 @@ export default async function BusinessPage({ params, searchParams }: { params: {
   const week = parseHours(b.hours);
   const status = week ? openNow(week, tz) : null;
   const host = b.website ? (() => { try { return new URL(b.website).hostname; } catch { return null; } })() : null;
-  const icon = host ? `https://www.google.com/s2/favicons?domain=${host}&sz=128` : null;
   const hero = b.photo_url || photo?.url || null;
   const fullAddress = [b.address, b.city, `${site.stateAbbr}${b.zip ? ` ${b.zip}` : ""}`].filter(Boolean).join(", ");
   const mapUrl = b.lat != null && b.lon != null ? `https://www.openstreetmap.org/?mlat=${b.lat}&mlon=${b.lon}#map=17/${b.lat}/${b.lon}` : `https://www.openstreetmap.org/search?query=${encodeURIComponent(`${b.name} ${fullAddress}`)}`;
@@ -169,15 +169,15 @@ export default async function BusinessPage({ params, searchParams }: { params: {
         <div className="min-w-0">
           <section data-fx="reveal" className="mb-5 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 md:grid md:grid-cols-[44%_1fr]">
             <div className="pf-photo relative grid min-h-[230px] place-items-center overflow-hidden md:min-h-[360px]" style={{ background: ink }}>
-              {(b.photo_url || hero) ? (
+              {b.photo_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={b.photo_url || hero!} alt={b.name} className="absolute inset-0 h-full w-full object-cover" />
-              ) : icon ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={icon} alt="" className="h-14 w-14 object-contain" />
-              ) : <span className="text-[72px]" aria-hidden>{cat?.icon || "🏪"}</span>}
+                <img src={b.photo_url} alt={b.name} className="absolute inset-0 h-full w-full object-cover" />
+              ) : (
+                // no photo of their own: a drawn storefront with their name, never a random stock photo
+                <StorefrontArt name={b.name} icon={cat?.icon || "🏪"} ink={ink} acc={acc} />
+              )}
               {spot && <span className="absolute left-0 top-4 px-4 py-1.5 text-[13px] font-black uppercase tracking-wider text-white shadow" style={{ background: acc }}>★ Featured</span>}
-              {photo?.credit && !b.photo_url && <p className="absolute bottom-1.5 right-3 text-[10.5px] text-white opacity-70">{photo.credit}</p>}
+              {!b.photo_url && b.claimed && <a href="/directory/owner" className="absolute bottom-2 right-3 rounded-full bg-white/90 px-3 py-1 text-[11.5px] font-bold" style={{ color: ink }}>Owner? Add your photos ›</a>}
             </div>
             <div className="p-5 md:p-7">
               {(b as { logo_url?: string | null }).logo_url && (
