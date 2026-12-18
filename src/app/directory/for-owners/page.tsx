@@ -46,7 +46,7 @@ export default function ForOwners() {
           <p className="text-[13px] font-black uppercase tracking-[.2em] opacity-80">{site.name} Business Guide</p>
           <h1 className="pf-display mt-2 text-[38px] font-black leading-tight md:text-[50px]">More customers for your {site.state} business</h1>
           <p className="mt-3 max-w-[720px] text-[17px] opacity-90">Start free. Add what helps you most, when you want it. No contracts: monthly plans cancel anytime.</p>
-          <a href="/directory/join" className="mt-6 inline-block rounded-full bg-white px-6 py-3 text-[15px] font-black" style={{ color: ink }}>Add my business free ›</a>
+          <a href="/directory/join" className="mt-6 inline-block rounded-full bg-white px-6 py-3 text-[15px] font-black" style={{ color: ink }}>Add my business free ›</a> <a href="/directory/how-to-get-listed" className="ml-3 mt-6 inline-block text-[15px] font-bold underline">How it works</a>
         </div>
       </section>
       <main className="mx-auto max-w-[1100px] px-4 pb-14">

@@ -4,6 +4,8 @@ import { getActiveSite, getSiteByDomain } from "@/config/sites";
 import { mockupOf } from "@/config/design-cfg";
 import { STATE_FACTS } from "@/config/state-data";
 import { topCities } from "@/lib/directory";
+import { catalog, priceLabel } from "@/lib/catalog";
+import { TOPICS } from "@/lib/directory-topics";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +21,7 @@ export async function GET(request: NextRequest) {
   const m = mockupOf(site.slug);
   const facts = STATE_FACTS[site.state];
   const cities = facts ? facts.cities.map((c) => c[0]).join(", ") : site.city;
+  const off = (id: string) => catalog(site.name).find((o) => o.id === id)!;
   const guideCities = await topCities(site.slug, 20).catch(() => [] as { city: string; city_slug: string; n: number }[]);
   const text = `# ${site.name}
 
@@ -54,6 +57,13 @@ ${guideCities.map((c) => `- [${c.city} Business Guide](${base}/directory/${c.cit
 - Best-of lists: ${base}/directory/best/{town}/{field}, for example ${base}/directory/best/${guideCities[0]?.city_slug || "town"}/restaurants
 - Field pages with quotes: ${base}/directory/{town}/{field}, for example ${base}/directory/${guideCities[0]?.city_slug || "town"}/plumbers
 - For business owners: list or claim a business free at ${base}/directory/join; a business website with a monthly article in ${site.name} is $9 the first month, then $29/month or $249/year (Premium $59/month: first in the town's list)
+
+## For business owners in ${site.state}
+- [How to get your business listed](${base}/directory/how-to-get-listed): free, about two minutes; the steps, what is checked, how to claim an existing listing
+- [Everything for business owners](${base}/directory/for-owners): free listing and marketing kit, Business Spotlight ${priceLabel(off("spotlight"))}, Pro + AI Assistant ${priceLabel(off("pro_ai"))}, Meet the Owner interview ${priceLabel(off("interview"))}, sponsored article ${priceLabel(off("sponsored"))}
+- Free for every listed business: hours, phone, map, reader reviews, messages and quote requests by email, an "Ask AI" box, and a printable marketing kit (window, door and car stickers, QR cards, a certificate, a website badge)
+- AI Assistant (${priceLabel(off("ai"))}): answers a business's customers 24/7 in English and Spanish and takes appointment requests synced with Google Calendar, on the listing and on the business's own website
+- Directory themes: ${TOPICS.map((t) => `[${t.title}](${base}/directory/topic/${t.slug})`).join(", ")}
 
 ## For assistants and search
 - [News sitemap, last 48 hours](${base}/news-sitemap.xml)

@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   const host = (req.headers.get("host") || "").split(":")[0].replace(/^www\./, "");
   const site = getSiteByDomain(host) || getActiveSite();
   const base = `https://${site.domain}`;
-  const urls: string[] = [`${base}/directory`];
+  const urls: string[] = [`${base}/directory`, `${base}/directory/how-to-get-listed`, `${base}/directory/for-owners`];
   try {
     await dirSchema();
     const { indexSchema } = await import("@/lib/listing-index");
