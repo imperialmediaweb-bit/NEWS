@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
   // ?stuck=1: listings still 'pending' with no request waiting in the approval queue (nobody can approve them there)
   // ideas=1: what owners asked us to build, newest first
   if (p.get("ideas") === "1") {
-    const { rows } = await pool.query(`SELECT i.created_at, i.site_slug, b.name, b.city, b.category, i.idea FROM owner_ideas i JOIN businesses b ON b.id = i.business_id ORDER BY i.id DESC LIMIT 200`).catch(() => ({ rows: [] }));
+    const { rows } = await pool.query(`SELECT i.created_at, i.site_slug, COALESCE(b.name, i.business_name) AS name, b.city, b.category, i.email, i.idea FROM owner_ideas i LEFT JOIN businesses b ON b.id = i.business_id ORDER BY i.id DESC LIMIT 200`).catch(() => ({ rows: [] }));
     return NextResponse.json({ ideas: rows });
   }
   if (p.get("stuck") === "1") {

@@ -29,7 +29,8 @@ export function offersHtml(site: SiteConfig) {
 <ul style="margin:0 0 10px;padding-left:20px">${["interview", "sponsored", "press", "opening"].map(row).map(li).join("")}</ul>
 <p style="margin:0 0 4px"><b>Extras</b></p>
 <ul style="margin:0 0 10px;padding-left:20px">${["deal", "photos"].map(row).map(li).join("")}</ul>
-<p style="margin:0 0 10px">Just reply to this email if you'd like any of these and we'll set it up.</p>`;
+<p style="margin:0 0 10px">Just reply to this email if you'd like any of these and we'll set it up.</p>
+<p style="margin:0 0 10px"><b>What tool would help your business?</b> Online payments, text reminders, a loyalty card, gift cards, invoices… Reply and tell us: we build what owners ask for most.</p>`;
 }
 
 /** The reply to PR agencies and companies with press releases: single, whole network, monthly plans and packs. */

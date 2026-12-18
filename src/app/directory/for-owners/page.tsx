@@ -5,6 +5,7 @@ import { mockupOf } from "@/config/design-cfg";
 import { catalog, priceLabel, usd, FREE_ITEMS } from "@/lib/catalog";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import OwnerIdeas from "@/components/directory/OwnerIdeas";
 import { generateContent } from "@/data/generate-content";
 
 /** Everything a business owner can get, free and paid, on one page (built from the shared catalog). */
@@ -60,6 +61,7 @@ export default function ForOwners() {
         <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-4">{["interview", "sponsored", "press", "opening"].map((id) => <Card key={id} id={id} />)}</div>
         <H2>Extras</H2>
         <div className="mt-4 grid gap-4 md:grid-cols-2">{["deal", "photos"].map((id) => <Card key={id} id={id} />)}</div>
+        <div className="mt-12"><OwnerIdeas acc={acc} /></div>
         <p className="mt-12 text-[14.5px] text-gray-600">Already listed? Everything above is also in your <a href="/directory/owner" className="font-bold underline">owner account</a>. Questions? Reply to any email from us.</p>
       </main>
       <Footer site={site} about={content.footerAbout} />
