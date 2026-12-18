@@ -21,6 +21,7 @@ import RemoveRequest from "@/components/directory/RemoveRequest";
 import AskBiz from "@/components/directory/AskBiz";
 import SiteContact from "@/components/directory/SiteContact";
 import ProfileFx from "@/components/directory/ProfileFx";
+import FollowBox from "@/components/directory/FollowBox";
 import Ic from "@/components/directory/Ic";
 import { bizSiteFor, isLive } from "@/lib/business-site";
 import BizTracker from "@/components/directory/BizTracker";
@@ -52,7 +53,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   };
 }
 
-export default async function BusinessPage({ params, searchParams }: { params: { slug: string }; searchParams: { reviewed?: string; confirmed?: string; utm_source?: string } }) {
+export default async function BusinessPage({ params, searchParams }: { params: { slug: string }; searchParams: { reviewed?: string; confirmed?: string; utm_source?: string; alerts?: string } }) {
   const site = siteFromHeaders();
   const b = await getBusiness(site.slug, params.slug);
   if (!b) {
@@ -192,6 +193,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
               </div>
             </section>
           )}
+          {searchParams.alerts && <p className="mb-5 rounded-xl bg-green-50 p-4 font-semibold text-green-800">{searchParams.alerts === "on" ? `Alerts are on: you'll hear about new deals and news from ${b.name}.` : "Alerts are off. You won't get more emails about this business."}</p>}
           {searchParams.reviewed && <p className="mb-6 bg-green-50 p-4 font-semibold text-green-800">Thanks! Check your email and click the link to publish your review.</p>}
           {searchParams.confirmed && <p className="mb-6 bg-green-50 p-4 font-semibold text-green-800">Your review is published. Thank you!</p>}
 
@@ -356,6 +358,8 @@ export default async function BusinessPage({ params, searchParams }: { params: {
               <span className="mt-3 inline-block rounded-full bg-white px-6 py-2 text-[14px] font-black" style={{ color: acc }}>Cast your vote</span>
             </a>
           )}
+
+          <FollowBox slug={b.slug} name={b.name} acc={acc} />
 
           {week && (
             <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
