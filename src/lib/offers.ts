@@ -21,7 +21,10 @@ export function offersHtml(site: SiteConfig) {
 <p style="margin:0 0 4px"><b>Free once you claim your listing</b></p>
 <ul style="margin:0 0 10px;padding-left:20px">${[
     "Edit your details, add photos and reply to reviews",
-    "A marketing kit: window and door stickers, a printable certificate, QR cards that bring you reviews, and a badge for your website",
+    "Your marketing kit, in your colors, ready to download and print: a window sticker, a round door sticker, a car sticker, a counter card that asks for reviews, thank-you cards with a QR code, a framed certificate of verification, a \"Review us\" QR sign, a post for Facebook and Instagram, an email signature, a badge for your website and a live reviews box for your website",
+    "The \"Ask AI\" box on your page, which answers customers' questions from your listing, and their questions sent to you by email",
+    "Messages and quote requests from customers, straight to your email",
+    "Reader reviews, the Express Score and a place in Readers' Choice, our yearly vote",
     `One free article about your business in ${site.name} when you display the sticker or badge`,
   ].map(li).join("")}</ul>
 <p style="margin:0 0 4px"><b>Your free article, in 3 steps</b></p>
