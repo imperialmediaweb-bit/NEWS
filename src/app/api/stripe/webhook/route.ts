@@ -50,6 +50,7 @@ export async function POST(req: NextRequest) {
   }
   if (event.type === "customer.subscription.deleted") {
     await pool.query("UPDATE businesses SET pro_status = 'canceled' WHERE pro_sub = $1", [event.data.object.id]).catch(() => null);
+    await pool.query("UPDATE businesses SET ai_status = 'canceled' WHERE ai_sub = $1", [event.data.object.id]).catch(() => null);
     await pool.query("UPDATE paid_orders SET status = 'ended' WHERE stripe_subscription = $1 AND product = 'listing'", [event.data.object.id]);
     await pool.query("UPDATE business_sites SET status = 'canceled' WHERE stripe_subscription = $1", [event.data.object.id]).catch(() => null);
     const b = await siteBySub(event.data.object.id);
@@ -62,6 +63,7 @@ export async function POST(req: NextRequest) {
     const sub = inv.subscription;
     if (sub) await pool.query("UPDATE business_sites SET status = 'past_due' WHERE stripe_subscription = $1", [sub]).catch(() => null);
     if (sub) await pool.query("UPDATE businesses SET pro_status = 'past_due' WHERE pro_sub = $1", [sub]).catch(() => null);
+    if (sub) await pool.query("UPDATE businesses SET ai_status = 'past_due' WHERE ai_sub = $1", [sub]).catch(() => null);
     // an agency plan whose renewal failed is paused until it is paid (no new articles meanwhile)
     if (sub) {
       const { rows: ag } = await pool.query("UPDATE agency_subs SET status = 'past_due' WHERE stripe_subscription = $1 AND status = 'active' RETURNING agency, plan", [sub]).catch(() => ({ rows: [] }));
@@ -81,6 +83,7 @@ export async function POST(req: NextRequest) {
     const sub = (event.data.object as unknown as { subscription?: string }).subscription;
     if (sub) await pool.query("UPDATE business_sites SET status = 'active' WHERE stripe_subscription = $1 AND status IN ('past_due', 'active')", [sub]).catch(() => null);
     if (sub) await pool.query("UPDATE businesses SET pro_status = 'active' WHERE pro_sub = $1 AND pro_status = 'past_due'", [sub]).catch(() => null);
+    if (sub) await pool.query("UPDATE businesses SET ai_status = 'active' WHERE ai_sub = $1 AND ai_status = 'past_due'", [sub]).catch(() => null);
     if (sub) await pool.query("UPDATE agency_subs SET status = 'active' WHERE stripe_subscription = $1 AND status = 'past_due'", [sub]).catch(() => null);
     const b = sub ? await siteBySub(sub) : undefined;
     if (b?.level === "premium") await extendPremium(b.business_id, b.plan);
@@ -125,6 +128,15 @@ export async function POST(req: NextRequest) {
     if (ins.rows[0]) void makePack(Number(m.business_id)).catch((e) => console.error("[photo-pack]", e));
     const { rows: pb } = await pool.query("SELECT name, city FROM businesses WHERE id = $1", [Number(m.business_id)]).catch(() => ({ rows: [] }));
     if (pb[0]) await notify(ADMIN_TO(), `[PAID] AI Photo Pack: ${pb[0].name} (${pb[0].city})`, `<p><b>${esc(pb[0].name)}</b>, ${esc(pb[0].city)} (${esc(sites[m.site]?.name)}) bought the AI Photo Pack, $${((event.data.object.amount_total || 1900) / 100).toFixed(0)}.</p>`);
+    return NextResponse.json({ ok: true });
+  }
+  // AI Assistant switched on
+  if (event.type === "checkout.session.completed" && event.data.object.metadata?.kind === "ai_assistant") {
+    const m = event.data.object.metadata;
+    const { aiSchema } = await import("@/lib/ai-assistant");
+    await aiSchema();
+    const { rows: ab } = await pool.query("UPDATE businesses SET ai_status = 'active', ai_sub = $2, updated_at = now() WHERE id = $1 RETURNING name, city, site_slug", [Number(m.business_id), event.data.object.subscription || null]).catch(() => ({ rows: [] }));
+    if (ab[0]) await notify(ADMIN_TO(), `[PAID] AI Assistant: ${ab[0].name} (${ab[0].city})`, `<p><b>${esc(ab[0].name)}</b>, ${esc(ab[0].city)} (${esc(sites[ab[0].site_slug]?.name)}) switched on the AI Assistant, $9/month.</p>`);
     return NextResponse.json({ ok: true });
   }
   // Business Website subscription started

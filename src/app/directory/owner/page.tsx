@@ -3,6 +3,8 @@ import StickerKit from "@/components/directory/StickerKit";
 import { rewardOf } from "@/lib/sticker-reward";
 import ProEditor from "@/components/directory/ProEditor";
 import PhotoPack from "@/components/directory/PhotoPack";
+import AssistantPanel from "@/components/directory/AssistantPanel";
+import { aiSchema, cleanServices, hhmm } from "@/lib/ai-assistant";
 import { packOf } from "@/lib/photo-pack";
 import { proSchema, type Profile } from "@/lib/verified-pro";
 import { rcPhase, voteLink, rcDate, RC_YEAR, RC_CLOSES, RC_RESULTS } from "@/lib/readers-choice";
@@ -40,6 +42,9 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
   const own = searchParams.t ? await ownerBusinesses(searchParams.t, site.slug) : null;
   const rewards: Record<number, Awaited<ReturnType<typeof rewardOf>> | null> = {};
   for (const x of own?.businesses || []) rewards[x.id] = await rewardOf(x.id).catch(() => null);
+  await aiSchema().catch(() => null);
+  const bookingsOf: Record<number, Array<{ name: string; day: string; time: string; service: string | null; status: string }>> = {};
+  for (const x of own?.businesses || []) bookingsOf[x.id] = (await pool.query(`SELECT name, to_char(day, 'Dy Mon DD') AS day, minute, service, status FROM assistant_bookings WHERE business_id = $1 AND day >= current_date ORDER BY day, minute LIMIT 20`, [x.id]).catch(() => ({ rows: [] }))).rows.map((r: { name: string; day: string; minute: number; service: string | null; status: string }) => ({ name: r.name, day: r.day, time: hhmm(r.minute), service: r.service, status: r.status }));
   const packs: Record<number, string | null> = {};
   for (const x of own?.businesses || []) packs[x.id] = (await packOf(x.id).catch(() => null))?.status || null;
   if (!own) {
@@ -140,6 +145,9 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
               <p className="mt-4 bg-white p-4 text-[15px] shadow-sm">✅ Your page is live on {site.name} and open to Google, Bing and AI assistants like ChatGPT, Perplexity and Gemini, so customers can find you when they search.</p>
               <StickerKit token={searchParams.t!} businessId={b.id as number} slug={String(b.slug)} domain={site.domain} siteName={site.name} acc={acc} ink={ink}
                 status={rewards[b.id as number]?.status === "approved" ? (rewards[b.id as number]?.used_order ? "used" : "approved") : "none"} />
+              <AssistantPanel token={searchParams.t!} businessId={b.id as number} slug={String(b.slug)} domain={site.domain} acc={acc}
+                active={(b as unknown as { ai_status?: string }).ai_status === "active"} hasHours={!!b.hours}
+                initial={cleanServices((b as unknown as { ai_services?: unknown }).ai_services)} greeting0={String((b as unknown as { ai_greeting?: string | null }).ai_greeting || "")} bookings={bookingsOf[b.id as number] || []} />
               <PhotoPack token={searchParams.t!} businessId={b.id as number} name={String(b.name)} line={`${cat?.name || ""} · ${b.city}, ${site.stateAbbr}`} siteName={site.name} domain={site.domain} acc={acc}
                 rating={Number(b.rating_count) > 0 ? `★ ${(Number(b.rating_sum) / Number(b.rating_count)).toFixed(1)} · ${b.rating_count} reviews` : ""} status={packs[b.id as number]} />
               <ProEditor token={searchParams.t!} businessId={b.id as number} initial={(b as unknown as { profile?: Profile | null }).profile || null}

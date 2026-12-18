@@ -1,12 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSiteByDomain } from "@/config/sites";
-import { getBusiness, reviewsOf } from "@/lib/directory";
-import { catBySlug } from "@/lib/directory-categories";
-import { parseHours, rangeText, DAY_NAMES, openNow } from "@/lib/opening-hours";
-import { TZ } from "@/config/timezones";
+import { getBusiness } from "@/lib/directory";
 import { llmJson } from "@/lib/llm-json";
 import pool from "@/lib/db";
-import { bizSiteFor, isLive, siteSchema } from "@/lib/business-site";
+import { siteSchema } from "@/lib/business-site";
+import { bizFacts } from "@/lib/biz-facts";
 
 /**
  * "Ask AI about this business": answers a reader's question from the listing
@@ -31,29 +29,7 @@ export async function POST(req: NextRequest) {
   if (q.length < 3) return NextResponse.json({ error: "Ask a question." }, { status: 400 });
   const b = await getBusiness(site.slug, String(b0.slug || ""));
   if (!b) return NextResponse.json({ error: "Business not found." }, { status: 404 });
-  const reviews = await reviewsOf(b.id);
-  const week = parseHours(b.hours);
-  const tz = TZ[site.state] || "America/New_York";
-  const status = week ? openNow(week, tz) : null;
-  const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: tz });
-  const facts = [
-    `Name: ${b.name}`,
-    `Type: ${catBySlug(b.category)?.name || b.category}`,
-    `Address: ${[b.address, b.city, site.stateAbbr, b.zip].filter(Boolean).join(", ")}`,
-    b.phone && `Phone: ${b.phone}`,
-    b.website && `Website: ${b.website}`,
-    week ? `Opening hours: ${DAY_NAMES.map((d, i) => `${d} ${rangeText(week[i])}`).join("; ")}` : b.hours ? `Opening hours (as listed): ${b.hours}` : "Opening hours: not listed",
-    status && `Right now (${today}, local time): ${status.label}`,
-    b.description && `Description from the business: ${b.description}`,
-    b.facebook && `Facebook: ${b.facebook}`,
-    reviews.length ? `Verified reader reviews (${reviews.length}): ${reviews.slice(0, 12).map((r) => `${r.rating}/5 "${r.body.slice(0, 300)}"`).join(" | ")}` : "Reviews: none yet",
-  ].filter(Boolean).join("\n")
-    + (await (async () => {
-      // a live Business Website trains the assistant on the owner's own content
-      const bs = await bizSiteFor(b.id).catch(() => null);
-      if (!bs || !isLive(bs)) return "";
-      return `\nFrom the business's own website on ${site.name}:\n${bs.tagline || ""}\n${bs.about || ""}\nServices: ${bs.services.map((x) => `${x.name}${x.price ? ` (${x.price})` : ""}${x.desc ? `: ${x.desc}` : ""}`).join("; ")}\nFAQ: ${bs.faqs.map((x) => `Q: ${x.q} A: ${x.a}`).join(" | ")}`;
-    })());
+  const { facts } = await bizFacts(site, b);
   const out = await llmJson<{ answer: string }>(
     `You answer a reader's question about one local business on ${site.name}.
 Use ONLY the FACTS. If the facts don't answer it (prices, services not listed, parking, menus, appointments...), say plainly that the listing doesn't say and suggest calling${b.phone ? ` ${b.phone}` : ""}${b.website ? " or checking their website" : ""}. Never guess, never invent services, prices or policies. Reviews are opinions: say "readers say" when you use them.
