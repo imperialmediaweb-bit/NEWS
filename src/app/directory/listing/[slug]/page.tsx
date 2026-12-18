@@ -263,14 +263,6 @@ export default async function BusinessPage({ params, searchParams }: { params: {
               {d.code && <p className="mt-2 inline-block rounded border-2 border-dashed px-3 py-1 font-mono text-[16px] font-bold" style={{ borderColor: acc }}>{d.code}</p>}
             </div>
           ))}
-          <AskBiz slug={b.slug} name={b.name} acc={acc} hasHours={!!b.hours} hasReviews={b.rating_count > 0} canMessage={canMessage} />
-          {canMessage && (
-            <section className="mt-8 scroll-mt-24" id="message">
-              <h2 className="pf-display text-[24px] font-black" style={{ color: ink }}>Message {b.name}</h2>
-              <p className="mb-3 mt-1 text-[14.5px] text-gray-600">Ask a question or request a quote. Your message goes straight to the owner; it&apos;s free.</p>
-              <SiteContact slug={b.slug} acc={acc} enabled endpoint="/api/directory/message" />
-            </section>
-          )}
 
           {!b.description && (b as { auto_summary?: string | null }).auto_summary && <section data-fx="reveal" className="mt-8"><h2 className="pf-display text-[24px] font-black" style={{ color: ink }}>About {b.name}</h2><p className="mt-2 text-[17px] leading-relaxed text-gray-800">{(b as { auto_summary?: string | null }).auto_summary}</p><p className="mt-1 text-[12.5px] text-gray-500">Summary based on the public listing. Is this your business? <a href={`/directory/join?b=${b.slug}`} className="underline">Claim it</a> to write your own.</p></section>}
           {b.description && <section data-fx="reveal" className="mt-8"><h2 className="pf-display text-[24px] font-black" style={{ color: ink }}>About {b.name}</h2><p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed text-gray-800">{mdStrip(b.description)}</p></section>}
@@ -324,9 +316,22 @@ export default async function BusinessPage({ params, searchParams }: { params: {
           ) : null}
 
 
+          <div className={`mt-8 grid gap-5 ${canMessage ? "lg:grid-cols-2" : ""} [&>section]:mt-0`}>
+          <AskBiz slug={b.slug} name={b.name} acc={acc} hasHours={!!b.hours} hasReviews={b.rating_count > 0} canMessage={canMessage} />
+          {canMessage && (
+            <section className="scroll-mt-24 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5" id="message">
+              <h2 className="pf-display text-[21px] font-black" style={{ color: ink }}>Message / Request a Quote</h2>
+              <p className="mb-3 mt-1 text-[14.5px] text-gray-600">Ask a question or request a quote. Your message goes straight to the owner; it&apos;s free.</p>
+              <SiteContact slug={b.slug} acc={acc} enabled endpoint="/api/directory/message" />
+            </section>
+          )}
+          </div>
+
+          {(timeline.length >= 2 || news.length > 0) && (
+          <div className={`mt-8 grid gap-5 ${timeline.length >= 2 && news.length > 0 ? "lg:grid-cols-2" : ""}`}>
           {timeline.length >= 2 && (
-            <section data-fx="reveal" className="mt-8">
-              <h2 className="pf-display text-[24px] font-black" style={{ color: ink }}>Timeline</h2>
+            <section data-fx="reveal" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
+              <h2 className="pf-display text-[21px] font-black" style={{ color: ink }}>Our Timeline</h2>
               <ol className="relative mt-4 space-y-4 border-l-2 pl-6" style={{ borderColor: `${acc}55` }}>
                 {timeline.map((t, i) => (
                   <li key={i} className="relative">
@@ -340,12 +345,14 @@ export default async function BusinessPage({ params, searchParams }: { params: {
           )}
 
           {news.length > 0 && (
-            <section data-fx="reveal" className="mt-8">
-              <h2 className="pf-display text-[24px] font-black" style={{ color: ink }}>{b.name} in the news</h2>
+            <section data-fx="reveal" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
+              <h2 className="pf-display text-[21px] font-black" style={{ color: ink }}>In the News</h2>
               <ul className="mt-3 space-y-2">
                 {news.map((n) => <li key={n.slug} className="border-l-4 bg-white p-3 shadow-sm" style={{ borderColor: acc }}><a href={`/${n.category}/${n.slug}`} className="font-bold hover:underline">{n.title}</a><span className="block text-[12.5px] text-gray-500">{new Date(n.published_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} · {site.name}</span></li>)}
               </ul>
             </section>
+          )}
+          </div>
           )}
 
           <section data-fx="reveal" className="mt-8" id="reviews">
@@ -390,6 +397,16 @@ export default async function BusinessPage({ params, searchParams }: { params: {
               {faqs.map(([q, a]) => <details key={q} className="p-4"><summary className="cursor-pointer text-[16px] font-bold">{q}</summary><p className="mt-2 text-[15px] text-gray-700">{a}</p></details>)}
             </div>
           </section>
+          {(!b.claimed || !pro) && (
+            <section className="mt-8 flex flex-wrap items-center gap-4 rounded-2xl p-5 text-white shadow" style={{ background: ink }}>
+              <span className="text-[30px]" aria-hidden>{b.claimed ? "✓" : "🏪"}</span>
+              <div className="min-w-0 flex-1">
+                <p className="pf-display text-[20px] font-black">{b.claimed ? "Get Verified Pro: $9/month" : "Is this your business? Claim it free."}</p>
+                <p className="text-[14px] opacity-85">{b.claimed ? "A ✓ Verified mark, your team and services, a Book online button and ready-written review replies." : "Update your details, add photos and your logo, and reply to reviews. Free, in two minutes."}</p>
+              </div>
+              <a href={b.claimed ? "/directory/owner" : `/directory/join?b=${b.slug}`} className="rounded-full px-5 py-2.5 text-[14.5px] font-black" style={{ background: acc }}>{b.claimed ? "Get Verified Pro ›" : "Claim your business ›"}</a>
+            </section>
+          )}
         </div>
 
         <aside className="space-y-5">
