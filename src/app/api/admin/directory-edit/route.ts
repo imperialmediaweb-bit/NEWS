@@ -7,10 +7,31 @@ import pool from "@/lib/db";
  *   GET ?id=123&name=New%20Name&website=https://...   -> update those fields
  */
 export const dynamic = "force-dynamic";
+// the cron secret, or a separate directory-admin key (ADMIN_API_KEY) that can be changed without touching cron
+function authorized(req: NextRequest) {
+  const key = req.nextUrl.searchParams.get("key") || req.headers.get("authorization")?.replace("Bearer ", "") || "";
+  return !!key && [process.env.CRON_SECRET, process.env.ADMIN_API_KEY].some((k) => !!k && k.length >= 20 && key === k);
+}
+
+/** POST ?id=123 with an image body (JPEG/PNG/WebP): the listing's photo or logo, kept in R2. */
+export async function POST(req: NextRequest) {
+  if (!authorized(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const id = Number(req.nextUrl.searchParams.get("id"));
+  const buf = Buffer.from(await req.arrayBuffer());
+  if (!id || buf.length < 1000 || buf.length > 8e6) return NextResponse.json({ error: "id and an image up to 8 MB are required" }, { status: 400 });
+  const sharp = (await import("sharp")).default;
+  const img = await sharp(buf).rotate().resize(1200, 1200, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 86, mozjpeg: true }).toBuffer().catch(() => null);
+  if (!img) return NextResponse.json({ error: "not an image" }, { status: 400 });
+  const { r2Put, r2Url } = await import("@/lib/r2");
+  const k = `listing-photos/${id}-${Date.now().toString(36)}.jpg`;
+  await r2Put(k, new Uint8Array(img), "image/jpeg");
+  const { rows } = await pool.query(`UPDATE businesses SET photo_url = $2, updated_at = now() WHERE id = $1 RETURNING id, name, slug, photo_url`, [id, r2Url(k)]);
+  return NextResponse.json({ updated: rows[0] || null });
+}
+
 export async function GET(req: NextRequest) {
   const p = req.nextUrl.searchParams;
-  const key = p.get("key") || req.headers.get("authorization")?.replace("Bearer ", "");
-  if (!process.env.CRON_SECRET || key !== process.env.CRON_SECRET) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!authorized(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   // ?stuck=1: listings still 'pending' with no request waiting in the approval queue (nobody can approve them there)
   if (p.get("stuck") === "1") {
     const { rows } = await pool.query(
