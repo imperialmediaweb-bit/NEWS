@@ -17,12 +17,22 @@ const stars = (cx: number, y: number, size: number, rating: number | null) => {
 
 export function kitSvg(kind: "window" | "car" | "social" | "door" | "tent" | "card", d: KitData): string {
   const guide = `${d.state.toUpperCase()} BUSINESS GUIDE`;
-  const head = d.claimed ? "VERIFIED BUSINESS" : "FIND US HERE";
   const rate = d.rating ? `${d.rating.toFixed(1)} · ${d.reviews} reader review${d.reviews === 1 ? "" : "s"}` : "Scan to leave the first review";
-  const nm = (n: number) => (d.name.length > n ? `${d.name.slice(0, n - 1)}…` : d.name);
+  // the "{STATE} BUSINESS GUIDE" line, kept inside maxW
+  const guideLine = (cx: number, y: number, maxW: number, fs: number, ls: number) => {
+    const est = guide.length * (0.7 * fs + ls), k = Math.min(1, maxW / est), f = fs * Math.max(k, 0.8), l = ls * k;
+    const fit = guide.length * (0.7 * f + l) > maxW ? ` textLength="${maxW}" lengthAdjust="spacingAndGlyphs"` : "";
+    return `<text x="${cx}" y="${y}" text-anchor="middle" font-family="Arial,sans-serif" font-size="${f.toFixed(1)}" font-weight="800" letter-spacing="${l.toFixed(1)}" fill="${d.acc}"${fit}>${x(guide)}</text>`;
+  };
+  // the business name, shrunk to fit inside maxW (and squeezed exactly to it if still too wide), never over the gold rules
+  const name = (cx: number, y: number, maxW: number, maxFs: number, fill: string, anchor = "middle") => {
+    const t = d.name.length > 48 ? `${d.name.slice(0, 47)}…` : d.name, per = 0.56;
+    const fs = Math.max(maxFs * 0.55, Math.min(maxFs, maxW / (t.length * per)));
+    const fit = t.length * per * fs > maxW ? ` textLength="${maxW}" lengthAdjust="spacingAndGlyphs"` : "";
+    return `<text x="${cx}" y="${y}" text-anchor="${anchor}" font-family="Georgia,serif" font-size="${fs.toFixed(1)}" font-weight="700" fill="${fill}"${fit}>${x(t)}</text>`;
+  };
   const logo = (lx: number, ly: number, lw: number, lh: number) => logoAt(d.siteSlug, lx, ly, lw, lh) || `<text x="${lx + lw / 2}" y="${ly + lh * 0.65}" text-anchor="middle" font-family="Georgia,serif" font-size="${Math.round(lh * 0.4)}" font-weight="700" fill="${d.ink}">${x(d.siteName)}</text>`;
   const qr = (qx: number, qy: number, s: number) => `<svg x="${qx}" y="${qy}" width="${s}" height="${s}" viewBox="${d.qrViewBox}">${d.qrInner}</svg>`;
-  const pill = (cx: number, y: number, w: number, h: number, fs: number) => `<rect x="${cx - w / 2}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="${d.claimed ? "#15803d" : d.acc}"/><text x="${cx}" y="${y + h * 0.66}" text-anchor="middle" font-family="Arial,sans-serif" font-size="${fs}" font-weight="800" letter-spacing="2" fill="#ffffff">${d.claimed ? "✓ " : ""}${head}</text>`;
   const shadow = `<defs><filter id="sh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="10" stdDeviation="18" flood-color="#000" flood-opacity=".28"/></filter>
 <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a6a1f"/><stop offset=".28" stop-color="#f7e08b"/><stop offset=".5" stop-color="#b8892b"/><stop offset=".72" stop-color="#f3d77a"/><stop offset="1" stop-color="#8a6a1f"/></linearGradient>
 <linearGradient id="goldText" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a7418"/><stop offset=".5" stop-color="#6e4f0c"/><stop offset="1" stop-color="#8a6512"/></linearGradient>
@@ -66,7 +76,7 @@ export function kitSvg(kind: "window" | "car" | "social" | "door" | "tent" | "ca
 ${logo(310, 120, 380, 170)}
 ${ribbon(500, 298, 400, 64, 24)}
 ${qr(350, 388, 300)}
-<text x="500" y="740" text-anchor="middle" font-family="Georgia,serif" font-size="${d.name.length > 24 ? 32 : 40}" font-weight="700" fill="url(#goldText)">${x(nm(32))}</text>
+${name(500, 740, 540, 40, "url(#goldText)")}
 <text x="500" y="790" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#374151">Scan for reviews &amp; hours · ${year}</text></svg>`;
   }
   if (kind === "tent") {
@@ -74,7 +84,7 @@ ${qr(350, 388, 300)}
     const W = 1100, H = 1700, half = (rot: boolean) => `<g${rot ? ` transform="rotate(180 550 425)"` : ""}>
 ${card(40, 40, 1020, 770, 30)}
 ${logo(80, 70, 360, 150)}
-<text x="270" y="270" text-anchor="middle" font-family="Arial,sans-serif" font-size="19" font-weight="800" letter-spacing="4" fill="${d.acc}">${x(guide)}</text>
+${guideLine(270, 270, 400, 19, 4)}
 <text x="80" y="400" font-family="Georgia,serif" font-size="60" font-weight="700" fill="url(#goldText)">Enjoyed your visit?</text>
 <text x="80" y="470" font-family="Arial,sans-serif" font-size="34" fill="#374151">Scan and leave us a quick review</text>
 ${stars(260, 520, 40, null).replace(/#d1d5db/g, "#f5b301")}
@@ -92,7 +102,7 @@ ${half(true)}<line x1="0" y1="850" x2="${W}" y2="850" stroke="#9ca3af" stroke-wi
 ${shadow}<rect width="${W}" height="${H}" rx="24" fill="url(#ivory)"/><rect x="0" y="0" width="${W}" height="${H}" rx="24" fill="none" stroke="${d.ink}" stroke-width="10"/><rect x="14" y="14" width="${W - 28}" height="${H - 88}" rx="14" fill="none" stroke="url(#gold)" stroke-width="3"/><rect x="0" y="${H - 60}" width="${W}" height="60" fill="${d.ink}"/><rect x="0" y="${H - 62}" width="${W}" height="4" fill="url(#gold)"/>
 <text x="40" y="95" font-family="Georgia,serif" font-size="50" font-weight="700" fill="url(#goldText)">Thank you!</text>
 <text x="40" y="150" font-family="Arial,sans-serif" font-size="28" fill="#374151">How did we do? Scan to leave a review.</text>
-<text x="40" y="235" font-family="Georgia,serif" font-size="${d.name.length > 24 ? 28 : 36}" font-weight="700" fill="${d.ink}">${x(nm(32))}</text>
+${name(40, 235, 590, 36, d.ink, "start")}
 ${stars(165, 265, 34, null).replace(/#d1d5db/g, "#f5b301")}
 ${logo(40, 335, 300, 120)}
 ${seal(470, 400, 62)}
@@ -105,10 +115,10 @@ ${qr(660, 60, 340)}
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${shadow}${bg}
 ${card(120, 230, 760, 1040, 40)}
 ${logo(260, 262, 480, 190)}
-<text x="500" y="490" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" font-weight="800" letter-spacing="7" fill="${d.acc}">${x(guide)}</text>
+${guideLine(500, 490, 620, 27, 7)}
 <rect x="300" y="510" width="400" height="3" fill="${d.ink}" opacity=".15"/>
 ${qr(320, 540, 360)}
-<text x="500" y="975" text-anchor="middle" font-family="Georgia,serif" font-size="${d.name.length > 26 ? 40 : 50}" font-weight="700" fill="url(#goldText)">${x(nm(34))}</text>
+${name(500, 975, 630, 50, "url(#goldText)")}
 ${stars(500, 1000, 34, d.rating)}
 <text x="500" y="1080" text-anchor="middle" font-family="Arial,sans-serif" font-size="28" fill="#374151">${x(rate)}</text>
 ${ribbon(500, 1115, 520, 82, 31)}
@@ -121,8 +131,8 @@ ${seal(500, 118, 92)}
 ${card(90, 150, 1320, 700, 44)}
 ${qr(150, 225, 550)}
 ${logo(760, 190, 560, 210)}
-<text x="1040" y="440" text-anchor="middle" font-family="Arial,sans-serif" font-size="30" font-weight="800" letter-spacing="7" fill="${d.acc}">${x(guide)}</text>
-<text x="1040" y="540" text-anchor="middle" font-family="Georgia,serif" font-size="${d.name.length > 20 ? 42 : 58}" font-weight="700" fill="url(#goldText)">${x(nm(30))}</text>
+${guideLine(1040, 440, 600, 30, 7)}
+${name(1040, 540, 620, 58, "url(#goldText)")}
 ${stars(1040, 568, 36, d.rating)}
 <text x="1040" y="655" text-anchor="middle" font-family="Arial,sans-serif" font-size="30" fill="#374151">${x(rate)}</text>
 ${ribbon(1040, 688, 500, 78, 29)}
@@ -133,11 +143,11 @@ ${seal(1335, 175, 100)}
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${shadow}${bg}
 ${card(140, 110, 800, 860, 44)}
 ${logo(300, 135, 480, 170)}
-<text x="540" y="345" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" font-weight="800" letter-spacing="6" fill="${d.acc}">${x(guide)}</text>
+${guideLine(540, 345, 650, 25, 6)}
 ${ribbon(540, 368, 470, 70, 26)}
 ${qr(395, 470, 290)}
 ${seal(915, 135, 100)}
-<text x="540" y="830" text-anchor="middle" font-family="Georgia,serif" font-size="50" font-weight="700" fill="url(#goldText)">${x(nm(26))}</text>
+${name(540, 830, 670, 50, "url(#goldText)")}
 ${stars(540, 852, 30, d.rating)}
 <text x="540" y="935" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#374151">${x(rate)} · ${x(d.domain)}</text></svg>`;
 }
