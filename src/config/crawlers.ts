@@ -30,33 +30,15 @@ export const BLOCKED_SEO_CRAWLERS = [
 ];
 
 /**
- * AI crawlers that collect training data.
+ * AI crawlers we refuse: none.
  *
- * Note which ones are NOT here: OAI-SearchBot, ChatGPT-User and
- * PerplexityBot fetch pages to answer a question someone is asking right now,
- * and they cite the source. That sends readers. Blocking the training
- * crawlers while leaving the answering ones alone is deliberate.
+ * The network wants to be known and recommended by every AI assistant
+ * (ChatGPT, Claude, Gemini, Perplexity, Copilot, Meta AI, Apple, Amazon,
+ * Mistral...), from what their models learn as well as from live search, so
+ * training crawlers (GPTBot, ClaudeBot, CCBot, Bytespider...) are welcome
+ * like the answering ones. Add a name here to refuse one again.
  */
-export const BLOCKED_AI_CRAWLERS = [
-  "GPTBot",
-  "CCBot",
-  "ClaudeBot",
-  "anthropic-ai",
-  "Claude-Web",
-  "Bytespider",
-  "Omgilibot",
-  "cohere-ai",
-  // the rest of what Cloudflare's managed robots.txt used to refuse (training
-  // crawlers); Google-Extended is NOT here on purpose: it lets Gemini answers
-  // cite the papers, and PerplexityBot / OAI-SearchBot / ChatGPT-User stay open
-  "Amazonbot",
-  "Applebot-Extended",
-  "meta-externalagent",
-  "Diffbot",
-  "MistralAI-Training",
-  "Google-CloudVertexBot",
-  "GoogleOther",
-];
+export const BLOCKED_AI_CRAWLERS: string[] = [];
 
 /**
  * Search engines we decline.
