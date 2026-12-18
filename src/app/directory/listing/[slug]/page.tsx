@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { rcPhase, voteLink, rcDate, RC_YEAR, RC_CLOSES } from "@/lib/readers-choice";
 import { proActive, type Profile } from "@/lib/verified-pro";
+import { expressScore } from "@/lib/express-score";
+import pool from "@/lib/db";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { slugMovedTo, getBusiness, reviewsOf, listBusinesses, isSpotlight, ratingOf, bizHref, collapseChains, categoryPhoto, nearby, storiesAbout, liveDeals } from "@/lib/directory";
 import { catBySlug } from "@/lib/directory-categories";
@@ -94,6 +96,15 @@ export default async function BusinessPage({ params, searchParams }: { params: {
   if (b.website) faqs.push([`Does ${b.name} have a website?`, `Yes: ${host || b.website}.`]);
   faqs.push([`Is ${b.name} a good ${one}?`, b.rating_count ? `${b.name} has ${rating} out of 5 stars from ${b.rating_count} verified reader review${b.rating_count === 1 ? "" : "s"} on ${site.name}.` : `${b.name} has no reviews on ${site.name} yet. If you've been a customer, you can write the first review.`]);
 
+  // Express Score, shown with its parts: the same number that orders the town's lists
+  const score = expressScore(b);
+  // the owner's story: their "Meet the owner" interview, shown on the profile with the photo
+  const { rows: storyRows } = await pool.query<{ title: string; slug: string; category: string; summary: string | null; featured_image: string | null }>(
+    `SELECT a.title, a.slug, a.category, a.summary, a.featured_image FROM paid_orders o JOIN sites s ON s.slug = o.site_slug
+       JOIN articles a ON a.site_id = s.id AND (a.category || '/' || a.slug) = o.article_slug
+      WHERE o.product = 'owner_interview' AND o.status = 'published' AND o.site_slug = $1 AND lower(o.business) = lower($2) ORDER BY o.id DESC LIMIT 1`,
+    [site.slug, b.name]).catch(() => ({ rows: [] }));
+  const story = storyRows[0];
   // Verified Pro: the owner's profile (founded, team, services, rates), shown only while it is on
   const pro = await proActive(b.id).catch(() => false);
   const prof: Profile = pro ? (((b as { profile?: Profile | null }).profile) || {}) : {};
@@ -197,6 +208,38 @@ export default async function BusinessPage({ params, searchParams }: { params: {
               </div>
             ))}
           </div>
+
+          {/* Express Score: what it is made of; it cannot be bought */}
+          <section className="mt-5 flex flex-col gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5 sm:flex-row sm:items-center" aria-label="Express Score">
+            <div className="flex shrink-0 items-center gap-4">
+              <div className="grid h-[84px] w-[84px] place-items-center rounded-full" style={{ background: `conic-gradient(${acc} ${score.total * 3.6}deg, #e5e7eb 0deg)` }}>
+                <div className="grid h-[66px] w-[66px] place-items-center rounded-full bg-white text-[26px] font-black">{score.total}</div>
+              </div>
+              <div><p className="text-[12px] font-black uppercase tracking-[.16em] text-gray-500">Express Score</p><p className="text-[15px] font-bold">out of 100</p></div>
+            </div>
+            <div className="min-w-0 flex-1">
+              {score.parts.map((pt) => (
+                <div key={pt.label} className="mb-1.5">
+                  <div className="flex justify-between text-[13px]"><span className="font-semibold">{pt.label}</span><span className="text-gray-500">{pt.points}/{pt.max}</span></div>
+                  <div className="mt-0.5 h-1.5 rounded bg-gray-200"><div className="h-1.5 rounded" style={{ width: `${Math.round((pt.points / pt.max) * 100)}%`, background: ink }} /></div>
+                </div>
+              ))}
+              <p className="mt-2 text-[12.5px] text-gray-500">From reader reviews, a complete profile and a confirmed owner. Nobody can pay for this score.</p>
+            </div>
+          </section>
+
+          {story && (
+            <section className="mt-5 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 sm:flex">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {story.featured_image && <img src={story.featured_image} alt={story.title} className="h-48 w-full object-cover sm:h-auto sm:w-56" loading="lazy" />}
+              <div className="p-5">
+                <p className="text-[12px] font-black uppercase tracking-[.16em]" style={{ color: acc }}>Meet the owner</p>
+                <h2 className="mt-1 text-[20px] font-black leading-snug">{story.title}</h2>
+                {story.summary && <p className="mt-2 line-clamp-3 text-[15px] text-gray-700">{story.summary}</p>}
+                <a href={`/${story.category}/${story.slug}`} className="mt-3 inline-block text-[15px] font-bold underline">Read the interview in {site.name} ›</a>
+              </div>
+            </section>
+          )}
 
           {deals.map((d) => (
             <div key={d.id} className="mb-6 rounded-xl border-2 border-dashed bg-white p-5" style={{ borderColor: acc }}>

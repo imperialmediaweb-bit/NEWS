@@ -28,6 +28,7 @@ export async function GET(req: NextRequest) {
     ]);
     for (const c of cats) urls.push(`${base}/directory/category/${c.category}`);
     for (const c of cities) urls.push(`${base}/directory/${c.city_slug}`);
+    for (const c of cities) urls.push(`${base}/directory/${c.city_slug}/open-now`);
     for (const c of cc) urls.push(`${base}/directory/${c.city_slug}/${c.category}`);
     for (const c of cc) if (c.n >= 5 && c.reviewed >= 3) urls.push(`${base}/directory/best/${c.city_slug}/${c.category}`);
     for (const b of biz) urls.push(`${base}/directory/listing/${b.slug}`);

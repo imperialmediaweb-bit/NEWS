@@ -66,6 +66,14 @@ export default async function CityDirectory({ params }: { params: { city: string
         popular={leaders.slice(0, 6).map((l) => { const c = DIR_CATEGORIES.find((x) => x.slug === l.category); return { slug: l.category, name: c?.name || l.category, icon: c?.icon || "" }; })}
         crumbs={<Crumbs domain={site.domain} items={[["Directory", "/directory"], [cityName, `/directory/${params.city}`]]} />} />
       <div className="bg-[#f6f5f1]">
+        <div className="mx-auto max-w-[1100px] px-4 pt-6">
+          <a href={`/directory/${params.city}/open-now`} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 transition hover:-translate-y-0.5">
+            <span className="relative flex h-3 w-3"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" /><span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-500" /></span>
+            <span className="text-[16.5px] font-black">Open now in {cityName}</span>
+            <span className="text-[14px] text-gray-500">restaurants, pharmacies, shops and services open at this minute</span>
+            <span className="ml-auto shrink-0 font-black" style={{ color: acc }}>See ›</span>
+          </a>
+        </div>
         <LeaderBoards leaders={leaders} city={cityName} citySlug={params.city} acc={acc} photos={photos} />
         <section className="mx-auto max-w-[1160px] px-4 pb-12">
           <p className="text-[12.5px] font-black uppercase tracking-[.2em]" style={{ color: acc }}>Explore {cityName}</p>
