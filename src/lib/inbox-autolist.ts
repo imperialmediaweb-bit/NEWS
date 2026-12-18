@@ -57,9 +57,9 @@ export async function autoList(site: SiteConfig, from: string, v: AutoAsk, dry: 
   if (webHost !== fromDomain && !html.toLowerCase().includes(fromDomain)) return { why: "the website does not name the sender's domain" };
   const words = name.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !/^(llc|inc|the|and|company|corp|ltd)$/.test(w));
   if (!words.length || words.filter((w) => text.includes(w)).length < Math.ceil(words.length * 0.6)) return { why: "the website does not show the business name" };
-  // the business belongs to this paper's state: its website names the town or the state
+  // the business belongs to this paper's state: its website names the state, or an address ending in "TX 75001"
   const st = site.state.toLowerCase(), ab = String(site.stateAbbr || "").toLowerCase();
-  if (!text.includes(city.toLowerCase()) && !text.includes(st) && !(ab && new RegExp(`[,\\s]${ab}[\\s,.]+\\d{5}`).test(text))) return { why: `the website does not mention ${city} or ${site.state}` };
+  if (!text.includes(st) && !(ab && new RegExp(`[,\\s]${ab}[\\s,.]+\\d{5}`).test(text))) return { why: `the website does not mention ${site.state}` };
   const { bannedReason } = await import("@/lib/paid");
   if (bannedReason(name, String(v.description || ""), v.website || "")) return { why: "not accepted in the directory" };
   const digits = String(v.phone || "").replace(/\D/g, "").slice(-10);
