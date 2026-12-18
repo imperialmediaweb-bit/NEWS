@@ -22,8 +22,8 @@ export async function GET(req: NextRequest) {
   const qr = await QRCode.toString(url, { type: "svg", margin: 1, color: { dark: ink, light: "#ffffff" }, errorCorrectionLevel: "M" });
   // window and car stickers, and a square post for Facebook / Instagram: the paper's artwork, our text and logo, a real QR
   const fmt = req.nextUrl.searchParams.get("format");
-  if (fmt === "window" || fmt === "car" || fmt === "social") {
-    const pageUrl = `https://${site.domain}/directory/listing/${b.slug}?utm_source=${fmt === "social" ? "social" : `sticker_${fmt}`}`;
+  if (fmt === "window" || fmt === "car" || fmt === "social" || fmt === "door" || fmt === "tent" || fmt === "card") {
+    const pageUrl = `https://${site.domain}/directory/listing/${b.slug}?utm_source=${fmt === "social" ? "social" : `sticker_${fmt}`}${fmt === "tent" || fmt === "card" ? "#review" : ""}`;
     const q2 = await QRCode.toString(pageUrl, { type: "svg", margin: 1, color: { dark: ink, light: "#ffffff" }, errorCorrectionLevel: "M" });
     const { kitArtData } = await import("@/lib/kit-art");
     const { kitSvg } = await import("@/lib/kit-svg");
@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
       siteSlug: site.slug, siteName: site.name, domain: site.domain, state: site.state, ink, acc, name: b.name, claimed: b.claimed,
       rating: b.rating_count ? b.rating_sum / b.rating_count : null, reviews: b.rating_count,
       qrInner: q2.replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, ""), qrViewBox: (q2.match(/viewBox="([^"]+)"/) || [])[1] || "0 0 33 33",
-      art: await kitArtData(site.slug, fmt).catch(() => null),
+      art: fmt === "window" || fmt === "car" || fmt === "social" ? await kitArtData(site.slug, fmt).catch(() => null) : null,
     });
     return new Response(svg, { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=3600", ...(req.nextUrl.searchParams.get("download") ? { "Content-Disposition": `attachment; filename="${b.slug}-${fmt}.svg"` } : {}) } });
   }

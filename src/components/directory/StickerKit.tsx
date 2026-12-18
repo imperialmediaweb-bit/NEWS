@@ -34,6 +34,13 @@ export default function StickerKit({ token, businessId, slug, domain, siteName, 
           <img src={`/api/directory/qr?b=${slug}&format=car`} alt="Car sticker" className="mx-auto h-36 w-auto object-contain" loading="lazy" />
           <span className="mt-2 block text-[14px] font-bold">Car / van sticker ↓</span>
         </a>
+        {([["door", "Round door decal", "h-36"], ["tent", "Table tent (fold in half)", "h-36"], ["card", "Thank-you card for customers", "h-24"]] as const).map(([f, label, h]) => (
+          <a key={f} href={`/api/directory/qr?b=${slug}&format=${f}&download=1`} className="rounded-xl border border-gray-200 p-3 text-center hover:border-gray-900">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/api/directory/qr?b=${slug}&format=${f}`} alt={label} className={`mx-auto ${h} w-auto`} loading="lazy" />
+            <span className="mt-2 block text-[14px] font-bold">{label} ↓</span>
+          </a>
+        ))}
         <a href={`/directory/certificate/${slug}`} target="_blank" rel="noopener" className="rounded-xl border border-gray-200 p-3 text-center hover:border-gray-900">
           <span className="grid h-36 place-items-center rounded-lg bg-[#f8f3e6] text-[46px]" aria-hidden>📜</span>
           <span className="mt-2 block text-[14px] font-bold">Certificate (print / PDF) ↗</span>
