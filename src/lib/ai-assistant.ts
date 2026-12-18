@@ -65,7 +65,8 @@ export function cleanServices(v: unknown): Service[] {
   return v.slice(0, 15).map((x) => {
     const o = (x || {}) as Record<string, unknown>;
     const minutes = [15, 30, 45, 60, 90, 120].includes(Number(o.minutes)) ? Number(o.minutes) : 30;
-    return { name: String(o.name || "").replace(/[<>]/g, "").trim().slice(0, 60), minutes, price: String(o.price || "").replace(/[<>]/g, "").trim().slice(0, 30) || undefined };
+    const clean = (v: unknown, n: number) => String(v || "").replace(/<[^>]*>/g, "").replace(/[<>]/g, "").trim().slice(0, n);
+    return { name: clean(o.name, 60), minutes, price: clean(o.price, 30) || undefined };
   }).filter((x) => x.name.length > 1);
 }
 

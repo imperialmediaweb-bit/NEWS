@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
   await aiSchema();
   if (body.action === "save") {
     const services = cleanServices(body.services);
-    const greeting = String(body.greeting || "").replace(/[<>]/g, "").trim().slice(0, 200) || null;
+    const greeting = String(body.greeting || "").replace(/<[^>]*>/g, "").replace(/[<>]/g, "").trim().slice(0, 200) || null;
     const ical = String(body.ical_url || "").trim().replace(/^webcal:/i, "https:").slice(0, 600);
     if (ical && !/^https:\/\/\S+$/.test(ical)) return NextResponse.json({ error: "The calendar link should start with https:// (Google: Settings › your calendar › Secret address in iCal format)." }, { status: 400 });
     await pool.query(`UPDATE businesses SET ai_services = $2, ai_greeting = $3, ai_ical_url = $4, ai_feed_key = COALESCE(ai_feed_key, $5), updated_at = now() WHERE id = $1`, [biz.id, JSON.stringify(services), greeting, ical || null, newToken()]);
