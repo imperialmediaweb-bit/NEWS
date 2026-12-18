@@ -72,6 +72,7 @@ export function dirSchema() {
     ALTER TABLE directory_imports ADD COLUMN IF NOT EXISTS groups_done TEXT[] NOT NULL DEFAULT '{}';
     ALTER TABLE directory_imports ADD COLUMN IF NOT EXISTS heartbeat TIMESTAMPTZ;
     ALTER TABLE business_claims ADD COLUMN IF NOT EXISTS source_info TEXT;
+    ALTER TABLE businesses ADD COLUMN IF NOT EXISTS logo_url TEXT;
     ALTER TABLE business_claims ADD COLUMN IF NOT EXISTS reviewed_by VARCHAR(10);
     ALTER TABLE business_claims ADD COLUMN IF NOT EXISTS ip_hash TEXT;
     ALTER TABLE business_claims ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ;

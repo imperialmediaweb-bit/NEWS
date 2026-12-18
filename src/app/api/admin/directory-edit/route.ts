@@ -13,7 +13,7 @@ function authorized(req: NextRequest) {
   return !!key && [process.env.CRON_SECRET, process.env.ADMIN_API_KEY].some((k) => !!k && k.length >= 20 && key === k);
 }
 
-/** POST ?id=123 with an image body (JPEG/PNG/WebP): the listing's photo or logo, kept in R2. */
+/** POST ?id=123 with an image body (JPEG/PNG/WebP): the listing's main photo, or with &logo=1 its logo, kept in R2. */
 export async function POST(req: NextRequest) {
   if (!authorized(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const id = Number(req.nextUrl.searchParams.get("id"));
@@ -23,9 +23,11 @@ export async function POST(req: NextRequest) {
   const img = await sharp(buf).rotate().resize(1200, 1200, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 86, mozjpeg: true }).toBuffer().catch(() => null);
   if (!img) return NextResponse.json({ error: "not an image" }, { status: 400 });
   const { r2Put, r2Url } = await import("@/lib/r2");
-  const k = `listing-photos/${id}-${Date.now().toString(36)}.jpg`;
+  const logo = req.nextUrl.searchParams.get("logo") === "1";
+  const k = `listing-${logo ? "logos" : "photos"}/${id}-${Date.now().toString(36)}.jpg`;
   await r2Put(k, new Uint8Array(img), "image/jpeg");
-  const { rows } = await pool.query(`UPDATE businesses SET photo_url = $2, updated_at = now() WHERE id = $1 RETURNING id, name, slug, photo_url`, [id, r2Url(k)]);
+  await pool.query(`ALTER TABLE businesses ADD COLUMN IF NOT EXISTS logo_url TEXT`);
+  const { rows } = await pool.query(`UPDATE businesses SET ${logo ? "logo_url" : "photo_url"} = $2, updated_at = now() WHERE id = $1 RETURNING id, name, slug, photo_url, logo_url`, [id, r2Url(k)]);
   return NextResponse.json({ updated: rows[0] || null });
 }
 
@@ -79,7 +81,7 @@ export async function GET(req: NextRequest) {
     if (bu && !/^https:\/\/[^\s<>"]+$/.test(bu)) return NextResponse.json({ error: "booking_url must be an https link" }, { status: 400 });
     vals.push(bu.slice(0, 300) || null); sets.push(`booking_url = $${vals.length}`);
   }
-  for (const f of ["name", "website", "phone", "address", "owner_email", "hours", "zip", "facebook", "instagram"]) {
+  for (const f of ["name", "website", "phone", "address", "owner_email", "hours", "zip", "facebook", "instagram", "photo_url", "logo_url"]) {
     const v = p.get(f);
     if (v !== null) { vals.push(v.slice(0, 300) || null); sets.push(`${f} = $${vals.length}`); }
   }

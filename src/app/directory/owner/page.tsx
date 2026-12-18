@@ -5,6 +5,7 @@ import ProEditor from "@/components/directory/ProEditor";
 import PhotoPack from "@/components/directory/PhotoPack";
 import AssistantPanel from "@/components/directory/AssistantPanel";
 import GrowPanel from "@/components/directory/GrowPanel";
+import LogoUpload from "@/components/directory/LogoUpload";
 import { aiSchema, cleanServices, hhmm, newToken } from "@/lib/ai-assistant";
 import { packOf } from "@/lib/photo-pack";
 import { proSchema, type Profile } from "@/lib/verified-pro";
@@ -148,6 +149,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
               <h2 className="text-[26px] font-black"><a href={`/directory/listing/${b.slug}`} className="hover:underline">{b.name}</a></h2>
               <p className="text-[14px] text-gray-500">{cat?.icon} {cat?.name} · {b.city}{isSpotlight(b as never) ? " · ★ Business Spotlight" : ""}</p>
               <p className="mt-4 bg-white p-4 text-[15px] shadow-sm">✅ Your page is live on {site.name} and open to Google, Bing and AI assistants like ChatGPT, Perplexity and Gemini, so customers can find you when they search.</p>
+              <LogoUpload token={searchParams.t!} businessId={b.id as number} current={(b as unknown as { logo_url?: string | null }).logo_url || null} acc={acc} />
               <GrowPanel siteName={site.name} slug={String(b.slug)} city={String(b.city)} catName={cat?.name || "businesses"} acc={acc} ink={ink}
                 standing={standing ? { position: standing.position, total: standing.total } : null} views={Number((stats as Record<string, number>)?.view || 0)}
                 has={{ spotlight: isSpotlight(b as never), pro: (b as unknown as { pro_status?: string }).pro_status === "active", ai: (b as unknown as { ai_status?: string }).ai_status === "active" }} />

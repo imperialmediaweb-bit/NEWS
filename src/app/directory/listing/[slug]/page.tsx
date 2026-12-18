@@ -180,6 +180,10 @@ export default async function BusinessPage({ params, searchParams }: { params: {
               {photo?.credit && !b.photo_url && <p className="absolute bottom-1.5 right-3 text-[10.5px] text-white opacity-70">{photo.credit}</p>}
             </div>
             <div className="p-5 md:p-7">
+              {(b as { logo_url?: string | null }).logo_url && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={(b as { logo_url?: string | null }).logo_url!} alt={`${b.name} logo`} className="mb-3 h-16 w-16 rounded-full bg-white object-contain p-1 shadow ring-1 ring-black/10" />
+              )}
               <h1 className="pf-display text-[32px] font-black leading-[1.05] tracking-tight md:text-[44px]" style={{ color: ink }}>{b.name}{pro ? <span title="Verified Pro: owner-verified profile" className="ml-3 inline-block translate-y-[-5px] rounded-full bg-green-700 px-3 py-1 align-middle font-sans text-[13px] font-black text-white">✓ Verified</span> : b.claimed ? <span className="ml-3 inline-block translate-y-[-5px] rounded-full bg-gray-100 px-3 py-1 align-middle font-sans text-[12.5px] font-bold text-gray-700">✓ Claimed by owner</span> : null}</h1>
               <p className="mt-2 text-[16px] text-gray-700">{cat?.name} <span className="mx-1 text-gray-300">|</span> <Ic n="pin" size={15} className="-translate-y-px" /> {b.address ? "" : "Serves "}{b.city}, {site.stateAbbr}{b.address ? "" : " area"}</p>
               <div className="mt-2"><Stars value={rating} count={b.rating_count} size={20} /></div>
@@ -278,7 +282,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
                 <h2 className="pf-display text-[21px] font-black" style={{ color: ink }}>At a Glance</h2>
                 <dl className="mt-3 divide-y divide-gray-100 text-[14.5px]">
                   {([["📅", "Founded", prof.founded ? `${prof.founded} (${new Date().getFullYear() - prof.founded} years)` : ""], ["👥", "Team size", prof.employees], ["🏷️", "Price range", prof.price_range], ["💲", "Hourly rate", prof.hourly], ["🧰", "Minimum job", prof.min_project], ["💳", "Payment accepted", prof.payment], ["📍", "Areas served", prof.areas], ["🗣️", "Languages", prof.languages], ["🛡️", "Licences & insurance", prof.licenses]] as Array<[string, string, string | undefined]>)
-                    .filter(([, , v]) => v).map(([ic, k, v]) => <div key={k} className="flex gap-3 py-2"><dt className="w-[150px] shrink-0 font-bold"><span aria-hidden className="mr-2">{ic}</span>{k}</dt><dd className="text-gray-700">{v}</dd></div>)}
+                    .filter(([, , v]) => v).map(([ic, k, v]) => <div key={k} className="flex gap-3 py-2"><dt className="w-[132px] shrink-0 font-bold"><span aria-hidden className="mr-2">{ic}</span>{k}</dt><dd className="text-gray-700">{v}</dd></div>)}
                 </dl>
               </div>
               {prof.services?.length ? (
@@ -292,13 +296,13 @@ export default async function BusinessPage({ params, searchParams }: { params: {
                     <h2 className="pf-display text-[21px] font-black" style={{ color: ink }}>Meet the Owner</h2>
                     <div className="mt-3 flex gap-4">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {prof.owner.photo ? <img src={prof.owner.photo} alt={prof.owner.name} className="h-24 w-24 shrink-0 rounded-xl object-cover" loading="lazy" /> : <span className="grid h-24 w-24 shrink-0 place-items-center rounded-xl text-[30px] font-black text-white" style={{ background: ink }}>{prof.owner.name.slice(0, 1)}</span>}
+                      {prof.owner.photo || (b as { logo_url?: string | null }).logo_url ? <img src={prof.owner.photo || (b as { logo_url?: string | null }).logo_url!} alt={prof.owner.name} className={`h-24 w-24 shrink-0 rounded-xl ${prof.owner.photo ? "object-cover" : "bg-white object-contain p-1 ring-1 ring-black/10"}`} loading="lazy" /> : <span className="grid h-24 w-24 shrink-0 place-items-center rounded-xl text-[30px] font-black text-white" style={{ background: ink }}>{prof.owner.name.slice(0, 1)}</span>}
                       <div className="min-w-0">
                         <p className="pf-display text-[19px] font-black leading-tight">{prof.owner.name}</p>
                         {prof.owner.role && <p className="text-[13.5px] text-gray-600">{prof.owner.role}</p>}
-                        {prof.owner.quote && <p className="mt-2 text-[14px] italic leading-snug text-gray-800"><span className="pf-display mr-1 text-[22px] leading-none" style={{ color: acc }}>“</span>{prof.owner.quote}”</p>}
                       </div>
                     </div>
+                    {prof.owner.quote && <p className="mt-3 text-[14.5px] italic leading-snug text-gray-800"><span className="pf-display mr-1 text-[24px] leading-none" style={{ color: acc }}>“</span>{prof.owner.quote}”</p>}
                     {interview && <a href={`/${interview.slug}`} className="mt-3 inline-block text-[14px] font-bold" style={{ color: acc }}>Read the interview in {site.name} ›</a>}
                   </>)}
                   {prof.team?.length ? (<>

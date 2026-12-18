@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSiteByDomain } from "@/config/sites";
 import { ownerBusinesses } from "@/lib/directory-owner";
 
-/** An owner's or team member's portrait for the Verified Pro profile: square, small, kept in R2. Owner link token required. */
+/** An owner's or team member's portrait for the Verified Pro profile, or (kind=logo, free for every owner) the business logo. Owner link token required. */
 export const dynamic = "force-dynamic";
 const hits = new Map<string, number[]>();
 export async function POST(req: NextRequest) {
@@ -18,11 +18,19 @@ export async function POST(req: NextRequest) {
   arr.push(now); hits.set(String(biz.id), arr);
   const file = f?.get("photo");
   if (!(file instanceof Blob) || file.size < 1000 || file.size > 8e6) return NextResponse.json({ error: "Choose a photo (JPG or PNG, up to 8 MB)." }, { status: 400 });
+  const logo = f?.get("kind") === "logo";
   const sharp = (await import("sharp")).default;
-  const img = await sharp(Buffer.from(await file.arrayBuffer())).rotate().resize(400, 400, { fit: "cover", position: "attention" }).jpeg({ quality: 84, mozjpeg: true }).toBuffer().catch(() => null);
+  const src = sharp(Buffer.from(await file.arrayBuffer())).rotate();
+  // a logo is kept whole on white; a portrait is cropped square around the face
+  const img = await (logo ? src.resize(600, 600, { fit: "contain", background: "#ffffff" }).flatten({ background: "#ffffff" }) : src.resize(400, 400, { fit: "cover", position: "attention" })).jpeg({ quality: 86, mozjpeg: true }).toBuffer().catch(() => null);
   if (!img) return NextResponse.json({ error: "That file isn't a photo we can read." }, { status: 400 });
   const { r2Put, r2Url } = await import("@/lib/r2");
-  const k = `pro-people/${biz.id}-${Date.now().toString(36)}.jpg`;
+  const k = `${logo ? "listing-logos" : "pro-people"}/${biz.id}-${Date.now().toString(36)}.jpg`;
   await r2Put(k, new Uint8Array(img), "image/jpeg");
+  if (logo) {
+    const pool = (await import("@/lib/db")).default;
+    await pool.query(`ALTER TABLE businesses ADD COLUMN IF NOT EXISTS logo_url TEXT`);
+    await pool.query(`UPDATE businesses SET logo_url = $2, updated_at = now() WHERE id = $1`, [biz.id, r2Url(k)]);
+  }
   return NextResponse.json({ url: r2Url(k) });
 }
