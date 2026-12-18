@@ -71,6 +71,16 @@ export async function GET(req: NextRequest) {
   if (movedFrom && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(movedFrom)) await (await import("@/lib/directory")).recordSlugMove(id, movedFrom);
   // publish=1: a listing stuck at 'pending' (its request is no longer in the approval queue) goes live
   if (p.get("publish") === "1") sets.push("status = 'active'");
+  // unpublish=1: back to 'pending' (not listed, still reachable by its owner)
+  if (p.get("unpublish") === "1") sets.push("status = 'pending'");
+  // ai=on|off: switch the AI Assistant on or off by hand (a free trial, a test)
+  if (p.get("ai") === "on" || p.get("ai") === "off") { await (await import("@/lib/ai-assistant")).aiSchema(); sets.push(p.get("ai") === "on" ? "ai_status = 'active'" : "ai_status = 'canceled'"); }
+  // bookings=1: the assistant's appointment requests of this listing (admin view)
+  if (p.get("bookings") === "1") {
+    await (await import("@/lib/ai-assistant")).aiSchema();
+    const { rows } = await pool.query(`SELECT id, name, email, to_char(day, 'YYYY-MM-DD') AS day, minute, service, status, token, reminded_at, review_asked_at FROM assistant_bookings WHERE business_id = $1 ORDER BY id DESC LIMIT 20`, [id]);
+    return NextResponse.json({ bookings: rows });
+  }
   // claimed=1: the owner's listing, kept as it is by later imports
   if (p.get("claimed") === "1") sets.push("claimed = TRUE");
   // clear_location=1: no map pin (service-area businesses that don't want their street shown)
