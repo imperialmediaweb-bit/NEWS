@@ -111,6 +111,16 @@ export default async function BusinessPage({ params, searchParams }: { params: {
   // Verified Pro: the owner's profile (founded, team, services, rates), shown only while it is on
   const pro = await proActive(b.id).catch(() => false);
   const prof: Profile = pro ? (((b as { profile?: Profile | null }).profile) || {}) : {};
+  // the business's story on a line, only from what we know: founding, joining the guide, articles, Readers' Choice
+  const { rows: joinedRow } = await pool.query<{ created_at: string }>(`SELECT created_at FROM businesses WHERE id = $1`, [b.id]).catch(() => ({ rows: [] }));
+  const { rows: paidStories } = await pool.query<{ title: string; article_slug: string; published_at: string }>(`SELECT title, article_slug, published_at FROM paid_orders WHERE business_id = $1 AND status = 'published' AND article_slug IS NOT NULL ORDER BY published_at`, [b.id]).catch(() => ({ rows: [] }));
+  const timeline: Array<{ when: Date; text: string; href?: string }> = [
+    ...(prof.founded ? [{ when: new Date(Date.UTC(prof.founded, 0, 1)), text: `Founded in ${b.city}` }] : []),
+    ...(joinedRow[0] && (b.claimed || b.source === "owner") ? [{ when: new Date(joinedRow[0].created_at), text: `Joined the ${site.name} Business Guide` }] : []),
+    ...paidStories.map((x) => ({ when: new Date(x.published_at), text: `Featured in ${site.name}: ${x.title}`, href: `/${x.article_slug}` })),
+    ...news.map((n) => ({ when: new Date(n.published_at), text: `In the news: ${n.title}`, href: `/${n.category}/${n.slug}` })),
+    ...(rcPhase() === "open" ? [{ when: new Date(), text: `Nominated for Readers' Choice ${RC_YEAR}` }] : []),
+  ].sort((a, z) => a.when.getTime() - z.when.getTime());
   const canMessage = !!(b.claimed && (b as { owner_email?: string | null }).owner_email);
   // only what is true of this listing
   const badges: Array<[string, string]> = [
@@ -280,6 +290,21 @@ export default async function BusinessPage({ params, searchParams }: { params: {
             </section>
           ) : null}
 
+
+          {timeline.length >= 2 && (
+            <section data-fx="reveal" className="mt-8">
+              <h2 className="pf-display text-[24px] font-black" style={{ color: ink }}>Timeline</h2>
+              <ol className="relative mt-4 space-y-4 border-l-2 pl-6" style={{ borderColor: `${acc}55` }}>
+                {timeline.map((t, i) => (
+                  <li key={i} className="relative">
+                    <span className="absolute -left-[33px] top-1 h-4 w-4 rounded-full border-4 bg-white" style={{ borderColor: acc }} />
+                    <p className="text-[13px] font-black uppercase tracking-wider" style={{ color: acc }}>{t.when.getUTCMonth() === 0 && t.when.getUTCDate() === 1 && t.text.startsWith("Founded") ? t.when.getUTCFullYear() : t.when.toLocaleDateString("en-US", { month: "short", year: "numeric" })}</p>
+                    <p className="text-[15.5px] font-semibold">{t.href ? <a href={t.href} className="hover:underline">{t.text}</a> : t.text}</p>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
 
           {news.length > 0 && (
             <section data-fx="reveal" className="mt-8">
