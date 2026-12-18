@@ -5,7 +5,7 @@ import { getBusiness } from "@/lib/directory";
 import { TZ } from "@/config/timezones";
 import { llmJson } from "@/lib/llm-json";
 import { bizFacts } from "@/lib/biz-facts";
-import { aiSchema, slots, hhmm, newToken, cleanServices } from "@/lib/ai-assistant";
+import { aiSchema, slots, hhmm, newToken, cleanServices, busyFromIcal } from "@/lib/ai-assistant";
 
 /**
  * The AI Assistant of one business (only while its $9/month plan is active).
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
   await aiSchema();
   const b = await getBusiness(site.slug, String(body.slug || ""));
   if (!b) return NextResponse.json({ error: "Business not found." }, { status: 404 });
-  const biz = b as typeof b & { ai_status?: string | null; ai_services?: unknown; owner_email?: string | null };
+  const biz = b as typeof b & { ai_status?: string | null; ai_services?: unknown; owner_email?: string | null; ai_ical_url?: string | null };
   if (biz.ai_status !== "active") return NextResponse.json({ error: "This assistant is not switched on." }, { status: 403 });
   const tz = TZ[site.state] || "America/New_York";
   const services = cleanServices(biz.ai_services);
@@ -39,7 +39,8 @@ export async function POST(req: NextRequest) {
   if (body.action === "slots") {
     const svc = services.find((s) => s.name === body.service);
     const { rows } = await pool.query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, minute FROM assistant_bookings WHERE business_id = $1 AND day >= current_date AND status <> 'declined'`, [b.id]);
-    return NextResponse.json({ slots: bookable ? slots(b.hours, tz, rows, svc?.minutes || 30) : [] });
+    const busy = await busyFromIcal(biz.ai_ical_url, tz).catch(() => []);
+    return NextResponse.json({ slots: bookable ? slots(b.hours, tz, rows, svc?.minutes || 30, busy) : [] });
   }
 
   if (body.action === "book") {
@@ -49,7 +50,8 @@ export async function POST(req: NextRequest) {
     const svc = services.find((x) => x.name === body.service);
     if (!name || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) return NextResponse.json({ error: "Please add your name and email." }, { status: 400 });
     const { rows: taken } = await pool.query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, minute FROM assistant_bookings WHERE business_id = $1 AND day >= current_date AND status <> 'declined'`, [b.id]);
-    const ok = slots(b.hours, tz, taken, svc?.minutes || 30).some((d) => d.day === day && d.times.includes(minute));
+    const busy = await busyFromIcal(biz.ai_ical_url, tz).catch(() => []);
+    const ok = slots(b.hours, tz, taken, svc?.minutes || 30, busy).some((d) => d.day === day && d.times.includes(minute));
     if (!ok) return NextResponse.json({ error: "That time was just taken. Please pick another." }, { status: 409 });
     const { rows: n } = await pool.query(`SELECT COUNT(*)::int n FROM assistant_bookings WHERE business_id = $1 AND created_at > now() - interval '24 hours'`, [b.id]);
     if (n[0].n >= 40) return NextResponse.json({ error: "Too many requests today. Please call." }, { status: 429 });

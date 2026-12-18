@@ -19,7 +19,9 @@ export const aiSchema = () => (ready ??= pool.query(`ALTER TABLE businesses ADD 
   CREATE INDEX IF NOT EXISTS assistant_bookings_biz ON assistant_bookings (business_id, day);
   ALTER TABLE assistant_bookings ADD COLUMN IF NOT EXISTS reminded_at TIMESTAMPTZ;
   ALTER TABLE assistant_bookings ADD COLUMN IF NOT EXISTS review_asked_at TIMESTAMPTZ;
-  ALTER TABLE businesses ADD COLUMN IF NOT EXISTS ai_report_at TIMESTAMPTZ;`).catch(() => { ready = null; }));
+  ALTER TABLE businesses ADD COLUMN IF NOT EXISTS ai_report_at TIMESTAMPTZ;
+  ALTER TABLE businesses ADD COLUMN IF NOT EXISTS ai_ical_url TEXT;
+  ALTER TABLE businesses ADD COLUMN IF NOT EXISTS ai_feed_key TEXT;`).catch(() => { ready = null; }));
 
 export async function aiActive(businessId: number) {
   await aiSchema();
@@ -28,7 +30,7 @@ export async function aiActive(businessId: number) {
 }
 
 /** Bookable days and half-hour slots for the next 14 days, inside the opening hours, in the business's time zone. */
-export function slots(hours: string | null, tz: string, taken: Array<{ day: string; minute: number }> = [], minutes = 30) {
+export function slots(hours: string | null, tz: string, taken: Array<{ day: string; minute: number }> = [], minutes = 30, busy: Array<{ day: string; from: number; to: number }> = []) {
   const week: Week | null = parseHours(hours);
   if (!week) return [];
   const now = new Date();
@@ -45,6 +47,7 @@ export function slots(hours: string | null, tz: string, taken: Array<{ day: stri
       for (let m = Math.ceil(a / 30) * 30; m + minutes <= b; m += 30) {
         if (i === 0 && m < nowMin + 120) continue; // at least two hours' notice
         if (taken.some((t) => t.day === day && t.minute === m)) continue;
+        if (busy.some((x) => x.day === day && m < x.to && m + minutes > x.from)) continue; // the owner's own calendar
         times.push(m);
       }
     }
@@ -125,4 +128,55 @@ export async function assistantFollowups() {
     n++;
   }
   return n;
+}
+
+/**
+ * The owner's own calendar (Google "secret address in iCal format", Apple, Outlook): its events,
+ * as busy blocks per local day and minute, for the next 15 days. Cached 10 minutes.
+ */
+const icalCache = new Map<string, { at: number; busy: Array<{ day: string; from: number; to: number }> }>();
+export async function busyFromIcal(url: string | null | undefined, tz: string) {
+  if (!url || !/^https:\/\//.test(url)) return [];
+  const hit = icalCache.get(url);
+  if (hit && Date.now() - hit.at < 10 * 60e3) return hit.busy;
+  const r = await fetch(url, { signal: AbortSignal.timeout(8000), headers: { "User-Agent": "Mozilla/5.0 (calendar sync)" } }).catch(() => null);
+  if (!r?.ok) return hit?.busy || [];
+  const text = (await r.text()).replace(/\r?\n[ \t]/g, ""); // unfold lines
+  const busy: Array<{ day: string; from: number; to: number }> = [];
+  const local = (d: Date) => { const x = new Date(d.toLocaleString("en-US", { timeZone: tz })); return { day: `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`, min: x.getHours() * 60 + x.getMinutes() }; };
+  const parse = (line: string | undefined) => {
+    if (!line) return null;
+    const v = line.split(":").pop()!.trim();
+    if (/^\d{8}$/.test(v)) return { allDay: true, day: `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}` };
+    const m = v.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z?)$/);
+    if (!m) return null;
+    if (m[7] === "Z") return { allDay: false, ...local(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]))) };
+    return { allDay: false, day: `${m[1]}-${m[2]}-${m[3]}`, min: +m[4] * 60 + +m[5] }; // floating or TZID: taken as the business's local time
+  };
+  const horizon = Date.now() + 16 * 864e5;
+  for (const ev of text.split("BEGIN:VEVENT").slice(1)) {
+    const body = ev.split("END:VEVENT")[0];
+    if (/^TRANSP:TRANSPARENT/m.test(body) || /^STATUS:CANCELLED/m.test(body)) continue;
+    const a = parse(body.match(/^DTSTART[^\n]*/m)?.[0]), b = parse(body.match(/^DTEND[^\n]*/m)?.[0]);
+    if (!a) continue;
+    if (Date.parse(a.day) > horizon || Date.parse(a.day) < Date.now() - 2 * 864e5) continue;
+    if (a.allDay) { busy.push({ day: a.day, from: 0, to: 1440 }); continue; }
+    const s0 = a as { day: string; min: number }, e0 = (b && !b.allDay ? b : { day: s0.day, min: s0.min + 60 }) as { day: string; min: number };
+    busy.push({ day: s0.day, from: s0.min, to: e0.day === s0.day ? e0.min : 1440 });
+  }
+  icalCache.set(url, { at: Date.now(), busy });
+  return busy;
+}
+
+/** Our bookings as an iCal feed the owner subscribes to in Google Calendar, Apple Calendar or Outlook. */
+export function bookingsIcs(name: string, tz: string, rows: Array<{ id: number; name: string; email: string | null; phone: string | null; day: string; minute: number; service: string | null; note: string | null; status: string; minutes: number }>) {
+  const p = (n: number) => String(n).padStart(2, "0");
+  const dt = (day: string, m: number) => `${day.replace(/-/g, "")}T${p(Math.floor(m / 60))}${p(m % 60)}00`;
+  const esc = (x: string) => x.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+  const ev = rows.map((r) => ["BEGIN:VEVENT", `UID:booking-${r.id}@express-guide`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
+    `DTSTART;TZID=${tz}:${dt(r.day, r.minute)}`, `DTEND;TZID=${tz}:${dt(r.day, r.minute + r.minutes)}`,
+    `SUMMARY:${esc(`${r.status === "confirmed" ? "" : "[Request] "}${r.service ? `${r.service}: ` : ""}${r.name}`)}`,
+    `DESCRIPTION:${esc([r.email && `Email: ${r.email}`, r.phone && `Phone: ${r.phone}`, r.note && `Note: ${r.note}`, `Status: ${r.status}`].filter(Boolean).join("\n"))}`,
+    `STATUS:${r.status === "confirmed" ? "CONFIRMED" : "TENTATIVE"}`, "END:VEVENT"].join("\r\n"));
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Express Business Guide//Bookings//EN", `X-WR-CALNAME:${esc(`${name} bookings`)}`, `X-WR-TIMEZONE:${tz}`, ...ev, "END:VCALENDAR"].join("\r\n");
 }

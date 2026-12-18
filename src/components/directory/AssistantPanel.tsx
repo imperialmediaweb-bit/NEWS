@@ -3,19 +3,21 @@
 import { useState } from "react";
 
 type Svc = { name: string; minutes: number; price?: string };
-type Booking = { name: string; day: string; time: string; service: string | null; status: string };
+type Booking = { name: string; day: string; time: string; service: string | null; status: string; token: string };
 
 /** Owner dashboard: switch on the AI Assistant, set services and greeting, copy the website code, see bookings. */
-export default function AssistantPanel({ token, businessId, slug, domain, acc, active, hasHours, initial, greeting0, bookings }: {
-  token: string; businessId: number; slug: string; domain: string; acc: string; active: boolean; hasHours: boolean; initial: Svc[]; greeting0: string; bookings: Booking[];
+export default function AssistantPanel({ token, businessId, slug, domain, acc, active, hasHours, initial, greeting0, bookings, feedKey, ical0 }: {
+  token: string; businessId: number; slug: string; domain: string; acc: string; active: boolean; hasHours: boolean; initial: Svc[]; greeting0: string; bookings: Booking[]; feedKey: string; ical0: string;
 }) {
   const [svcs, setSvcs] = useState<Svc[]>(initial.length ? initial : [{ name: "", minutes: 30, price: "" }]);
   const [greeting, setGreeting] = useState(greeting0);
+  const [ical, setIcal] = useState(ical0);
+  const feed = `https://${domain}/api/directory/assistant/calendar?k=${feedKey}`;
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const code = `<script src="https://${domain}/api/directory/assistant-widget?b=${slug}" async></script>`;
   const post = (body: object) => fetch("/api/directory/assistant-owner", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, business_id: businessId, ...body }) }).then((r) => r.json()).catch(() => null);
-  async function save() { setBusy(true); const r = await post({ action: "save", services: svcs, greeting }); setBusy(false); setMsg(r?.ok ? "Saved." : r?.error || "Could not save."); }
+  async function save() { setBusy(true); const r = await post({ action: "save", services: svcs, greeting, ical_url: ical }); setBusy(false); setMsg(r?.ok ? "Saved." : r?.error || "Could not save."); }
   async function buy() { setBusy(true); const r = await post({ action: "checkout" }); if (r?.url) { location.href = r.url; return; } setBusy(false); setMsg(r?.error || "Something went wrong."); }
   const input = "rounded-lg border border-gray-300 px-2.5 py-1.5 text-[14px]";
   return (
@@ -42,13 +44,23 @@ export default function AssistantPanel({ token, businessId, slug, domain, acc, a
           <button onClick={() => setSvcs([...svcs, { name: "", minutes: 30, price: "" }])} className="mt-2 text-[13.5px] font-bold underline">+ Add a service</button>
           <label className="mt-3 block text-[14px] font-bold">Greeting <input value={greeting} maxLength={200} onChange={(e) => setGreeting(e.target.value)} placeholder="Hi! How can we help you today?" className={`${input} mt-1 block w-full font-normal`} /></label>
           <button onClick={save} disabled={busy} className="mt-3 rounded-full px-5 py-2 text-[14px] font-black text-white disabled:opacity-50" style={{ background: acc }}>Save</button>
+          <p className="mt-5 text-[14px] font-bold">📆 Calendar sync</p>
+          <p className="text-[13px] text-gray-600"><b>1. Your bookings in your calendar.</b> Every request and confirmed visit appears in Google Calendar, Apple Calendar or Outlook by itself.</p>
+          {feedKey ? <div className="mt-1 flex flex-wrap gap-2">
+            <a href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(feed.replace(/^https:/, "webcal:"))}`} target="_blank" rel="noopener" className="rounded-full px-4 py-1.5 text-[13px] font-bold text-white" style={{ background: acc }}>Add to Google Calendar</a>
+            <a href={feed.replace(/^https:/, "webcal:")} className="rounded-full border border-gray-300 px-4 py-1.5 text-[13px] font-bold">Apple / Outlook</a>
+            <button onClick={() => { navigator.clipboard?.writeText(feed); setMsg("Calendar link copied."); }} className="rounded-full border border-gray-300 px-4 py-1.5 text-[13px] font-bold">Copy link</button>
+          </div> : <p className="text-[13px] text-gray-500">Save once to get your calendar link.</p>}
+          <p className="mt-3 text-[13px] text-gray-600"><b>2. Busy times from your calendar.</b> Paste your calendar&apos;s private iCal link and the assistant won&apos;t offer times when you&apos;re busy. Google Calendar: Settings › click your calendar › “Secret address in iCal format”.</p>
+          <input value={ical} onChange={(e) => setIcal(e.target.value)} placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" className={`${input} mt-1 block w-full`} />
+          <button onClick={save} disabled={busy} className="mt-2 rounded-full px-5 py-2 text-[14px] font-black text-white disabled:opacity-50" style={{ background: acc }}>Save</button>
           <p className="mt-5 text-[14px] font-bold">Put it on your website</p>
           <p className="text-[13px] text-gray-600">Paste this line before &lt;/body&gt; (WordPress: a “Custom HTML” block or your theme footer; Wix: Settings › Custom Code; Squarespace: Settings › Code Injection; Shopify: theme.liquid). A chat button appears in the corner.</p>
           <div className="mt-2 flex gap-2"><code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap rounded-lg bg-gray-100 px-3 py-2 text-[12.5px]">{code}</code><button onClick={() => { navigator.clipboard?.writeText(code); setMsg("Code copied."); }} className="rounded-lg border border-gray-300 px-3 text-[13px] font-bold">Copy</button></div>
           <a href={`/embed/assistant/${slug}`} target="_blank" rel="noopener" className="mt-2 inline-block text-[13.5px] font-bold underline">Try your assistant ›</a>
           {bookings.length > 0 && (<>
             <p className="mt-5 text-[14px] font-bold">Upcoming requests</p>
-            <ul className="mt-1 divide-y divide-gray-100 text-[14px]">{bookings.map((x, i) => <li key={i} className="flex justify-between py-1.5"><span>{x.day} {x.time} · {x.name}{x.service ? ` · ${x.service}` : ""}</span><span className={x.status === "confirmed" ? "text-emerald-700" : x.status === "declined" ? "text-gray-400" : "text-amber-700"}>{x.status}</span></li>)}</ul>
+            <ul className="mt-1 divide-y divide-gray-100 text-[14px]">{bookings.map((x, i) => <li key={i} className="flex flex-wrap items-center justify-between gap-2 py-1.5"><span>{x.day} {x.time} · {x.name}{x.service ? ` · ${x.service}` : ""}</span>{x.status === "requested" ? <span className="flex gap-2"><a href={`/api/directory/assistant/answer?t=${x.token}&a=confirm`} target="_blank" rel="noopener" className="rounded-full bg-emerald-700 px-3 py-1 text-[12.5px] font-bold text-white">Confirm</a><a href={`/api/directory/assistant/answer?t=${x.token}&a=decline`} target="_blank" rel="noopener" className="rounded-full border border-gray-300 px-3 py-1 text-[12.5px] font-bold">Decline</a></span> : <span className={x.status === "confirmed" ? "text-emerald-700" : "text-gray-400"}>{x.status}</span>}</li>)}</ul>
           </>)}
         </>
       )}

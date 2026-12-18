@@ -102,6 +102,7 @@ export default function AssistantChat({ slug, name, acc, ink, greeting, services
           </div>
         )}
         {mode !== "chat" && mode !== "done" && <button onClick={() => setMode("chat")} className="mb-2 text-[13px] underline">‹ Back to chat</button>}
+        {mode === "chat" && log.length > 0 && bookable && <button onClick={() => setMode(services.length ? "svc" : "time")} className="mb-2 rounded-full px-3 py-1.5 text-[13px] font-bold text-white" style={{ background: acc }}>📅 Book an appointment</button>}
         <form onSubmit={(e) => { e.preventDefault(); if (mode !== "chat") setMode("chat"); ask(q); }} className="flex gap-2">
           <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={400} placeholder="Type your question…" aria-label="Your question" className="min-w-0 flex-1 rounded-full border border-gray-300 px-4 py-2 text-[15px]" />
           <button disabled={busy || q.trim().length < 2} className={btn} style={{ background: acc }}>Send</button>
