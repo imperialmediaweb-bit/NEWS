@@ -22,6 +22,23 @@ export async function GET(req: NextRequest) {
   const qr = await QRCode.toString(url, { type: "svg", margin: 1, color: { dark: ink, light: "#ffffff" }, errorCorrectionLevel: "M" });
   // window and car stickers: the QR opens the business's page (hours, reviews, directions)
   const fmt = req.nextUrl.searchParams.get("format");
+  // a square post for Facebook / Instagram: "Find us on {Paper}" with the rating and the QR
+  if (fmt === "social") {
+    const pageUrl = `https://${site.domain}/directory/listing/${b.slug}?utm_source=social`;
+    const q3 = await QRCode.toString(pageUrl, { type: "svg", margin: 1, color: { dark: ink, light: "#ffffff" }, errorCorrectionLevel: "M" });
+    const qin = q3.replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, ""), qvb = (q3.match(/viewBox="([^"]+)"/) || [])[1] || "0 0 33 33";
+    const nm = b.name.length > 26 ? `${b.name.slice(0, 25)}…` : b.name;
+    const rt = b.rating_count ? `★ ${(b.rating_sum / b.rating_count).toFixed(1)} from ${b.rating_count} reader review${b.rating_count === 1 ? "" : "s"}` : "Leave us a review!";
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
+<rect width="1080" height="1080" fill="${ink}"/><rect y="1040" width="1080" height="40" fill="${acc}"/>
+<text x="540" y="150" text-anchor="middle" font-family="Arial,sans-serif" font-size="40" font-weight="700" letter-spacing="10" fill="#ffffff" opacity=".8">${b.claimed ? "VERIFIED BY" : "FIND US ON"}</text>
+<text x="540" y="245" text-anchor="middle" font-family="Georgia,serif" font-size="92" font-weight="700" fill="#ffffff">${x(site.name)}</text>
+<rect x="340" y="310" width="400" height="400" rx="28" fill="#ffffff"/><svg x="365" y="335" width="350" height="350" viewBox="${qvb}">${qin}</svg>
+<text x="540" y="810" text-anchor="middle" font-family="Georgia,serif" font-size="66" font-weight="700" fill="#ffffff">${x(nm)}</text>
+<text x="540" y="885" text-anchor="middle" font-family="Arial,sans-serif" font-size="40" fill="#f5b301">${x(rt)}</text>
+<text x="540" y="975" text-anchor="middle" font-family="Arial,sans-serif" font-size="38" font-weight="800" fill="${acc}">${x(site.domain)}</text></svg>`;
+    return new Response(svg, { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=3600", ...(req.nextUrl.searchParams.get("download") ? { "Content-Disposition": `attachment; filename="${b.slug}-social.svg"` } : {}) } });
+  }
   if (fmt === "window" || fmt === "car") {
     const pageUrl = `https://${site.domain}/directory/listing/${b.slug}?utm_source=sticker_${fmt}`;
     const q2 = await QRCode.toString(pageUrl, { type: "svg", margin: 1, color: { dark: ink, light: "#ffffff" }, errorCorrectionLevel: "M" });

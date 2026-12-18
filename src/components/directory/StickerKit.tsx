@@ -20,8 +20,8 @@ export default function StickerKit({ token, businessId, slug, domain, siteName, 
   };
   return (
     <div className="mt-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-      <p className="pf-display text-[21px] font-black" style={{ color: ink }}>Stickers &amp; website badge</p>
-      <p className="mt-1 text-[14.5px] text-gray-700">Free to print and share. The QR code opens your page: hours, reviews and directions.</p>
+      <p className="pf-display text-[22px] font-black" style={{ color: ink }}>Your free marketing kit</p>
+      <p className="mt-1 text-[14.5px] text-gray-700">Print, stick and share. Every QR code opens your page on {siteName}: hours, reviews, directions and a message button.</p>
       <div className="mt-3 grid gap-3 sm:grid-cols-3">
         <a href={`/api/directory/qr?b=${slug}&format=window&download=1`} className="rounded-xl border border-gray-200 p-3 text-center hover:border-gray-900">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -33,6 +33,25 @@ export default function StickerKit({ token, businessId, slug, domain, siteName, 
           <img src={`/api/directory/qr?b=${slug}&format=car`} alt="Car sticker" className="mx-auto h-36 w-auto object-contain" loading="lazy" />
           <span className="mt-2 block text-[14px] font-bold">Car / van sticker ↓</span>
         </a>
+        <a href={`/directory/certificate/${slug}`} target="_blank" rel="noopener" className="rounded-xl border border-gray-200 p-3 text-center hover:border-gray-900">
+          <span className="grid h-36 place-items-center rounded-lg bg-[#f8f3e6] text-[46px]" aria-hidden>📜</span>
+          <span className="mt-2 block text-[14px] font-bold">Certificate (print / PDF) ↗</span>
+        </a>
+        <a href={`/api/directory/qr?b=${slug}&format=sign`} target="_blank" rel="noopener" className="rounded-xl border border-gray-200 p-3 text-center hover:border-gray-900">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/api/directory/qr?b=${slug}&format=sign`} alt="Review us sign" className="mx-auto h-36 w-auto" loading="lazy" />
+          <span className="mt-2 block text-[14px] font-bold">“Review us” counter sign ↗</span>
+        </a>
+        <a href={`/api/directory/qr?b=${slug}&format=social&download=1`} className="rounded-xl border border-gray-200 p-3 text-center hover:border-gray-900">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/api/directory/qr?b=${slug}&format=social`} alt="Social media post" className="mx-auto h-36 w-auto" loading="lazy" />
+          <span className="mt-2 block text-[14px] font-bold">Facebook / Instagram post ↓</span>
+        </a>
+        <div className="rounded-xl border border-gray-200 p-3">
+          <p className="text-[14px] font-bold">✉️ Email signature</p>
+          <textarea readOnly value={`Find us on ${siteName}: ${listing}`} onFocus={(e) => e.currentTarget.select()} className="mt-2 h-24 w-full rounded border p-2 text-[12px]" aria-label="Email signature line" />
+          <span className="block text-center text-[12.5px] text-gray-500">Paste it under your name in every email</span>
+        </div>
         <div className="rounded-xl border border-gray-200 p-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`/api/directory/badge?b=${slug}`} alt="Website badge" width={240} height={93} className="mx-auto" />
