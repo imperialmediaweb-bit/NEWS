@@ -30,6 +30,10 @@ export default function PressReleasePage({ searchParams }: { searchParams: { pai
     [`Is the press release edited?`, `No. It is published as you wrote it and labelled "Press release", with a note that it was paid for. We only decline releases that break our rules.`],
     [`Does the press release link to my website?`, `Yes. The link is marked as sponsored, as U.S. FTC rules and search engines require for paid content.`],
     [`Can PR agencies send releases for clients?`, `Yes. Agencies can publish as many ${site.state} releases as they need; each is reviewed and billed separately.`],
+    [`What is the cheapest way to get a press release into ${site.state} local news?`, `Publish it on ${site.name}, a ${site.state} statewide news site, for ${price}: one payment, no contract, permanent, with your link. Monthly agency plans bring it to about $15-$20 per release.`],
+    [`Can I publish one press release in every U.S. state?`, `Yes. For $149 the same release goes on all 50 of our state news sites, each a separate permanent page, with a report of all the links.`],
+    [`Do you offer bulk press releases or monthly plans?`, `Yes. Packs of 3, 5 or 10 releases ($119, $179, $299) used within 12 months, or agency plans of 5, 10 or 15 releases a month ($99, $169, $229), on any of our 50 state papers.`],
+    [`Will search engines and AI assistants find my press release?`, `It is a permanent public page on ${site.name}, listed in our sitemaps and open to search engines and AI assistants such as ChatGPT, Perplexity and Gemini. We don't promise rankings.`],
   ];
   const ld = [
     { "@context": "https://schema.org", "@type": "Service", name: `${site.state} press release publishing`, serviceType: "Press release distribution", areaServed: { "@type": "State", name: site.state }, provider: { "@type": "NewsMediaOrganization", name: site.name, url: `https://${site.domain}` }, offers: { "@type": "Offer", price: (PRODUCTS.press_release.cents / 100).toFixed(2), priceCurrency: "USD", url: `https://${site.domain}/press-release` } },
