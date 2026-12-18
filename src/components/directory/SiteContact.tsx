@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export default function SiteContact({ slug, acc, enabled }: { slug: string; acc: string; enabled: boolean }) {
+export default function SiteContact({ slug, acc, enabled, endpoint = "/api/directory/site/contact" }: { slug: string; acc: string; enabled: boolean; endpoint?: string }) {
   const [f, setF] = useState<Record<string, string>>({});
   const [state, setState] = useState<"idle" | "busy" | "sent">("idle");
   const [err, setErr] = useState<string | null>(null);
@@ -12,7 +12,7 @@ export default function SiteContact({ slug, acc, enabled }: { slug: string; acc:
   return (
     <form onSubmit={async (e) => {
       e.preventDefault(); if (!enabled) return; setState("busy"); setErr(null);
-      const r = await fetch("/api/directory/site/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...f, slug }) }).then(async (x) => ({ ok: x.ok, j: await x.json() })).catch(() => null);
+      const r = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...f, slug }) }).then(async (x) => ({ ok: x.ok, j: await x.json() })).catch(() => null);
       if (r?.ok) setState("sent"); else { setErr(r?.j?.error || "Something went wrong."); setState("idle"); }
     }} className="rounded-2xl bg-white p-6 shadow-[0_18px_40px_-28px_rgba(0,0,0,.5)] ring-1 ring-black/5">
       <label className="block text-[14px] font-bold">Name<input required value={f.name || ""} onChange={set("name")} className={input} /></label>

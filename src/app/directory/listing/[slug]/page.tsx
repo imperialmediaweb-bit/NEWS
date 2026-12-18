@@ -17,6 +17,7 @@ import { BizCard, Crumbs, OsmCredit, Stars } from "@/components/directory/parts"
 import ReviewForm from "@/components/directory/ReviewForm";
 import RemoveRequest from "@/components/directory/RemoveRequest";
 import AskBiz from "@/components/directory/AskBiz";
+import SiteContact from "@/components/directory/SiteContact";
 import { bizSiteFor, isLive } from "@/lib/business-site";
 import BizTracker from "@/components/directory/BizTracker";
 
@@ -205,6 +206,13 @@ export default async function BusinessPage({ params, searchParams }: { params: {
               {d.code && <p className="mt-2 inline-block rounded border-2 border-dashed px-3 py-1 font-mono text-[16px] font-bold" style={{ borderColor: acc }}>{d.code}</p>}
             </div>
           ))}
+          {b.claimed && (b as { owner_email?: string | null }).owner_email && (
+            <section className="mt-8" id="message">
+              <h2 className="text-[22px] font-black">Message {b.name}</h2>
+              <p className="mb-3 mt-1 text-[14.5px] text-gray-600">Ask a question or request a quote. Your message goes straight to the owner; it&apos;s free.</p>
+              <SiteContact slug={b.slug} acc={acc} enabled endpoint="/api/directory/message" />
+            </section>
+          )}
           <AskBiz slug={b.slug} name={b.name} acc={acc} hasHours={!!b.hours} hasReviews={b.rating_count > 0} />
 
           {!b.description && (b as { auto_summary?: string | null }).auto_summary && <section className="mt-8"><h2 className="text-[22px] font-black">About {b.name}</h2><p className="mt-2 text-[17px] leading-relaxed text-gray-800">{(b as { auto_summary?: string | null }).auto_summary}</p><p className="mt-1 text-[12.5px] text-gray-500">Summary based on the public listing. Is this your business? <a href={`/directory/join?b=${b.slug}`} className="underline">Claim it</a> to write your own.</p></section>}
