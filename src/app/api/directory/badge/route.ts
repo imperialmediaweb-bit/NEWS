@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
   const score = expressScore(b).total;
   const full = r ? Math.round(r) : 0;
   const stars = Array.from({ length: 5 }, (_, i) => `<path transform="translate(${18 + i * 17} 84) scale(.62)" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" fill="${i < full ? "#f5b301" : "#ffffff"}" opacity="${i < full ? 1 : 0.3}"/>`).join("");
-  const reviews = r ? `${r.toFixed(1)} · ${b.rating_count} review${b.rating_count === 1 ? "" : "s"}` : "Be the first to review";
+  const reviews = r ? `${r.toFixed(1)} (${b.rating_count})` : "New";
   const qr = await QRCode.toString(`https://${site.domain}/directory/listing/${b.slug}?utm_source=badge`, { type: "svg", margin: 0, color: { dark: ink, light: "#ffffff" }, errorCorrectionLevel: "M" });
   const qin = qr.replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, ""), qvb = (qr.match(/viewBox="([^"]+)"/) || [])[1] || "0 0 33 33";
   const W = 440, H = 150;
@@ -34,10 +34,10 @@ export async function GET(req: NextRequest) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${x(head.toLowerCase().replace(/^./, (c) => c.toUpperCase()))} ${x(site.name)} ${x(site.state)} Business Guide: ${x(b.name)}, ${r ? `rated ${r.toFixed(1)}` : "no reviews yet"}, Express Score ${score}">
 <rect width="${W}" height="${H}" rx="14" fill="${ink}"/><rect x="0" y="${H - 6}" width="${W}" height="6" fill="${acc}"/>
 <rect x="8" y="8" width="134" height="${H - 22}" rx="10" fill="#ffffff"/>${logo}
-<text x="75" y="${H - 30}" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="8.5" font-weight="800" letter-spacing="1" fill="${acc}">${x(site.state.toUpperCase())} BUSINESS GUIDE</text>
+<text x="75" y="${H - 30}" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="${site.state.length > 10 ? 6.5 : 7.5}" font-weight="800" letter-spacing=".4" fill="${acc}">${x(site.state.toUpperCase())} BUSINESS GUIDE</text>
 ${verified ? `<circle cx="163" cy="27" r="9" fill="#16a34a"/><path d="M158.5 27.2l3 3 5.2-5.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` : ""}
 <text x="${verified ? 178 : 156}" y="31" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="800" fill="#ffffff" letter-spacing="1.4">${head}</text>
-<text x="156" y="58" font-family="Georgia,serif" font-size="17" font-weight="700" fill="#ffffff">${x(b.name.length > 24 ? `${b.name.slice(0, 23)}…` : b.name)}</text>
+<text x="156" y="58" font-family="Georgia,serif" font-size="${b.name.length > 16 ? 13.5 : 16}" font-weight="700" fill="#ffffff">${x(b.name.length > 21 ? `${b.name.slice(0, 20)}…` : b.name)}</text>
 ${stars.replace(/translate\((\d+) 84\)/g, (_m, px) => `translate(${Number(px) + 138} 68)`)}
 <text x="246" y="81" font-family="Arial,Helvetica,sans-serif" font-size="11" fill="#ffffff" opacity=".9">${x(reviews)}</text>
 <rect x="156" y="98" width="128" height="26" rx="13" fill="${acc}"/><text x="220" y="115.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="800" fill="#ffffff">EXPRESS SCORE ${score}</text>

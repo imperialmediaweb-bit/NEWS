@@ -28,7 +28,7 @@ export default async function Certificate({ params }: { params: { slug: string }
   const when = new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" });
   return (
     <main className="min-h-screen bg-[#e9e6df] py-6 print:bg-white print:py-0">
-      <style dangerouslySetInnerHTML={{ __html: `@page{size:11in 8.5in;margin:0}@media print{.no-print{display:none!important}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+      <style dangerouslySetInnerHTML={{ __html: `@page{size:11in 8.5in;margin:0}@media print{.no-print,[class*="cookie"],[id*="cookie"]{display:none!important}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .cert{width:11in;height:8.5in;max-width:100%;aspect-ratio:11/8.5;position:relative;margin:0 auto;background:#f8f3e6 url(${BG}) center/cover no-repeat;color:#0b2545;font-family:Georgia,'Times New Roman',serif;box-shadow:0 20px 60px -20px rgba(0,0,0,.4);overflow:hidden}
 @media print{.cert{box-shadow:none;width:11in;height:8.5in}}
 .cert .in{position:absolute;inset:8% 13% 27%;display:flex;flex-direction:column;align-items:center;text-align:center}
@@ -39,7 +39,7 @@ export default async function Certificate({ params }: { params: { slug: string }
 .cert .what{margin-top:1.4%;font-family:Arial,Helvetica,sans-serif;font-size:clamp(9px,1.25vw,15px)}
 .cert .body{margin-top:2.4%;max-width:78%;font-size:clamp(10px,1.4vw,17px);line-height:1.45}
 .cert .facts{margin-top:2.6%;display:flex;gap:6%;font-family:Arial,Helvetica,sans-serif;font-size:clamp(9px,1.2vw,14px)}
-.cert .facts b{display:block;font-family:Georgia,serif;font-size:clamp(14px,2.2vw,28px)}
+.cert .facts b{display:block;white-space:nowrap;font-family:Georgia,serif;font-size:clamp(14px,2.2vw,28px)}
 .cert .sign{position:absolute;left:14%;bottom:12%;text-align:center;font-size:clamp(9px,1.1vw,13px)}
 .cert .sign .line{width:15vw;max-width:2.1in;border-top:1px solid #0b2545;margin-bottom:4px}
 .cert .qr{position:absolute;right:13%;bottom:10%;text-align:center;font-family:Arial,Helvetica,sans-serif;font-size:clamp(8px,.95vw,11px);font-weight:700}
