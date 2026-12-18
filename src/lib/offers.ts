@@ -27,7 +27,7 @@ export function offersHtml(site: SiteConfig) {
 <p style="margin:0 0 4px"><b>Your free article, in 3 steps</b></p>
 <ol style="margin:0 0 10px;padding-left:20px">${[
     `Claim your listing, then open <b>Your free marketing kit</b> in your dashboard (${d}/directory/owner) and download the window or door sticker. Print it at home or at any print shop (FedEx Office, Staples, UPS Store) and put it on your front door or window.`,
-    "Show us: upload a photo of the sticker on your door or window in the same kit (we check it in a few seconds), or put our badge on your website (we find it there by ourselves).",
+    "Show us: upload a photo of the sticker on your door or window in the same kit (we check it in a few seconds), or put our badge on your website and paste the page link in the kit (we check it by ourselves).",
     `Once it's confirmed, your free article unlocks in your dashboard: answer a few questions about your business and it's published in ${site.name}. One per business.`,
   ].map(li).join("")}</ol>
 <p style="margin:0 0 4px"><b>Monthly, cancel anytime</b></p>
