@@ -17,10 +17,10 @@ const schema = () => (ready ??= pool.query(`CREATE TABLE IF NOT EXISTS business_
 /** Translated description and trade name; null when the translation isn't possible right now. */
 export async function spanishOf(id: number, about: string, trade: string): Promise<{ about: string; trade: string } | null> {
   await schema();
-  const h = crypto.createHash("sha1").update(`${about}\u0000${trade}`).digest("hex");
+  const h = crypto.createHash("sha1").update(`v2\u0000${about}\u0000${trade}`).digest("hex");
   const { rows } = await pool.query(`SELECT about, trade FROM business_es WHERE business_id = $1 AND src_hash = $2`, [id, h]);
   if (rows[0]) return { about: rows[0].about || "", trade: rows[0].trade || trade };
-  const out = await llmJson<{ about: string; trade: string }>(`Translate into natural, neutral Latin American Spanish for a local business directory. Keep names of businesses, people, streets and brands unchanged. Do not add or drop any information.
+  const out = await llmJson<{ about: string; trade: string }>(`Translate into natural, neutral Latin American Spanish for a local business directory. Keep names of businesses, people, streets and brands unchanged, but always translate the TRADE (e.g. "Plumbers" -> "Plomeros", "Insurance Agents" -> "Agentes de seguros"). Do not add or drop any information.
 Return JSON {"about": "...", "trade": "..."}.
 TRADE (a category name, singular or plural as given): ${trade}
 ABOUT: ${about.slice(0, 2500) || "(empty)"}`, 1500).catch(() => null);
