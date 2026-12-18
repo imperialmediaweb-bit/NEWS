@@ -54,6 +54,7 @@ export default async function CityPressRelease({ params }: { params: { city: str
       storiesTitle={`Recent ${city} news on ${site.name}`}
       storiesPattern={`\\m${esc(city)}\\M`}
       source={`${site.name} · press releases`}
+      offer={{ name: `Press release in ${city}, ${site.stateAbbr}`, cents: PRODUCTS.press_release.cents, audience: `businesses, nonprofits and agencies in ${city}` }}
       faqs={[
         [`How do I publish a press release in ${city}?`, `Fill in the form on this page with your release, photo and contact, pay ${price} by card, and ${site.name} publishes it within one business day, labelled as a press release.`],
         [`How much does press release distribution cost in ${city}, ${site.stateAbbr}?`, `${price} on ${site.name}, one-time. Publishing on all 50 state news sites of the network costs $149.`],

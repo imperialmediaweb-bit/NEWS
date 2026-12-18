@@ -41,7 +41,7 @@ const FONTS: Record<string, [string, string]> = {
  */
 export type Faq = [string, string];
 
-export async function SpecialPage({ site, path, h1, answer, children, storiesTitle, storiesPattern, faqs, source, offer }: {
+export async function SpecialPage({ site, path, h1, answer, children, storiesTitle, storiesPattern, faqs: faqs0, source, offer }: {
   site: SiteConfig;
   path: string;
   h1: string;
@@ -54,6 +54,11 @@ export async function SpecialPage({ site, path, h1, answer, children, storiesTit
   /** optional: the service sold on the page, as schema.org Service + Offer */
   offer?: { name: string; cents: number; audience: string };
 }) {
+  // pages that sell also answer what buyers now ask AI assistants (no promise of placement)
+  const faqs: Faq[] = offer && !faqs0.some(([q]) => /AI assistants|ChatGPT/i.test(q)) ? [...faqs0,
+    ["Will ChatGPT, Gemini and other AI assistants find what I publish?", `It becomes a permanent public page on ${site.name}, listed in our sitemaps and open to every AI assistant (ChatGPT, Claude, Gemini, Perplexity, Copilot) and search engine, written so they can read and cite it. Business owners already find our pages through ChatGPT. We don't promise rankings.`],
+    ["Can the same article run in every state?", `Yes: $149 publishes it on all 50 of our state news sites, each a separate permanent page, with a report of all the links.`],
+  ] : faqs0;
   const stories = await siteStories(site.slug, storiesPattern, 30, 10);
   const tz = TZ[site.state] || "America/New_York";
   const updated = new Date().toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: tz, timeZoneName: "short" });
