@@ -29,7 +29,7 @@ const e = (x: string) => x.replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;"
 
 type Mail = { from: string; fromName: string; subject: string; text: string; autoSubmitted: boolean; listMail: boolean; inReplyTo: string };
 type Verdict = {
-  kind: "listing_add" | "listing_update" | "link_request" | "other";
+  kind: "listing_add" | "listing_update" | "link_request" | "pr_agency" | "other";
   business?: string; city?: string; website?: string; category?: string;
   address?: string; zip?: string; phone?: string; hours?: string; description?: string; no_address?: boolean; wanted_category?: string;
   changes?: { hours?: string; phone?: string; website?: string; address?: string; description?: string; remove_address?: boolean };
@@ -67,7 +67,8 @@ kind:
 - "listing_add": a business asks to be added to the business directory / business guide.
 - "listing_update": a business asks to change its existing directory listing (hours, phone, website, address, description).
 - "link_request": someone asks us to add a link to their website in one of our news articles, or offers guest posts, SEO or link exchange.
-- "other": anything else (news tips, press releases, readers, officials, complaints, payments, legal, media, corrections to news articles, anything unclear). Also "other" when the sender is NOT the business of the listing: someone asking to remove their name, brand or trademark from another business's listing, reporting that a listing is wrong, closed or not theirs, or any dispute between businesses.
+- "pr_agency": a PR agency, publicist, marketing agency or company sends a press release for publication, or asks about publishing press releases or sponsored articles, rates, advertising or media kits.
+- "other": anything else (news tips from readers, readers, officials, complaints, payments, legal, media, corrections to news articles, anything unclear). Also "other" when the sender is NOT the business of the listing: someone asking to remove their name, brand or trademark from another business's listing, reporting that a listing is wrong, closed or not theirs, or any dispute between businesses.
 
 Also give: business (name), city, website (URL), category (the closest slug from: ${cats}), listing_url (a ${site.domain} directory link if quoted), and for listing_update the requested "changes" (hours always as day ranges like "Mon–Fri 9 AM–6 PM; Sat 9 AM–4 PM; Sun closed", "daily" written as "Mon–Sun"; when they ask to remove or hide the street address set "remove_address": true and leave "address" out; never put instructions like "remove ..." in a field).
 
@@ -92,6 +93,9 @@ Answer only JSON: {"kind": "...", "business": "", "city": "", "website": "", "ca
     return { kind: v.kind, action };
   };
 
+  if (v.kind === "pr_agency") {
+    return reply((await import("@/lib/offers")).prOffersHtml(site), "pr_offer");
+  }
   if (v.kind === "link_request") {
     return reply(`<p>Hello,</p><p>Thanks for reaching out. We don't add links to other websites in our news articles. If you'd like to publish a sponsored article with a link to your site, you can do it here for $49: <a href="https://${site.domain}/sponsored-posts">https://${site.domain}/sponsored-posts</a></p>`, "sponsored offer");
   }
