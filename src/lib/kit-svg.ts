@@ -75,7 +75,7 @@ export function kitSvg(kind: "window" | "car" | "social" | "door" | "tent" | "ca
 <text font-family="Georgia,serif" font-size="32" font-weight="700" letter-spacing="8" fill="url(#gold)" dominant-baseline="middle"><textPath href="#arcTop" startOffset="50%" text-anchor="middle">${d.claimed ? "★ VERIFIED BUSINESS ★" : "★ FIND US ONLINE ★"}</textPath></text>
 ${logo(310, 120, 380, 170)}
 ${ribbon(500, 298, 400, 64, 24)}
-${qr(350, 388, 300)}
+${qr(380, 418, 240)}
 ${name(500, 740, 540, 40, "url(#goldText)")}
 <text x="500" y="790" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#374151">Scan for reviews &amp; hours · ${year}</text></svg>`;
   }
@@ -89,7 +89,7 @@ ${guideLine(270, 270, 400, 19, 4)}
 <text x="80" y="470" font-family="Arial,sans-serif" font-size="34" fill="#374151">Scan and leave us a quick review</text>
 ${stars(260, 520, 40, null).replace(/#d1d5db/g, "#f5b301")}
 ${ribbon(290, 636, 400, 70, 25)}
-${qr(640, 230, 380)}
+${qr(680, 270, 300)}
 <text x="830" y="660" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" font-weight="700" fill="${d.ink}">${x(d.domain)}</text></g>`;
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${shadow}<rect width="${W}" height="${H}" fill="#ffffff"/>
 ${half(true)}<line x1="0" y1="850" x2="${W}" y2="850" stroke="#9ca3af" stroke-width="3" stroke-dasharray="14 12"/><text x="${W / 2}" y="840" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" fill="#9ca3af">fold here</text>
@@ -107,7 +107,7 @@ ${stars(165, 265, 34, null).replace(/#d1d5db/g, "#f5b301")}
 ${logo(40, 335, 300, 120)}
 ${seal(470, 400, 62)}
 <text x="30" y="${H - 22}" font-family="Arial,sans-serif" font-size="18" font-weight="800" letter-spacing="2" fill="#ffffff">${d.claimed ? "✓ VERIFIED · " : ""}${x(guide)}</text>
-${qr(660, 60, 340)}
+${qr(690, 90, 280)}
 <text x="830" y="${H - 22}" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" font-weight="700" fill="#ffffff">${x(d.domain)}</text></svg>`;
   }
   if (kind === "window") {
@@ -117,7 +117,7 @@ ${card(120, 230, 760, 1040, 40)}
 ${logo(260, 262, 480, 190)}
 ${guideLine(500, 490, 620, 27, 7)}
 <rect x="300" y="510" width="400" height="3" fill="${d.ink}" opacity=".15"/>
-${qr(320, 540, 360)}
+${qr(365, 585, 270)}
 ${name(500, 975, 630, 50, "url(#goldText)")}
 ${stars(500, 1000, 34, d.rating)}
 <text x="500" y="1080" text-anchor="middle" font-family="Arial,sans-serif" font-size="28" fill="#374151">${x(rate)}</text>
@@ -129,7 +129,7 @@ ${seal(500, 118, 92)}
     const W = 1500, H = 1000, bg = d.art ? `<image href="${d.art}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>` : `<rect width="${W}" height="${H}" fill="${d.ink}"/>`;
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${shadow}${bg}
 ${card(90, 150, 1320, 700, 44)}
-${qr(150, 225, 550)}
+${qr(215, 290, 420)}
 ${logo(760, 190, 560, 210)}
 ${guideLine(1040, 440, 600, 30, 7)}
 ${name(1040, 540, 620, 58, "url(#goldText)")}
@@ -145,7 +145,7 @@ ${card(140, 110, 800, 860, 44)}
 ${logo(300, 135, 480, 170)}
 ${guideLine(540, 345, 650, 25, 6)}
 ${ribbon(540, 368, 470, 70, 26)}
-${qr(395, 470, 290)}
+${qr(425, 500, 230)}
 ${seal(915, 135, 100)}
 ${name(540, 830, 670, 50, "url(#goldText)")}
 ${stars(540, 852, 30, d.rating)}
