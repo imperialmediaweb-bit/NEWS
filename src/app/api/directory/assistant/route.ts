@@ -92,5 +92,7 @@ FACTS:
 ${facts}${svcLine}
 ${history ? `CONVERSATION SO FAR:\n${history}\n` : ""}CUSTOMER: ${q}`, 450).catch(() => null);
   if (!out?.answer) return NextResponse.json({ error: "The assistant is busy. Please try again." }, { status: 503 });
+  const answered = !/doesn'?t say|does not say|not listed|isn'?t listed|don'?t have that|no information|no dice|please call/i.test(out.answer);
+  await import("@/lib/business-site").then((m) => m.siteSchema()).then(() => pool.query(`INSERT INTO business_ai_questions (business_id, q, answered) VALUES ($1, $2, $3)`, [b.id, q, answered])).catch(() => null);
   return NextResponse.json({ answer: String(out.answer).slice(0, 700), book: !!out.book && bookable, services: out.book ? services : undefined, site: sites[site.slug]?.name });
 }

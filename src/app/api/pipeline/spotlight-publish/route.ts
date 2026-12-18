@@ -10,6 +10,7 @@ import { sendCartReminders } from "@/lib/cart-recovery";
 import { publishDataStories } from "@/lib/data-stories";
 import { sendNomineeEmails } from "@/lib/readers-choice";
 import { sendBizAlerts } from "@/lib/biz-alerts";
+import { assistantFollowups } from "@/lib/ai-assistant";
 import { sendInvites } from "@/lib/invite";
 import { autoReviewClaims } from "@/lib/auto-approve";
 import { indexListingsTick } from "@/lib/listing-index";
@@ -45,7 +46,9 @@ export async function GET(req: NextRequest) {
   const nominees = await sendNomineeEmails().catch(() => 0);
   // readers who follow a business: new deals and news, at most daily
   const alerts = await sendBizAlerts().catch(() => 0);
+  // AI Assistant: reminder the day before, review request the day after, weekly owner report
+  const assistant = await assistantFollowups().catch(() => 0);
   // the nationwide offer now rides in the 'it's live' email; no separate email
   const upgradeOffers = 0;
-  return NextResponse.json({ review, written, published, reports, followups, monthly, invites, indexed, deliveryReports, upgradeOffers, agencyReminders, cartReminders, dataStories, nominees, alerts });
+  return NextResponse.json({ review, written, published, reports, followups, monthly, invites, indexed, deliveryReports, upgradeOffers, agencyReminders, cartReminders, dataStories, nominees, alerts, assistant });
 }
