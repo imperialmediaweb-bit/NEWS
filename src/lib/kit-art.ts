@@ -64,7 +64,7 @@ export async function kitArtUrl(siteSlug: string, piece: KitPiece): Promise<stri
   const { rows } = await pool.query<{ url: string }>(`SELECT url FROM kit_art WHERE site_slug = $1 AND piece = $2`, [siteSlug, piece]).catch(() => ({ rows: [] as { url: string }[] }));
   let url = rows[0]?.url || null;
   // no art of its own: the template (Georgia's set) recoloured to this paper's colours, made once and kept
-  if (!url && piece !== "certificate" && siteSlug !== TEMPLATE_SITE) url = await templateArt(siteSlug, piece).catch((e) => { console.error("[kit-art] template", e); return null; });
+  if (!url && siteSlug !== TEMPLATE_SITE) url = await (piece === "certificate" ? certificateArt(siteSlug) : templateArt(siteSlug, piece)).catch((e) => { console.error("[kit-art] template", e); return null; });
   urls.set(k, { url, at: Date.now() });
   return url;
 }
@@ -109,4 +109,45 @@ export async function kitArtData(siteSlug: string, piece: KitPiece): Promise<str
   const d = `data:image/jpeg;base64,${Buffer.from(await r.arrayBuffer()).toString("base64")}`;
   datas.set(url, d);
   return d;
+}
+
+/** The shared certificate background with its blue parts (frame, corners) turned to this paper's colour; gold stays gold. */
+function certificateArt(siteSlug: string): Promise<string | null> {
+  const key = `${siteSlug}:certificate`;
+  if (!making.has(key)) making.set(key, (async () => {
+    const me = (mockups as Record<string, { ink: string }>)[siteSlug];
+    if (!me) return null;
+    const sharp = (await import("sharp")).default;
+    const path = (await import("path")).default;
+    const { data, info } = await sharp(path.join(process.cwd(), "public", "certificate-bg.jpg")).raw().toBuffer({ resolveWithObject: true });
+    const hsl = (r: number, g: number, b: number) => {
+      r /= 255; g /= 255; b /= 255;
+      const M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2;
+      if (M === m) return [0, 0, l];
+      const d = M - m, s = l > 0.5 ? d / (2 - M - m) : d / (M + m);
+      const h = (M === r ? (g - b) / d + (g < b ? 6 : 0) : M === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+      return [h, s, l];
+    };
+    const rgb = (h: number, s: number, l: number) => {
+      const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2;
+      const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+      return [(r + m) * 255, (g + m) * 255, (b + m) * 255];
+    };
+    const [th, ts] = hsl(...(([1, 3, 5].map((i) => parseInt(me.ink.slice(i, i + 2), 16))) as [number, number, number]));
+    const out = Buffer.from(data);
+    for (let i = 0; i < out.length; i += info.channels) {
+      const [h, s, l] = hsl(out[i], out[i + 1], out[i + 2]);
+      if (h > 170 && h < 280 && s > 0.04 && l < 0.85) {
+        const [r, g, b] = rgb(th, Math.min(1, s * (ts / 0.8 + 0.2)), l);
+        out[i] = r; out[i + 1] = g; out[i + 2] = b;
+      }
+    }
+    const jpg = await sharp(out, { raw: info }).jpeg({ quality: 84, mozjpeg: true }).toBuffer();
+    const { r2Put, r2Url } = await import("@/lib/r2");
+    const k = `kit-art/${siteSlug}/certificate-tpl-${Date.now().toString(36)}.jpg`;
+    await r2Put(k, new Uint8Array(jpg), "image/jpeg");
+    await pool.query(`INSERT INTO kit_art (site_slug, piece, url) VALUES ($1,$2,$3) ON CONFLICT (site_slug, piece) DO NOTHING`, [siteSlug, "certificate", r2Url(k)]);
+    return r2Url(k);
+  })().finally(() => making.delete(key)));
+  return making.get(key)!;
 }
