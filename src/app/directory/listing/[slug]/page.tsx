@@ -52,7 +52,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   };
 }
 
-export default async function BusinessPage({ params, searchParams }: { params: { slug: string }; searchParams: { reviewed?: string; confirmed?: string } }) {
+export default async function BusinessPage({ params, searchParams }: { params: { slug: string }; searchParams: { reviewed?: string; confirmed?: string; utm_source?: string } }) {
   const site = siteFromHeaders();
   const b = await getBusiness(site.slug, params.slug);
   if (!b) {
@@ -180,6 +180,17 @@ export default async function BusinessPage({ params, searchParams }: { params: {
               {siteLive && <a href={`/b/${bsite!.slug}`} className="mt-3 inline-block text-[14.5px] font-bold underline" style={{ color: acc }}>✨ Visit {b.name}&apos;s own page ›</a>}
             </div>
           </section>
+          {/^(qr|sticker_)/.test(searchParams.utm_source || "") && (
+            <section className="mb-5 rounded-2xl p-5 text-white shadow-sm" style={{ background: ink }}>
+              <p className="pf-display text-[24px] font-black leading-tight">Thanks for scanning! 👋</p>
+              <p className="mt-1 text-[15px] opacity-90">Been to {b.name}? A short review helps your neighbours, and the owner reads every one.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <a href="#review" className="rounded-full px-5 py-2.5 text-[15px] font-black" style={{ background: acc }}><Ic n="star" size={16} className="mr-1.5 -translate-y-px" />Leave a review</a>
+                {canMessage && <a href="#message" className="rounded-full bg-white px-5 py-2.5 text-[15px] font-black" style={{ color: ink }}><Ic n="message" size={16} className="mr-1.5 -translate-y-px" />Ask for a quote</a>}
+                {b.phone && <a data-track="call" href={`tel:${b.phone.replace(/[^\d+]/g, "")}`} className="rounded-full border border-white/50 px-5 py-2.5 text-[15px] font-bold"><Ic n="phone" size={16} className="mr-1.5 -translate-y-px" />Call</a>}
+              </div>
+            </section>
+          )}
           {searchParams.reviewed && <p className="mb-6 bg-green-50 p-4 font-semibold text-green-800">Thanks! Check your email and click the link to publish your review.</p>}
           {searchParams.confirmed && <p className="mb-6 bg-green-50 p-4 font-semibold text-green-800">Your review is published. Thank you!</p>}
 

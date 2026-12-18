@@ -26,7 +26,7 @@ const QUESTIONS: Record<Mode, Array<{ k: string; q: string; hint: string; long?:
   ],
 };
 
-export default function BizStoryForm({ mode, price, acc, siteName, prefill }: { mode: Mode; price: number; acc: string; siteName: string; prefill?: { business?: string; city?: string; website?: string } }) {
+export default function BizStoryForm({ mode, price, acc, siteName, prefill, reward }: { mode: Mode; price: number; acc: string; siteName: string; prefill?: { business?: string; city?: string; website?: string }; reward?: { t: string; b: number } }) {
   const [a, setA] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -42,6 +42,7 @@ export default function BizStoryForm({ mode, price, acc, siteName, prefill }: { 
          ...qs.filter((q) => (a[q.k] || "").trim()).map((q) => `**${q.q}**\n\n${a[q.k].trim()}`)].join("\n\n")
       : [`${biz} opens in ${city} on ${a.date || ""}.`, a.address ? `**Where:** ${a.address}` : "", a.what || "", a.event ? `**Opening event:** ${a.event}` : "", a.hours ? `**Hours:** ${a.hours}` : "", a.who || ""].filter(Boolean).join("\n\n");
     f.set("product", mode);
+    if (reward) { f.set("reward_t", reward.t); f.set("reward_b", String(reward.b)); }
     f.set("title", mode === "owner_interview" ? `Meet the owner: ${owner} of ${biz} in ${city}` : `${biz} opens in ${city} on ${a.date || "opening day"}`);
     f.set("body", body);
     setBusy(true);
@@ -73,7 +74,7 @@ export default function BizStoryForm({ mode, price, acc, siteName, prefill }: { 
       <input name="company_url" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
       <label className="flex items-start gap-2 text-[13.5px] text-gray-700"><input type="checkbox" name="consent" required className="mt-1" /> The answers are true and mine to publish. {siteName} publishes them as written, labelled as sponsored, after a short editorial check.</label>
       {err && <p className="text-[14px] font-semibold text-red-700">{err}</p>}
-      <button disabled={busy} className="w-full rounded-lg py-3 text-[17px] font-black text-white disabled:opacity-50" style={{ background: acc }}>{busy ? "Opening payment…" : `Continue to payment: $${price}`}</button>
+      <button disabled={busy} className="w-full rounded-lg py-3 text-[17px] font-black text-white disabled:opacity-50" style={{ background: acc }}>{busy ? (reward ? "Sending…" : "Opening payment…") : reward ? "Send my free article" : `Continue to payment: $${price}`}</button>
     </form>
   );
 }

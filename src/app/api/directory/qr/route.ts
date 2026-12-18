@@ -20,6 +20,34 @@ export async function GET(req: NextRequest) {
   const m = mockupOf(site.slug);
   const ink = m?.ink || "#14213d", acc = m?.acc || site.accent || "#b91c1c";
   const qr = await QRCode.toString(url, { type: "svg", margin: 1, color: { dark: ink, light: "#ffffff" }, errorCorrectionLevel: "M" });
+  // window and car stickers: the QR opens the business's page (hours, reviews, directions)
+  const fmt = req.nextUrl.searchParams.get("format");
+  if (fmt === "window" || fmt === "car") {
+    const pageUrl = `https://${site.domain}/directory/listing/${b.slug}?utm_source=sticker_${fmt}`;
+    const q2 = await QRCode.toString(pageUrl, { type: "svg", margin: 1, color: { dark: ink, light: "#ffffff" }, errorCorrectionLevel: "M" });
+    const qin = q2.replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, ""), qvb = (q2.match(/viewBox="([^"]+)"/) || [])[1] || "0 0 33 33";
+    const nm = b.name.length > 30 ? `${b.name.slice(0, 29)}…` : b.name;
+    const svg = fmt === "window"
+      ? `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1250" viewBox="0 0 1000 1250">
+<rect width="1000" height="1250" rx="48" fill="#ffffff"/><rect x="18" y="18" width="964" height="1214" rx="36" fill="none" stroke="${ink}" stroke-width="10"/>
+<rect x="18" y="18" width="964" height="210" rx="36" fill="${ink}"/><rect x="18" y="190" width="964" height="38" fill="${ink}"/><rect x="18" y="228" width="964" height="12" fill="${acc}"/>
+<text x="500" y="105" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="700" letter-spacing="8" fill="#ffffff" opacity=".85">FIND US ON</text>
+<text x="500" y="180" text-anchor="middle" font-family="Georgia,serif" font-size="70" font-weight="700" fill="#ffffff">${x(site.name)}</text>
+<svg x="230" y="300" width="540" height="540" viewBox="${qvb}">${qin}</svg>
+<text x="500" y="920" text-anchor="middle" font-family="Georgia,serif" font-size="58" font-weight="700" fill="${ink}">${x(nm)}</text>
+<text x="500" y="995" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" fill="#374151">Scan for hours, reviews &amp; directions</text>
+<rect x="250" y="1060" width="500" height="88" rx="44" fill="${acc}"/>
+<text x="500" y="1117" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="800" fill="#ffffff">${x(site.domain)}</text></svg>`
+      : `<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="560" viewBox="0 0 1400 560">
+<rect width="1400" height="560" rx="40" fill="${ink}"/><rect x="0" y="0" width="22" height="560" fill="${acc}"/>
+<rect x="60" y="60" width="440" height="440" rx="24" fill="#ffffff"/><svg x="80" y="80" width="400" height="400" viewBox="${qvb}">${qin}</svg>
+<text x="560" y="140" font-family="Arial,sans-serif" font-size="34" font-weight="700" letter-spacing="7" fill="#ffffff" opacity=".8">FIND US ON</text>
+<text x="560" y="225" font-family="Georgia,serif" font-size="80" font-weight="700" fill="#ffffff">${x(site.name)}</text>
+<text x="560" y="320" font-family="Georgia,serif" font-size="52" font-weight="700" fill="#ffffff">${x(nm)}</text>
+<text x="560" y="390" font-family="Arial,sans-serif" font-size="34" fill="#ffffff" opacity=".85">Scan: hours, reviews &amp; directions</text>
+<text x="560" y="470" font-family="Arial,sans-serif" font-size="38" font-weight="800" fill="${acc}">${x(site.domain)}</text></svg>`;
+    return new Response(svg, { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400", ...(req.nextUrl.searchParams.get("download") ? { "Content-Disposition": `attachment; filename="${b.slug}-${fmt}-sticker.svg"` } : {}) } });
+  }
   if (req.nextUrl.searchParams.get("format") !== "sign") return new Response(qr, { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" } });
   const inner = qr.replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
   const vb = (qr.match(/viewBox="([^"]+)"/) || [])[1] || "0 0 33 33";

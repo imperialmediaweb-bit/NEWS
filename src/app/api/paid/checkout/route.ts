@@ -73,6 +73,21 @@ export async function POST(req: NextRequest) {
     const b = own?.businesses.find((x: { id: number }) => x.id === ownerB);
     if (b && own!.email.toLowerCase() === email.toLowerCase() && (await welcomeEligible(b))) cents = WELCOME_CENTS;
   }
+  // the free article earned with the sticker or the badge: once per business, no payment
+  const rewardT = clean(form.get("reward_t"), 64), rewardB = Number(form.get("reward_b") || 0);
+  if (product === "owner_interview" && rewardT && rewardB) {
+    const own = await ownerBusinesses(rewardT, site.slug).catch(() => null);
+    const biz = own?.businesses.find((x: { id: number }) => x.id === rewardB);
+    const { rewardOf } = await import("@/lib/sticker-reward");
+    const rw = biz ? await rewardOf(biz.id) : null;
+    if (!biz || !rw || rw.status !== "approved" || rw.used_order) return NextResponse.json({ error: "This free article isn't available. Open the link from your owner account again." }, { status: 400 });
+    const { rows: fr } = await pool.query(
+      `INSERT INTO paid_orders (site_slug, product, title, body, business, website, name, email, photo_url, cents, city, phone, source_info, status, paid_at, auto_publish_at, business_id)
+       VALUES ($1,'owner_interview',$2,$3,$4,$5,$6,$7,$8,0,$9,$10,'sticker-reward','paid',now(),now() + interval '30 minutes',$11) RETURNING id`,
+      [site.slug, title, body, business || biz.name, website || biz.website || null, name, email, photoUrl, city || biz.city || null, phone || null, biz.id]);
+    await pool.query(`UPDATE sticker_rewards SET used_order = $2 WHERE id = $1 AND used_order IS NULL`, [rw.id, fr[0].id]);
+    return NextResponse.json({ url: `https://${site.domain}/meet-the-owner?paid=1&free=1` });
+  }
   const { rows } = await pool.query(
     `INSERT INTO paid_orders (site_slug, product, title, body, business, website, name, email, photo_url, cents, city, phone, listing_category, source_info, addon_spotlight)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id`,

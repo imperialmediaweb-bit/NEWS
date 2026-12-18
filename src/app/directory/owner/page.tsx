@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import StickerKit from "@/components/directory/StickerKit";
+import { rewardOf } from "@/lib/sticker-reward";
 import ProEditor from "@/components/directory/ProEditor";
 import { proSchema, type Profile } from "@/lib/verified-pro";
 import { rcPhase, voteLink, rcDate, RC_YEAR, RC_CLOSES, RC_RESULTS } from "@/lib/readers-choice";
@@ -34,6 +36,8 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
   const ink = m?.ink || "#14213d", acc = m?.acc || site.accent || "#b91c1c";
   await proSchema();
   const own = searchParams.t ? await ownerBusinesses(searchParams.t, site.slug) : null;
+  const rewards: Record<number, Awaited<ReturnType<typeof rewardOf>> | null> = {};
+  for (const x of own?.businesses || []) rewards[x.id] = await rewardOf(x.id).catch(() => null);
   if (!own) {
     return (
       <>
@@ -130,6 +134,8 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
               <h2 className="text-[26px] font-black"><a href={`/directory/listing/${b.slug}`} className="hover:underline">{b.name}</a></h2>
               <p className="text-[14px] text-gray-500">{cat?.icon} {cat?.name} · {b.city}{isSpotlight(b as never) ? " · ★ Business Spotlight" : ""}</p>
               <p className="mt-4 bg-white p-4 text-[15px] shadow-sm">✅ Your page is live on {site.name} and open to Google, Bing and AI assistants like ChatGPT, Perplexity and Gemini, so customers can find you when they search.</p>
+              <StickerKit token={searchParams.t!} businessId={b.id as number} slug={String(b.slug)} domain={site.domain} siteName={site.name} acc={acc} ink={ink}
+                status={rewards[b.id as number]?.status === "approved" ? (rewards[b.id as number]?.used_order ? "used" : "approved") : "none"} />
               <ProEditor token={searchParams.t!} businessId={b.id as number} initial={(b as unknown as { profile?: Profile | null }).profile || null}
                 active={(b as unknown as { pro_status?: string }).pro_status === "active" || (!!bsite && isLive(bsite))} acc={acc} />
               {rcPhase() === "open" && (() => {

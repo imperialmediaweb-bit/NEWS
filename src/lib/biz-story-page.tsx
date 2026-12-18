@@ -36,7 +36,7 @@ export function bizStoryMeta(mode: Mode): Metadata {
   return { title: `${c.title(site.name)} ($${PRODUCTS[mode].cents / 100})`, description: c.sub(site.name), alternates: { canonical: `https://${site.domain}${c.path}` } };
 }
 
-export async function BizStoryPage({ mode, slug, paid }: { mode: Mode; slug?: string; paid?: boolean }) {
+export async function BizStoryPage({ mode, slug, paid, rewardT, rewardB, free }: { mode: Mode; slug?: string; paid?: boolean; rewardT?: string; rewardB?: number; free?: boolean }) {
   const site = siteFromHeaders();
   const c = COPY[mode];
   const m = mockupOf(site.slug);
@@ -45,7 +45,17 @@ export async function BizStoryPage({ mode, slug, paid }: { mode: Mode; slug?: st
   const { rows } = slug
     ? await pool.query(`SELECT name, city, website FROM businesses WHERE site_slug = $1 AND slug = $2`, [site.slug, slug.slice(0, 200)]).catch(() => ({ rows: [] }))
     : { rows: [] as Array<{ name: string; city: string; website: string | null }> };
-  const pre = rows[0] ? { business: rows[0].name, city: rows[0].city, website: rows[0].website || undefined } : undefined;
+  let pre = rows[0] ? { business: rows[0].name, city: rows[0].city, website: rows[0].website || undefined } : undefined;
+  // the free article earned with the sticker or the badge
+  let reward: { t: string; b: number } | undefined;
+  if (mode === "owner_interview" && rewardT && rewardB) {
+    const { ownerBusinesses } = await import("@/lib/directory-owner");
+    const { rewardOf } = await import("@/lib/sticker-reward");
+    const own = await ownerBusinesses(rewardT, site.slug).catch(() => null);
+    const biz = own?.businesses.find((x: { id: number }) => x.id === rewardB);
+    const rw = biz ? await rewardOf(biz.id) : null;
+    if (biz && rw?.status === "approved" && !rw.used_order) { reward = { t: rewardT, b: rewardB }; pre = { business: biz.name, city: biz.city, website: biz.website || undefined }; }
+  }
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: c.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }) }} />
@@ -54,8 +64,8 @@ export async function BizStoryPage({ mode, slug, paid }: { mode: Mode; slug?: st
       <div className="bg-[#f6f5f1]">
         <main className="mx-auto grid max-w-[1050px] gap-8 px-4 py-9 lg:grid-cols-[1fr_320px]">
           <div className="min-w-0">
-            {paid ? <p className="rounded-2xl bg-green-50 p-5 text-[17px] font-bold text-green-800 ring-1 ring-green-200">Thank you! Your payment is in. We publish it within one business day and email you the link.</p>
-              : <BizStoryForm mode={mode} price={price} acc={acc} siteName={site.name} prefill={pre} />}
+            {paid ? <p className="rounded-2xl bg-green-50 p-5 text-[17px] font-bold text-green-800 ring-1 ring-green-200">{free ? "Thank you! Your free article is in. We publish it within one business day and email you the link." : "Thank you! Your payment is in. We publish it within one business day and email you the link."}</p>
+              : <>{reward && <p className="mb-4 rounded-2xl bg-green-50 p-4 text-[16px] font-bold text-green-800 ring-1 ring-green-200">🎉 This one is free: thank you for showing your {site.name} sticker or badge.</p>}<BizStoryForm mode={mode} price={price} acc={acc} siteName={site.name} prefill={pre} reward={reward} /></>}
           </div>
           <aside className="space-y-5">
             <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
