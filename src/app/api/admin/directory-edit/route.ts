@@ -35,6 +35,11 @@ export async function GET(req: NextRequest) {
   const p = req.nextUrl.searchParams;
   if (!authorized(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   // ?stuck=1: listings still 'pending' with no request waiting in the approval queue (nobody can approve them there)
+  // ideas=1: what owners asked us to build, newest first
+  if (p.get("ideas") === "1") {
+    const { rows } = await pool.query(`SELECT i.created_at, i.site_slug, b.name, b.city, b.category, i.idea FROM owner_ideas i JOIN businesses b ON b.id = i.business_id ORDER BY i.id DESC LIMIT 200`).catch(() => ({ rows: [] }));
+    return NextResponse.json({ ideas: rows });
+  }
   if (p.get("stuck") === "1") {
     const { rows } = await pool.query(
       `SELECT b.id, b.site_slug, b.name, b.city, b.category, b.phone, b.website, b.owner_email, b.created_at,

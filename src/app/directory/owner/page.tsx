@@ -6,6 +6,7 @@ import PhotoPack from "@/components/directory/PhotoPack";
 import AssistantPanel from "@/components/directory/AssistantPanel";
 import GrowPanel from "@/components/directory/GrowPanel";
 import LogoUpload from "@/components/directory/LogoUpload";
+import OwnerIdeas from "@/components/directory/OwnerIdeas";
 import { aiSchema, cleanServices, hhmm, newToken } from "@/lib/ai-assistant";
 import { packOf } from "@/lib/photo-pack";
 import { proSchema, type Profile } from "@/lib/verified-pro";
@@ -251,6 +252,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                   <a href={`/directory/join?b=${b.slug}`} className="block p-4 text-[14px] font-black text-white" style={{ background: acc }}>★ Business Spotlight ($49): top of your town for 12 months</a>
                 </aside>
               </div>
+              <OwnerIdeas token={searchParams.t!} businessId={b.id as number} acc={acc} />
             </section>
           );
         })}
