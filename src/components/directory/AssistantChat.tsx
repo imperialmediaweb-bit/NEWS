@@ -7,9 +7,12 @@ type Day = { day: string; label: string; times: number[] };
 const hhmm = (m: number) => `${((Math.floor(m / 60) + 11) % 12) + 1}:${String(m % 60).padStart(2, "0")} ${m < 720 ? "AM" : "PM"}`;
 
 /** The AI Assistant chat: answers customers and books appointment requests inside the opening hours. */
-export default function AssistantChat({ slug, name, acc, ink, greeting, services, bookable, siteName, startBooking }: {
-  slug: string; name: string; acc: string; ink: string; greeting: string; services: Svc[]; bookable: boolean; siteName: string; startBooking?: boolean;
+export default function AssistantChat({ slug, acc, ink, siteName, startBooking, ...init }: {
+  slug: string; acc: string; ink: string; siteName: string; startBooking?: boolean; name: string; greeting: string; services: Svc[]; bookable: boolean;
 }) {
+  // the page itself can sit in an edge cache: name, greeting, services and booking come fresh from the API
+  const [cfg, setCfg] = useState<{ name: string; greeting: string; services: Svc[]; bookable: boolean; off?: boolean }>(init);
+  const { name, greeting, services, bookable } = cfg;
   const [log, setLog] = useState<Array<{ q: string; a: string }>>([]);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
@@ -23,6 +26,13 @@ export default function AssistantChat({ slug, name, acc, ink, greeting, services
   useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [log, mode, busy]);
   const post = (body: object) => fetch("/api/directory/assistant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, ...body }) }).then((r) => r.json()).catch(() => null);
 
+  useEffect(() => {
+    post({ action: "config" }).then((r) => {
+      if (r?.name) { setCfg({ name: r.name, greeting: r.greeting, services: r.services || [], bookable: !!r.bookable }); if (startBooking && r.bookable) setMode(r.services?.length ? "svc" : "time"); }
+      else if (r?.error) setCfg((c) => ({ ...c, off: true }));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (mode !== "time") return;
     setDays(null);
@@ -47,6 +57,7 @@ export default function AssistantChat({ slug, name, acc, ink, greeting, services
   }
   const btn = "rounded-full px-4 py-2 text-[14px] font-bold text-white disabled:opacity-50";
   const input = "w-full rounded-lg border border-gray-300 px-3 py-2 text-[15px]";
+  if (cfg.off) return <div className="grid h-full min-h-[300px] place-items-center bg-white p-6 text-center font-sans text-[15px] text-gray-600">This assistant isn&apos;t available right now. Please call {name} directly.</div>;
   return (
     <div className="flex h-full min-h-[420px] flex-col bg-white font-sans text-gray-900">
       <div className="flex items-center gap-3 px-4 py-3 text-white" style={{ background: ink }}>

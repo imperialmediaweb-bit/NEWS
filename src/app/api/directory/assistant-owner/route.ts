@@ -3,7 +3,7 @@ import pool from "@/lib/db";
 import { getSiteByDomain } from "@/config/sites";
 import { ownerBusinesses } from "@/lib/directory-owner";
 import { stripe } from "@/lib/paid";
-import { aiSchema, AI_CENTS, cleanServices, newToken } from "@/lib/ai-assistant";
+import { aiSchema, AI_CENTS, cleanServices, newToken, hhmm } from "@/lib/ai-assistant";
 
 /**
  * The owner's side of the AI Assistant (owner link token required):
@@ -27,6 +27,10 @@ export async function POST(req: NextRequest) {
     if (ical && !/^https:\/\/\S+$/.test(ical)) return NextResponse.json({ error: "The calendar link should start with https:// (Google: Settings › your calendar › Secret address in iCal format)." }, { status: 400 });
     await pool.query(`UPDATE businesses SET ai_services = $2, ai_greeting = $3, ai_ical_url = $4, ai_feed_key = COALESCE(ai_feed_key, $5), updated_at = now() WHERE id = $1`, [biz.id, JSON.stringify(services), greeting, ical || null, newToken()]);
     return NextResponse.json({ ok: true, services });
+  }
+  if (body.action === "bookings") {
+    const { rows } = await pool.query(`SELECT name, to_char(day, 'Dy Mon DD') AS day, minute, service, status, token FROM assistant_bookings WHERE business_id = $1 AND day >= current_date ORDER BY day, minute LIMIT 30`, [biz.id]);
+    return NextResponse.json({ bookings: rows.map((r: { name: string; day: string; minute: number; service: string | null; status: string; token: string }) => ({ name: r.name, day: r.day, time: hhmm(r.minute), service: r.service, status: r.status, token: r.token })) });
   }
   if (body.action === "checkout") {
     if (!process.env.STRIPE_SECRET_KEY) return NextResponse.json({ error: "Payments are not set up yet." }, { status: 503 });

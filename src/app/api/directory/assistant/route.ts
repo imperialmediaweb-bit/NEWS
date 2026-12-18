@@ -39,6 +39,10 @@ export async function POST(req: NextRequest) {
   const ownBusy = async (id: number) => (await pool.query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, minute, service FROM assistant_bookings WHERE business_id = $1 AND day >= current_date AND status <> 'declined'`, [id])).rows
     .map((r: { day: string; minute: number; service: string | null }) => ({ day: r.day, from: r.minute, to: r.minute + (services.find((x) => x.name === r.service)?.minutes || 30) }));
 
+  if (body.action === "config") {
+    const g = (b as { ai_greeting?: string | null }).ai_greeting;
+    return NextResponse.json({ name: b.name, greeting: g || `Hi! I'm the assistant of ${b.name}. Ask me anything${bookable ? ", or book an appointment" : ""}.`, services, bookable });
+  }
   if (body.action === "slots") {
     const svc = services.find((s) => s.name === body.service);
     const busy = [...await ownBusy(b.id), ...await busyFromIcal(biz.ai_ical_url, tz).catch(() => [])];
