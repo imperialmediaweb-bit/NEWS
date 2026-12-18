@@ -69,7 +69,12 @@ export async function GET(req: NextRequest) {
         const patch = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/rulesets/${ep.result.id}/rules/${r.id}`, { method: "PATCH", headers: H, body: JSON.stringify({ description: r.description, expression: r.expression, action: r.action, enabled: false, ...(r.action_parameters ? { action_parameters: r.action_parameters } : {}) }) }).then((x) => x.json()).catch(() => null);
         if (!patch?.success) { ruleOk = false; ruleErr = JSON.stringify(patch?.errors || "").slice(0, 200); }
       }
-      const bm = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/bot_management`, { method: "PUT", headers: H, body: JSON.stringify({ ai_training: "allow" }) }).then((x) => x.json()).catch(() => null);
+      // bot settings take the whole object back: read, change ai_training, write
+      const cur = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/bot_management`, { headers: H }).then((x) => x.json()).catch(() => null);
+      const conf = { ...(cur?.result || {}) } as Record<string, unknown>;
+      for (const k of ["using_latest_model", "is_robots_txt_managed", "ai_bots_migration_opt_out", "bot_preference_sync_enabled"]) delete conf[k];
+      conf.ai_training = "allow";
+      const bm = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/bot_management`, { method: "PUT", headers: H, body: JSON.stringify(conf) }).then((x) => x.json()).catch(() => null);
       res.push({ zone: z.name, rulesOff: target.length, ruleOk, ruleErr, trainingAllowed: !!bm?.success, bmErr: bm?.success ? undefined : JSON.stringify(bm?.errors || "").slice(0, 200) });
     }
     return NextResponse.json({ zones: res.length, results: res });
