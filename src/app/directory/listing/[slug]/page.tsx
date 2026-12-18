@@ -316,7 +316,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
           ) : null}
 
 
-          <div className={`mt-8 grid gap-5 ${canMessage ? "lg:grid-cols-2" : ""} [&>section]:mt-0`}>
+          <div className={`mt-8 grid items-start gap-5 ${canMessage ? "lg:grid-cols-2" : ""} [&>section]:mt-0`}>
           <AskBiz slug={b.slug} name={b.name} acc={acc} hasHours={!!b.hours} hasReviews={b.rating_count > 0} canMessage={canMessage} />
           {canMessage && (
             <section className="scroll-mt-24 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5" id="message">
