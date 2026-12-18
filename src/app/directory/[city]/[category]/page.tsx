@@ -6,6 +6,9 @@ import { catBySlug, DIR_CATEGORIES } from "@/lib/directory-categories";
 import { parseHours, openNow } from "@/lib/opening-hours";
 import { TZ } from "@/config/timezones";
 import ProfileFx from "@/components/directory/ProfileFx";
+import CompareTray from "@/components/directory/CompareTray";
+import Ic from "@/components/directory/Ic";
+import pool from "@/lib/db";
 import { rcPhase, rcPath, RC_YEAR, RC_MIN_LISTED } from "@/lib/readers-choice";
 import { mockupOf } from "@/config/design-cfg";
 import Header from "@/components/Header";
@@ -53,6 +56,11 @@ export default async function CityCategory({ params, searchParams }: { params: {
   const FILTERS: Array<[string, string, (b: (typeof list)[number]) => boolean]> = [["open", "Open now", isOpen], ["weekend", "Open weekends", weekend], ["reviewed", "Has reviews", (b) => b.rating_count > 0], ["owner", "Owner confirmed", (b) => b.claimed]];
   const active = FILTERS.find(([k]) => k === searchParams.f);
   const shownList = active ? list.filter(active[2]) : list;
+  const openCount = list.filter(isOpen).length;
+  // the town on a map: the box around its listings that have a place
+  const pts = list.filter((b) => b.lat != null && b.lon != null);
+  const mapSrc = pts.length ? (() => { const la = pts.map((b) => Number(b.lat)), lo = pts.map((b) => Number(b.lon)); const pad = 0.01; return `https://www.openstreetmap.org/export/embed.html?bbox=${(Math.min(...lo) - pad).toFixed(4)},${(Math.min(...la) - pad).toFixed(4)},${(Math.max(...lo) + pad).toFixed(4)},${(Math.max(...la) + pad).toFixed(4)}&layer=mapnik`; })() : "";
+  const { rows: fresh } = await pool.query<{ name: string; slug: string; category: string }>(`SELECT name, slug, category FROM businesses WHERE site_slug = $1 AND city_slug = $2 AND status = 'active' AND source = 'owner' AND created_at > now() - interval '30 days' ORDER BY created_at DESC LIMIT 6`, [site.slug, params.city]).catch(() => ({ rows: [] }));
   const [counts, nearby, photo] = await Promise.all([categoryCounts(site.slug, params.city), topCities(site.slug, 14, cat.slug), categoryPhoto(cat.slug).catch(() => null)]);
   const m = mockupOf(site.slug);
   const ink = m?.ink || "#14213d", acc = m?.acc || site.accent || "#b91c1c";
@@ -100,39 +108,80 @@ export default async function CityCategory({ params, searchParams }: { params: {
           <p>{list.length} local {list.length === 1 ? cat.one : cat.name.toLowerCase()} in {cityName}, {site.state}, with phone numbers, addresses, hours and reader reviews.</p>
           {list.length >= 5 && rated.length >= 3 && <a href={`/directory/best/${params.city}/${cat.slug}`} className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[15px] font-black text-gray-900 shadow-lg transition hover:-translate-y-0.5">🏆 See the top 10 {cat.name.toLowerCase()} ›</a>}
         </>} />
-      <div className="bg-[#f6f5f1]">
-      <main className="mx-auto max-w-[1100px] px-4 py-9">
-        {rcPhase() === "open" && list.length >= RC_MIN_LISTED && <a href={rcPath(params.city, cat.slug)} className="mb-6 flex items-center gap-3 rounded-2xl p-4 text-white shadow-sm" style={{ background: ink }}><span className="text-[26px]">🏆</span><span className="text-[16px] font-black">Vote for the best {cat.name.toLowerCase()} in {cityName}: Readers&apos; Choice {RC_YEAR}</span><span className="ml-auto shrink-0 rounded-full px-4 py-2 text-[14px] font-black" style={{ background: acc }}>Vote ›</span></a>}
-        <div className="mb-6"><QuoteForm category={cat.slug} categoryName={cat.name} one={cat.one} city={cityName!} citySlug={params.city} siteName={site.name} acc={acc} /></div>
-        <nav className="mb-5 flex flex-wrap gap-2" aria-label="Filter">
+      <div className="bg-[#f6f5f1] pb-16">
+      <main className="mx-auto max-w-[1280px] px-4 py-7">
+        <nav className="mb-6 flex flex-wrap items-center gap-2" aria-label="Filter">
+          <span className="mr-1 text-[14px] font-bold text-gray-600">Filter:</span>
           <a href={`/directory/${params.city}/${cat.slug}`} className={`rounded-full border px-4 py-1.5 text-[14px] font-bold ${active ? "border-gray-300 bg-white" : "border-gray-900 bg-gray-900 text-white"}`}>All · {list.length}</a>
           {FILTERS.map(([k, label, fn]) => { const n = list.filter(fn).length; return n ? <a key={k} rel="nofollow" href={`/directory/${params.city}/${cat.slug}?f=${k}`} className={`rounded-full border px-4 py-1.5 text-[14px] font-bold ${active?.[0] === k ? "border-gray-900 bg-gray-900 text-white" : "border-gray-300 bg-white hover:border-gray-900"}`}>{k === "open" && <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-500" />}{label} · {n}</a> : null; })}
+          <a href="#quotes" className="rounded-full border border-gray-300 bg-white px-4 py-1.5 text-[14px] font-bold hover:border-gray-900">Free quotes</a>
         </nav>
-        {active && !shownList.length && <p className="rounded-2xl bg-white p-5 text-[16px] shadow-sm">No {cat.name.toLowerCase()} match “{active[1]}” right now. <a href={`/directory/${params.city}/${cat.slug}`} className="font-bold underline">See all {list.length}</a>.</p>}
-        <div className="grid gap-5">{collapseChains(shownList).map((b) => <BizCard key={b.id} b={b} acc={acc} tz={tz} />)}</div>
-        <aside className="mt-8 flex flex-col items-start justify-between gap-3 p-5 text-white sm:flex-row sm:items-center" style={{ background: ink }}>
-          <p className="text-[16px]"><b>Are you a {cat.one} in {cityName}?</b> Claim your listing free, or get to the top with Business Spotlight.</p>
-          <a href="/directory/join" className="shrink-0 px-5 py-2.5 font-black" style={{ background: acc }}>Add or claim ›</a>
-        </aside>
-        <section className="mt-10">
-          <h2 className="pf-display text-[24px] font-black">Questions about {cat.name.toLowerCase()} in {cityName}</h2>
-          <div className="mt-3 divide-y border-y bg-white">
-            {faqs.map(([q, a]) => <details key={q} className="group p-4"><summary className="cursor-pointer text-[16.5px] font-bold">{q}</summary><p className="mt-2 text-[15.5px] text-gray-700">{a}</p></details>)}
+        <div className="grid gap-6 lg:grid-cols-[280px_1fr] xl:grid-cols-[280px_1fr_300px]">
+          <aside className="space-y-5 lg:order-1" id="quotes">
+            <QuoteForm compact ink={ink} category={cat.slug} categoryName={cat.name} one={cat.one} city={cityName!} citySlug={params.city} siteName={site.name} acc={acc} />
+            {rcPhase() === "open" && list.length >= RC_MIN_LISTED && (
+              <a data-spot href={rcPath(params.city, cat.slug)} className="block rounded-2xl p-5 text-white shadow-sm" style={{ background: acc }}>
+                <p className="pf-display text-[24px] font-black leading-tight"><Ic n="trophy" size={24} className="mr-2 -translate-y-0.5" />Readers&apos; Choice {RC_YEAR}</p>
+                <p className="mt-1 text-[14.5px] opacity-95">Vote for your favourite {cat.one} in {cityName}.</p>
+                <span className="mt-3 inline-block rounded-full bg-white px-5 py-2 text-[14px] font-black" style={{ color: acc }}>Cast your vote →</span>
+              </a>
+            )}
+            <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
+              <h2 className="pf-display text-[19px] font-black">At a glance</h2>
+              <ul className="mt-2 space-y-1.5 text-[14.5px] text-gray-700">
+                <li><b>{list.length}</b> {cat.name.toLowerCase()} listed in {cityName}</li>
+                {openCount > 0 && <li><b className="text-emerald-700">{openCount}</b> open right now</li>}
+                {list.filter((b) => b.claimed).length > 0 && <li><b>{list.filter((b) => b.claimed).length}</b> confirmed by their owner</li>}
+                {rated.length > 0 && <li><b>{rated.length}</b> reviewed by readers</li>}
+                <li>Free quotes from up to 3 of them</li>
+              </ul>
+              {list.length >= 5 && rated.length >= 3 && <a href={`/directory/best/${params.city}/${cat.slug}`} className="mt-3 inline-block text-[14px] font-bold underline">See the top {Math.min(10, list.length)} ›</a>}
+            </div>
+          </aside>
+          <div className="min-w-0 lg:order-2">
+            {active && !shownList.length && <p className="rounded-2xl bg-white p-5 text-[16px] shadow-sm">No {cat.name.toLowerCase()} match “{active[1]}” right now. <a href={`/directory/${params.city}/${cat.slug}`} className="font-bold underline">See all {list.length}</a>.</p>}
+            <div className="grid gap-4">{collapseChains(shownList).map((b) => <BizCard key={b.id} b={b} acc={acc} tz={tz} compare />)}</div>
+            <p className="mt-3 text-[13.5px] text-gray-500">Showing {shownList.length} of {list.length} {cat.name.toLowerCase()} in {cityName}. Tick “Compare” on two or three to see them side by side.</p>
+            {fresh.length > 0 && (
+              <section className="mt-8" data-fx="reveal">
+                <h2 className="pf-display text-[24px] font-black">New in {cityName} this month</h2>
+                <ul className="mt-3 grid gap-3 sm:grid-cols-2">{fresh.map((f) => <li key={f.slug}><a data-spot href={`/directory/listing/${f.slug}`} className="block rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5"><b className="block text-[15.5px] leading-snug">{f.name}</b><span className="text-[13px] text-gray-500">{catBySlug(f.category)?.name}</span></a></li>)}</ul>
+              </section>
+            )}
           </div>
-        </section>
-        {others.length > 0 && (
-          <section className="mt-10"><h2 className="pf-display text-[22px] font-black">More in {cityName}</h2>
-            <div className="mt-3 flex flex-wrap gap-2">{others.map((c) => <a key={c.slug} href={`/directory/${params.city}/${c.slug}`} className="border border-gray-300 bg-white px-3 py-1.5 text-[14px] font-semibold hover:border-gray-900">{c.icon} {c.name}</a>)}</div>
-          </section>
-        )}
-        {nearby.length > 1 && (
-          <section className="mt-8"><h2 className="pf-display text-[22px] font-black">{cat.name} in other {site.state} towns</h2>
-            <div className="mt-3 flex flex-wrap gap-2">{nearby.filter((c) => c.city_slug !== params.city).map((c) => <a key={c.city_slug} href={`/directory/${c.city_slug}/${cat.slug}`} className="border border-gray-300 bg-white px-3 py-1.5 text-[14px] font-semibold hover:border-gray-900">{c.city} <span className="text-gray-500">{c.n}</span></a>)}</div>
-          </section>
-        )}
+          <aside className="space-y-5 lg:order-3 lg:col-span-2 xl:col-span-1">
+            {mapSrc && (
+              <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
+                <iframe title={`Map of ${cityName}`} src={mapSrc} loading="lazy" className="h-[240px] w-full border-0" />
+                <p className="p-3 text-[13.5px] text-gray-600">Around {cityName}. Open a business to see its exact place and directions.</p>
+              </div>
+            )}
+            <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
+              <h2 className="pf-display text-[19px] font-black">Frequently Asked Questions</h2>
+              <div className="mt-2 divide-y">
+                {faqs.map(([q, a]) => <details key={q} className="py-2.5"><summary className="cursor-pointer text-[14.5px] font-bold">{q}</summary><p className="mt-1.5 text-[14px] text-gray-700">{a}</p></details>)}
+              </div>
+            </section>
+            {nearby.length > 1 && (
+              <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5"><h2 className="pf-display text-[19px] font-black">Other towns</h2>
+                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5 text-[14px]">{nearby.filter((c) => c.city_slug !== params.city).slice(0, 10).map((c) => <a key={c.city_slug} href={`/directory/${c.city_slug}/${cat.slug}`} className="font-semibold hover:underline">{c.city} ›</a>)}</div>
+              </section>
+            )}
+            {others.length > 0 && (
+              <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5"><h2 className="pf-display text-[19px] font-black">Other categories in {cityName}</h2>
+                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5 text-[14px]">{others.slice(0, 12).map((c) => <a key={c.slug} href={`/directory/${params.city}/${c.slug}`} className="font-semibold hover:underline">{c.name} ›</a>)}</div>
+              </section>
+            )}
+          </aside>
+        </div>
+        <aside className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl p-6 text-white sm:flex-row sm:items-center" style={{ background: ink }}>
+          <p><b className="pf-display block text-[24px]">Own {/^[aeiou]/i.test(cat.one) ? "an" : "a"} {cat.one} business in {cityName}?</b><span className="text-[15px] opacity-90">Add it free: get found by local customers, collect reviews and take part in Readers&apos; Choice.</span></p>
+          <a href="/directory/join" className="pf-btn shrink-0 rounded-full bg-white px-6 py-3 text-[15px] font-black" style={{ color: acc }}>Add your business free →</a>
+        </aside>
         <OsmCredit />
       </main>
       </div>
+      <CompareTray acc={acc} ink={ink} what={cat.name.toLowerCase()} />
       <Footer site={site} about={generateContent(site).footerAbout} />
     </>
   );

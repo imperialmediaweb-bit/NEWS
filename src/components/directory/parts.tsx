@@ -16,7 +16,7 @@ export function Stars({ value, count, size = 15 }: { value: number | null; count
   );
 }
 
-export function BizCard({ b, acc, showCity = false, tz }: { b: Business & { locations?: number; branches?: Array<{ slug: string; address: string | null; phone: string | null }> }; acc: string; showCity?: boolean; tz?: string }) {
+export function BizCard({ b, acc, showCity = false, tz, compare = false }: { compare?: boolean; b: Business & { locations?: number; branches?: Array<{ slug: string; address: string | null; phone: string | null }> }; acc: string; showCity?: boolean; tz?: string }) {
   const spot = isSpotlight(b);
   const cat = catBySlug(b.category);
   const score = expressScore(b).total;
@@ -57,6 +57,12 @@ export function BizCard({ b, acc, showCity = false, tz }: { b: Business & { loca
           {b.website && <a href={b.website} target="_blank" rel={spot ? "sponsored noopener" : "nofollow noopener"} style={{ color: acc }}><Ic n="globe" size={15} className="mr-1 -translate-y-px" />Website</a>}
           <a href={bizHref(b)} className="text-gray-700">Details &amp; reviews ›</a>
         </p>
+        {compare && (
+          <p className="mt-3 flex flex-wrap gap-2 text-[13.5px] font-bold">
+            {b.claimed && <a href={`${bizHref(b)}#message`} className="rounded-lg border px-3 py-1.5" style={{ borderColor: acc, color: acc }}><Ic n="message" size={14} className="mr-1.5 -translate-y-px" />Message</a>}
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-3 py-1.5 text-gray-700 hover:border-gray-900"><input type="checkbox" data-compare value={b.slug} data-name={b.name} className="h-4 w-4" />Compare</label>
+          </p>
+        )}
       </div>
     </article>
   );
