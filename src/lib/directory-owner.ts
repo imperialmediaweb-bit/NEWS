@@ -62,6 +62,7 @@ export async function sendOwnerWelcome(siteSlug: string, businessId: number) {
 <p><b>When you want more customers:</b></p>
 <ul><li><b>Your own website on ${e(site.name)}</b>: ${preview ? `we already built a free preview for you: <a href="${preview}">see your website</a>. Add your logo and photos, or just tell our AI how you want it to look and it changes it for you.` : "we build a free preview in 30 seconds."} Services, prices, booking, video, contact form, AI assistant. $29/month only if you publish it.</li><li><b>Business Spotlight</b>: top of ${e(b.city)}'s list for 12 months plus a profile article, $49 once.</li><li><b>A deal or coupon</b> on your page and the ${e(site.state)} deals page, $19.</li></ul>
 <p><b>Get in the news:</b> your assistant in your account has already read your website and prepared a news article about ${e(b.name)}. Change anything and publish it on ${e(site.name)} for <b>$29</b> in your first 7 days (then $49). It can also answer your questions about your listing.</p>
+${(await import("@/lib/offers")).offersHtml(site)}
 <p>The dashboard link works for 7 days; you can always get a new one at ${site.domain}/directory/owner.</p>
 <p>${e(site.name)}</p></div>`,
   }).catch(() => null);
