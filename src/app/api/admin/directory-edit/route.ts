@@ -59,6 +59,8 @@ export async function GET(req: NextRequest) {
   // moved_from=old-slug: record an address changed earlier, so it redirects too
   const movedFrom = p.get("moved_from");
   if (movedFrom && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(movedFrom)) await (await import("@/lib/directory")).recordSlugMove(id, movedFrom);
+  // publish=1: a listing stuck at 'pending' (its request is no longer in the approval queue) goes live
+  if (p.get("publish") === "1") sets.push("status = 'active'");
   // claimed=1: the owner's listing, kept as it is by later imports
   if (p.get("claimed") === "1") sets.push("claimed = TRUE");
   // clear_location=1: no map pin (service-area businesses that don't want their street shown)
