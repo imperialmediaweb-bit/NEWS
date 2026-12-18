@@ -63,6 +63,7 @@ ${facts}
 QUESTION: ${q}`, 400).catch(() => null);
   if (!out?.answer) return NextResponse.json({ error: "The assistant is busy. Please try again." }, { status: 503 });
   // the owner sees what customers ask (and what the listing couldn't answer)
-  await siteSchema().then(() => pool.query(`INSERT INTO business_ai_questions (business_id, q, answered) VALUES ($1, $2, $3)`, [b.id, q, !/doesn'?t say|does not say|not listed|isn'?t listed|don'?t have that|no information/i.test(out.answer)])).catch(() => null);
-  return NextResponse.json({ answer: String(out.answer).slice(0, 700) });
+  const answered = !/doesn'?t say|does not say|not listed|isn'?t listed|don'?t have that|no information/i.test(out.answer);
+  await siteSchema().then(() => pool.query(`INSERT INTO business_ai_questions (business_id, q, answered) VALUES ($1, $2, $3)`, [b.id, q, answered])).catch(() => null);
+  return NextResponse.json({ answer: String(out.answer).slice(0, 700), unanswered: !answered });
 }

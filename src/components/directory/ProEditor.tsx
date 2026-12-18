@@ -33,7 +33,7 @@ export default function ProEditor({ token, businessId, initial, active, acc }: {
         <p className="text-[18px] font-black">{active ? "✓ Verified Pro is on" : "Verified Pro"}</p>
         {!active && <button onClick={buy} disabled={busy} className="rounded-full px-5 py-2 text-[14.5px] font-black text-white disabled:opacity-50" style={{ background: acc }}>Turn on: $9/month</button>}
       </div>
-      {!active && <p className="mt-1 text-[14px] text-gray-600">A ✓ Verified mark next to your name, and the profile below on your page: when you started, your team, your services and rates. Customers compare on these; Google and AI assistants read them. Cancel any time.</p>}
+      {!active && <p className="mt-1 text-[14px] text-gray-600">A ✓ Verified mark next to your name, and the profile below on your page: when you started, your team, your services and rates. Customers compare on these; Google and AI assistants read them. Plus: each new review arrives by email with a reply already written for you, one click to post. Cancel any time.</p>}
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {field("founded", "Year founded", "2015")}
         {field("employees", "Team size", "2-9")}

@@ -189,6 +189,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
                 {canMessage && <a href="#message" className="pf-btn rounded-lg border border-gray-300 py-2 text-center text-[14px] font-bold hover:border-gray-900"><Ic n="message" size={16} className="mr-1.5" />Message</a>}
                 <a href="#review" className="pf-btn rounded-lg border border-gray-300 py-2 text-center text-[14px] font-bold hover:border-gray-900"><Ic n="star" size={16} className="mr-1.5" />Review</a>
               </div>
+              <a href="#ask" className="pf-btn mt-3 flex items-center justify-center gap-2 rounded-lg py-2.5 text-[14.5px] font-black text-white" style={{ background: "linear-gradient(120deg,#7c3aed,#0ea5e9)" }}>✨ Ask AI about {b.name.length > 28 ? "this business" : b.name}</a>
               {siteLive && <a href={`/b/${bsite!.slug}`} className="mt-3 inline-block text-[14.5px] font-bold underline" style={{ color: acc }}>✨ Visit {b.name}&apos;s own page ›</a>}
             </div>
           </section>
@@ -252,6 +253,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
               {d.code && <p className="mt-2 inline-block rounded border-2 border-dashed px-3 py-1 font-mono text-[16px] font-bold" style={{ borderColor: acc }}>{d.code}</p>}
             </div>
           ))}
+          <AskBiz slug={b.slug} name={b.name} acc={acc} hasHours={!!b.hours} hasReviews={b.rating_count > 0} canMessage={canMessage} />
           {canMessage && (
             <section className="mt-8 scroll-mt-24" id="message">
               <h2 className="pf-display text-[24px] font-black" style={{ color: ink }}>Message {b.name}</h2>
@@ -259,7 +261,6 @@ export default async function BusinessPage({ params, searchParams }: { params: {
               <SiteContact slug={b.slug} acc={acc} enabled endpoint="/api/directory/message" />
             </section>
           )}
-          <AskBiz slug={b.slug} name={b.name} acc={acc} hasHours={!!b.hours} hasReviews={b.rating_count > 0} />
 
           {!b.description && (b as { auto_summary?: string | null }).auto_summary && <section data-fx="reveal" className="mt-8"><h2 className="pf-display text-[24px] font-black" style={{ color: ink }}>About {b.name}</h2><p className="mt-2 text-[17px] leading-relaxed text-gray-800">{(b as { auto_summary?: string | null }).auto_summary}</p><p className="mt-1 text-[12.5px] text-gray-500">Summary based on the public listing. Is this your business? <a href={`/directory/join?b=${b.slug}`} className="underline">Claim it</a> to write your own.</p></section>}
           {b.description && <section data-fx="reveal" className="mt-8"><h2 className="pf-display text-[24px] font-black" style={{ color: ink }}>About {b.name}</h2><p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed text-gray-800">{mdStrip(b.description)}</p></section>}

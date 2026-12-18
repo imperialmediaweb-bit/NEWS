@@ -149,7 +149,7 @@ export default async function DirectoryHub({ searchParams }: { searchParams: { q
           <section className="mb-10" data-fx="reveal">
             <H2>For business owners</H2>
             <div className="mt-5 grid gap-4 md:grid-cols-3">
-              {([["Free listing", "$0", "Your page with hours, phone, photos and reviews. Customers can message you.", "/directory/join", "Add my business"], ["Verified Pro", "$9/month", "A Verified mark and a full profile: team, services, rates, areas served.", "/directory/owner", "Open my account"], ["Business Spotlight", "$49/year", "First in your town's list for 12 months, with a profile article in the paper.", "/directory/join", "Get Spotlight"]] as const).map(([t, price, d, href, cta], i) => (
+              {([["Free listing", "$0", "Your page with hours, phone, photos and reviews. Customers can message you.", "/directory/join", "Add my business"], ["Verified Pro", "$9/month", "A Verified mark, a full profile (team, services, rates, areas) and AI-written replies to your reviews, ready in one click.", "/directory/owner", "Open my account"], ["Business Spotlight", "$49/year", "First in your town's list for 12 months, with a profile article in the paper.", "/directory/join", "Get Spotlight"]] as const).map(([t, price, d, href, cta], i) => (
                 <div key={t} data-spot className={`rounded-3xl bg-white p-6 shadow-sm ${i === 1 ? "ring-2" : "ring-1 ring-black/5"}`} style={i === 1 ? { ["--tw-ring-color" as string]: acc } as React.CSSProperties : undefined}>
                   <b className="pf-display block text-[22px]">{t}</b>
                   <p className="pf-display mt-1 text-[30px] font-black" style={{ color: acc }}>{price}</p>
