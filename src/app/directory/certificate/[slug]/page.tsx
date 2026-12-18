@@ -53,7 +53,7 @@ export default async function Certificate({ params }: { params: { slug: string }
 .cert .qr{position:absolute;right:13%;bottom:9.5%;text-align:center;font-family:Arial,Helvetica,sans-serif;font-size:.78cqw;font-weight:800;letter-spacing:.08em;color:#1f2a44}
 .cert .qr .code{width:9.5cqw;aspect-ratio:1;background:#fff;padding:.5cqw;border-radius:.5cqw;margin:0 auto .4cqw;box-shadow:0 0 0 2px #c9a227}
 .cert .qr .code svg{width:100%;height:100%}
-.cert .seal{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:11%;aspect-ratio:1;display:grid;place-items:center;text-align:center;font-family:'Playfair Display',Georgia,serif;line-height:1}
+.cert .seal{position:absolute;left:50%;bottom:${BG === "/certificate-bg.jpg" ? 12.6 : 16}%;transform:translateX(-50%);width:11%;aspect-ratio:1;display:grid;place-items:center;text-align:center;font-family:'Playfair Display',Georgia,serif;line-height:1}
 .cert .seal b{display:block;font-size:3.6cqw;font-weight:900;color:#fff7d6;text-shadow:0 2px 0 #5b3d06,0 0 12px rgba(0,0,0,.35)}.cert .seal span{display:block;margin-top:.3cqw;font-family:Arial,sans-serif;font-size:.7cqw;font-weight:800;letter-spacing:.14em;color:#fff7d6;text-shadow:0 1px 0 #5b3d06}` }} />
       <div className="no-print mx-auto mb-4 flex max-w-[11in] flex-wrap items-center justify-between gap-3 px-4">
         <a href={`/directory/listing/${b.slug}`} className="text-[14px] font-bold underline">‹ Back to {b.name}</a>
