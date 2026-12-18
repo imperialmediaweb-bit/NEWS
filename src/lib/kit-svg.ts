@@ -28,13 +28,15 @@ export function kitSvg(kind: "window" | "car" | "social" | "door" | "tent" | "ca
     // round door decal, like the ones by the entrance: logo, Business Guide, verified, QR
     const W = 1000, H = 1000;
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-<circle cx="500" cy="500" r="490" fill="${d.ink}"/><circle cx="500" cy="500" r="462" fill="none" stroke="${d.acc}" stroke-width="10"/><circle cx="500" cy="500" r="420" fill="#ffffff"/>
-<path id="arcTop" d="M 150 500 A 350 350 0 0 1 850 500" fill="none"/><path id="arcBot" d="M 130 500 A 370 370 0 0 0 870 500" fill="none"/>
-<text font-family="Arial,sans-serif" font-size="34" font-weight="800" letter-spacing="9" fill="#ffffff"><textPath href="#arcBot" startOffset="50%" text-anchor="middle">${x(guide)}</textPath></text>
+<circle cx="500" cy="500" r="495" fill="${d.ink}"/><circle cx="500" cy="500" r="412" fill="#ffffff" stroke="${d.acc}" stroke-width="8"/>
+<path id="arcBot" d="M 59 500 A 441 441 0 0 0 941 500" fill="none"/><path id="arcTop" d="M 59 500 A 441 441 0 0 1 941 500" fill="none"/>
+<circle cx="500" cy="500" r="462" fill="none" stroke="${d.acc}" stroke-width="4"/>
+<text font-family="Arial,sans-serif" font-size="30" font-weight="800" letter-spacing="8" fill="#ffffff" dominant-baseline="middle"><textPath href="#arcBot" startOffset="50%" text-anchor="middle">${x(guide)}</textPath></text>
+<text font-family="Arial,sans-serif" font-size="30" font-weight="800" letter-spacing="8" fill="#ffffff" dominant-baseline="middle"><textPath href="#arcTop" startOffset="50%" text-anchor="middle">${d.claimed ? "✓ VERIFIED BUSINESS" : "FIND US ONLINE"}</textPath></text>
 ${logo(310, 120, 380, 170)}
 ${pill(500, 300, 430, 66, 26)}
 ${qr(345, 385, 310)}
-<text x="500" y="745" text-anchor="middle" font-family="Georgia,serif" font-size="40" font-weight="700" fill="${d.ink}">${x(nm(24))}</text>
+<text x="500" y="745" text-anchor="middle" font-family="Georgia,serif" font-size="${d.name.length > 24 ? 32 : 40}" font-weight="700" fill="${d.ink}">${x(nm(32))}</text>
 <text x="500" y="795" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#374151">Scan for reviews &amp; hours</text></svg>`;
   }
   if (kind === "tent") {
@@ -60,10 +62,10 @@ ${half(true)}<line x1="0" y1="850" x2="${W}" y2="850" stroke="#9ca3af" stroke-wi
 <rect width="${W}" height="${H}" rx="24" fill="#ffffff"/><rect x="0" y="0" width="${W}" height="${H}" rx="24" fill="none" stroke="${d.ink}" stroke-width="10"/><rect x="0" y="${H - 60}" width="${W}" height="60" fill="${d.ink}"/>
 <text x="40" y="95" font-family="Georgia,serif" font-size="50" font-weight="700" fill="${d.ink}">Thank you!</text>
 <text x="40" y="150" font-family="Arial,sans-serif" font-size="28" fill="#374151">How did we do? Scan to leave a review.</text>
-<text x="40" y="235" font-family="Georgia,serif" font-size="36" font-weight="700" fill="${d.ink}">${x(nm(24))}</text>
+<text x="40" y="235" font-family="Georgia,serif" font-size="${d.name.length > 24 ? 28 : 36}" font-weight="700" fill="${d.ink}">${x(nm(32))}</text>
 ${stars(165, 265, 34, null).replace(/#d1d5db/g, "#f5b301")}
 ${logo(40, 335, 300, 120)}
-<text x="190" y="${H - 22}" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" font-weight="800" letter-spacing="3" fill="#ffffff">${d.claimed ? "✓ VERIFIED · " : ""}${x(guide)}</text>
+<text x="30" y="${H - 22}" font-family="Arial,sans-serif" font-size="18" font-weight="800" letter-spacing="2" fill="#ffffff">${d.claimed ? "✓ VERIFIED · " : ""}${x(guide)}</text>
 ${qr(660, 60, 340)}
 <text x="830" y="${H - 22}" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" font-weight="700" fill="#ffffff">${x(d.domain)}</text></svg>`;
   }
@@ -75,7 +77,7 @@ ${logo(260, 262, 480, 190)}
 <text x="500" y="490" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" font-weight="800" letter-spacing="7" fill="${d.acc}">${x(guide)}</text>
 <rect x="300" y="510" width="400" height="3" fill="${d.ink}" opacity=".15"/>
 ${qr(320, 540, 360)}
-<text x="500" y="975" text-anchor="middle" font-family="Georgia,serif" font-size="50" font-weight="700" fill="${d.ink}">${x(nm(26))}</text>
+<text x="500" y="975" text-anchor="middle" font-family="Georgia,serif" font-size="${d.name.length > 26 ? 40 : 50}" font-weight="700" fill="${d.ink}">${x(nm(34))}</text>
 ${stars(500, 1000, 34, d.rating)}
 <text x="500" y="1080" text-anchor="middle" font-family="Arial,sans-serif" font-size="28" fill="#374151">${x(rate)}</text>
 ${pill(500, 1120, 520, 80, 30)}
@@ -88,7 +90,7 @@ ${pill(500, 1120, 520, 80, 30)}
 ${qr(150, 225, 550)}
 ${logo(760, 190, 560, 210)}
 <text x="1040" y="440" text-anchor="middle" font-family="Arial,sans-serif" font-size="30" font-weight="800" letter-spacing="7" fill="${d.acc}">${x(guide)}</text>
-<text x="1040" y="540" text-anchor="middle" font-family="Georgia,serif" font-size="58" font-weight="700" fill="${d.ink}">${x(nm(22))}</text>
+<text x="1040" y="540" text-anchor="middle" font-family="Georgia,serif" font-size="${d.name.length > 20 ? 42 : 58}" font-weight="700" fill="${d.ink}">${x(nm(30))}</text>
 ${stars(1040, 568, 36, d.rating)}
 <text x="1040" y="655" text-anchor="middle" font-family="Arial,sans-serif" font-size="30" fill="#374151">${x(rate)}</text>
 ${pill(1040, 690, 520, 76, 28)}
