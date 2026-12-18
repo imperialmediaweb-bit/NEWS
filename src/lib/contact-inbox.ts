@@ -123,6 +123,7 @@ Answer only JSON: {"kind": "...", "business": "", "city": "", "website": "", "ca
       const wanted = String(v.wanted_category || "").trim().slice(0, 80);
       return reply(`<p>Hello,</p><p>Your free listing is live in the ${e(site.state)} Business Guide: <a href="${url}">${url}</a></p><p>It is listed under ${e(listedAs)}${wanted && wanted.toLowerCase() !== listedAs.toLowerCase() ? `, the closest category we have today; we've noted your request for "${e(wanted)}"` : ""}. We took the details from your email and your website.</p><p>${ownerHow}</p>`, "listed", `${url}${wanted ? ` | wanted category: ${wanted}` : ""}`);
     }
+    if (dry && made.why) return { kind: v.kind, action: "join form", detail: `not listed automatically: ${made.why} | asked: ${JSON.stringify({ business: v.business, city: v.city, website: v.website, category: v.category, wanted: v.wanted_category })}` };
     if (!dry && made.why) await log(site.slug, m, "listing_add", "not listed automatically", `${made.why}${v.wanted_category ? ` | wanted category: ${v.wanted_category}` : ""}`);
     return reply(`<p>Hello,</p><p>Thanks for writing. Free listings in the ${e(site.state)} Business Guide are added by the business itself, here: <a href="${joinUrl}">${joinUrl}</a>${catName ? ` (category: ${e(catName)})` : ""}. It takes about two minutes, and you can edit the listing any time from your owner account.</p>`, "join form");
   }
