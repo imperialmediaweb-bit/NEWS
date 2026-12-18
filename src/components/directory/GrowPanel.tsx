@@ -20,7 +20,7 @@ export default function GrowPanel({ siteName, slug, city, catName, acc, ink, sta
   return (
     <section className="mt-5 overflow-hidden rounded-2xl text-white shadow-lg" style={{ background: `linear-gradient(125deg, ${ink} 0%, ${ink} 55%, ${acc} 130%)` }}>
       <div className="p-5 md:p-6">
-        <p className="text-[12.5px] font-black uppercase tracking-[.18em] opacity-80">Grow {views > 0 ? `· ${views.toLocaleString("en-US")} people saw your page this month` : "your business"}</p>
+        <p className="text-[12.5px] font-black uppercase tracking-[.18em] opacity-80">Grow {views >= 100 ? `· ${views.toLocaleString("en-US")} people saw your page this month` : "your business"}</p>
         <p className="pf-display mt-1 text-[24px] font-black leading-tight md:text-[28px]">{hook}</p>
         <div className="mt-4 grid gap-3 md:grid-cols-3">
           {front.map((id, i) => { const o = get(id); return (
