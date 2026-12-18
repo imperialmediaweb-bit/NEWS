@@ -2,7 +2,7 @@ import { mdStrip } from "@/lib/markdown-lite";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { rcPhase, voteLink, rcDate, RC_YEAR, RC_CLOSES } from "@/lib/readers-choice";
-import { proActive, type Profile } from "@/lib/verified-pro";
+import { proActive, OWNED_LABEL, type Profile } from "@/lib/verified-pro";
 import { expressScore } from "@/lib/express-score";
 import pool from "@/lib/db";
 import { siteFromHeaders } from "@/lib/topic-page";
@@ -117,6 +117,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
     ...(b.rating_count > 0 ? [["star", `${b.rating_count} reader review${b.rating_count === 1 ? "" : "s"}`] as [string, string]] : []),
     ...(rcPhase() === "open" ? [["trophy", `Readers' Choice ${RC_YEAR} nominee`] as [string, string]] : []),
     ...(prof.founded ? [["calendar", `In business since ${prof.founded}`] as [string, string]] : []),
+    ...((prof.owned || []).map((o) => ["users", OWNED_LABEL[o] || o] as [string, string])),
   ];
   const ld: Record<string, unknown>[] = [{
     "@context": "https://schema.org", "@type": cat?.schema || "LocalBusiness", name: b.name, url,

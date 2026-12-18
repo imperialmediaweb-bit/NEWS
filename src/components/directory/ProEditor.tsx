@@ -45,6 +45,13 @@ export default function ProEditor({ token, businessId, initial, active, acc }: {
         {field("languages", "Languages", "English, Spanish")}
         {field("licenses", "Licences and insurance", "NC licence #12345, insured")}
       </div>
+      <p className="mt-4 text-[13px] font-bold">Badges for your page <span className="font-normal text-gray-500">(only what is true)</span></p>
+      <div className="mt-1 flex flex-wrap gap-2">
+        {([["locally", "Locally owned"], ["woman", "Woman-owned"], ["veteran", "Veteran-owned"], ["family", "Family-owned"], ["minority", "Minority-owned"], ["black", "Black-owned"]] as const).map(([k, label]) => {
+          const on = (p.owned || []).includes(k);
+          return <button key={k} type="button" onClick={() => setP({ ...p, owned: on ? (p.owned || []).filter((x) => x !== k) : [...(p.owned || []), k] })} className={`rounded-full border px-3 py-1 text-[13px] font-bold ${on ? "border-gray-900 bg-gray-900 text-white" : "border-gray-300"}`}>{on ? "✓ " : ""}{label}</button>;
+        })}
+      </div>
       <p className="mt-4 text-[13px] font-bold">Services and their share of your work <span className={`font-normal ${sum > 100 ? "text-red-700" : "text-gray-500"}`}>({sum}% of 100%)</span></p>
       {services.map((s, i) => (
         <div key={i} className="mt-1 flex gap-2">

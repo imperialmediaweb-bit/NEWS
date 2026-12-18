@@ -13,6 +13,7 @@ export type Profile = {
   founded?: number; employees?: string; hourly?: string; min_project?: string; price_range?: string;
   areas?: string; languages?: string; licenses?: string; payment?: string;
   services?: Array<{ name: string; pct: number }>;
+  owned?: string[];
   team?: Array<{ name: string; role: string; photo?: string }>;
 };
 
@@ -51,7 +52,12 @@ export function cleanProfile(p: Record<string, unknown>): Profile {
   const team = Array.isArray(p.team) ? p.team : [];
   out.team = team.slice(0, 8).map((t) => ({ name: str((t as { name?: string }).name, 60), role: str((t as { role?: string }).role, 60), photo: /^https:\/\//.test(String((t as { photo?: string }).photo || "")) ? str((t as { photo?: string }).photo, 400) : undefined }))
     .filter((t) => t.name);
+  const OWNED = ["locally", "woman", "veteran", "family", "minority", "black"];
+  const owned = (Array.isArray(p.owned) ? p.owned : []).map(String).filter((o) => OWNED.includes(o));
+  if (owned.length) out.owned = Array.from(new Set(owned));
   if (!out.services.length) delete out.services;
   if (!out.team.length) delete out.team;
   return out;
 }
+
+export const OWNED_LABEL: Record<string, string> = { locally: "Locally owned", woman: "Woman-owned", veteran: "Veteran-owned", family: "Family-owned", minority: "Minority-owned", black: "Black-owned" };
