@@ -1,5 +1,7 @@
 import type { SiteConfig } from "@/config/site-config";
 import Header from "@/components/Header";
+import AiReadyStrip from "@/components/AiReadyStrip";
+import { mockupOf as aiMock } from "@/config/design-cfg";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
 import { siteStories, storyHref } from "@/lib/related-stories";
@@ -75,6 +77,7 @@ export async function SpecialPage({ site, path, h1, answer, children, storiesTit
       <noscript><style>{`.pc-in{opacity:1!important;translate:none!important}.pc-in *{opacity:1!important;transform:none!important}`}</style></noscript>
       <PeachFx />
       <Header site={site} />
+      {offer && <AiReadyStrip acc={aiMock(site.slug)?.acc || "#b91c1c"} ink={aiMock(site.slug)?.ink || "#14213d"} siteName={site.name} />}
       <div style={{ ["--sp-ink" as string]: ink, ["--sp-acc" as string]: acc } as React.CSSProperties} className={`${textFont} bg-[#f5f4f0] text-[#16181d]`}>
         <section className="relative overflow-hidden text-white" style={{ background: ink }}>
           {art && (

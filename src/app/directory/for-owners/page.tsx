@@ -4,6 +4,8 @@ import { siteFromHeaders } from "@/lib/topic-page";
 import { mockupOf } from "@/config/design-cfg";
 import { catalog, priceLabel, usd, FREE_ITEMS } from "@/lib/catalog";
 import Header from "@/components/Header";
+import AiReadyStrip from "@/components/AiReadyStrip";
+import { mockupOf as aiMock } from "@/config/design-cfg";
 import Footer from "@/components/Footer";
 import OwnerIdeas from "@/components/directory/OwnerIdeas";
 import { generateContent } from "@/data/generate-content";
@@ -41,6 +43,7 @@ export default function ForOwners() {
   return (
     <div className="min-h-screen bg-[#f6f5f2]">
       <Header site={site} />
+      <AiReadyStrip acc={aiMock(site.slug)?.acc || "#b91c1c"} ink={aiMock(site.slug)?.ink || "#14213d"} siteName={site.name} />
       <ProfileFx />
       <section className="text-white" style={{ background: `linear-gradient(120deg, ${ink}, ${ink}ee 60%, ${acc})` }}>
         <div className="mx-auto max-w-[1100px] px-4 py-12">

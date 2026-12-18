@@ -3,6 +3,8 @@ import { siteFromHeaders, slugOf } from "@/lib/topic-page";
 import { citiesOf } from "@/lib/local-data";
 import { PRODUCTS } from "@/lib/paid";
 import Header from "@/components/Header";
+import AiReadyStrip from "@/components/AiReadyStrip";
+import { mockupOf as aiMock } from "@/config/design-cfg";
 import Footer from "@/components/Footer";
 import { RELEASE_PACKS } from "@/lib/agency-plans";
 import PaidForm from "@/components/PaidForm";
@@ -43,6 +45,7 @@ export default function PressReleasePage({ searchParams }: { searchParams: { pai
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <Header site={site} />
+      <AiReadyStrip acc={aiMock(site.slug)?.acc || "#b91c1c"} ink={aiMock(site.slug)?.ink || "#14213d"} siteName={site.name} />
       <main className="mx-auto max-w-[860px] px-4 py-10">
         <h1 className="text-[34px] font-extrabold leading-tight md:text-[44px]">{site.state} press release distribution: publish on {site.name}</h1>
         <p className="mt-3 text-[17px] text-gray-700">

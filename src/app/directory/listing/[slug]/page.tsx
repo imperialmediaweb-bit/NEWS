@@ -22,6 +22,7 @@ import AskBiz from "@/components/directory/AskBiz";
 import SiteContact from "@/components/directory/SiteContact";
 import ProfileFx from "@/components/directory/ProfileFx";
 import StorefrontArt from "@/components/directory/StorefrontArt";
+import AiFoundBanner from "@/components/AiFoundBanner";
 import FollowBox from "@/components/directory/FollowBox";
 import Ic from "@/components/directory/Ic";
 import { bizSiteFor, isLive } from "@/lib/business-site";
@@ -167,6 +168,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
       <div className="bg-[#f6f5f1] pb-20 lg:pb-0">
       <main className="mx-auto grid max-w-[1200px] gap-6 px-4 py-6 lg:grid-cols-[1fr_340px]">
         <div className="min-w-0">
+          <AiFoundBanner kind="listing" acc={acc} ink={ink} claimHref={b.claimed ? undefined : `/directory/join?b=${b.slug}`} />
           <section data-fx="reveal" className="mb-5 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 md:grid md:grid-cols-[44%_1fr]">
             <div className="pf-photo relative grid min-h-[230px] place-items-center overflow-hidden md:min-h-[360px]" style={{ background: ink }}>
               {b.photo_url ? (

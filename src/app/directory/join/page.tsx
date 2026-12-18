@@ -4,6 +4,8 @@ import { citiesOf } from "@/lib/local-data";
 import { PRODUCTS } from "@/lib/paid";
 import { getBusiness } from "@/lib/directory";
 import Header from "@/components/Header";
+import AiReadyStrip from "@/components/AiReadyStrip";
+import { mockupOf as aiMock } from "@/config/design-cfg";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
 import JoinForm from "@/components/directory/JoinForm";
@@ -24,6 +26,7 @@ export default async function JoinDirectory({ searchParams }: { searchParams: { 
   return (
     <>
       <Header site={site} />
+      <AiReadyStrip acc={aiMock(site.slug)?.acc || "#b91c1c"} ink={aiMock(site.slug)?.ink || "#14213d"} siteName={site.name} />
       <main className="mx-auto max-w-[920px] px-4 py-10">
         <h1 className="text-[32px] font-black leading-tight md:text-[46px]">{b ? `Claim ${b.name}` : `Put your business on ${site.name}`}</h1>
         <p className="mt-3 text-[17px] text-gray-700">Get found by {site.state} readers looking for local services. A free listing takes two minutes. <b>Business Spotlight</b> puts you at the top of your town&apos;s list for 12 months and publishes a profile article about your business, for a single payment.</p>
