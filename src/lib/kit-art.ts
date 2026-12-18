@@ -62,8 +62,40 @@ export async function kitArtUrl(siteSlug: string, piece: KitPiece): Promise<stri
   if (hit && Date.now() - hit.at < 10 * 60e3) return hit.url;
   await kitSchema();
   const { rows } = await pool.query<{ url: string }>(`SELECT url FROM kit_art WHERE site_slug = $1 AND piece = $2`, [siteSlug, piece]).catch(() => ({ rows: [] as { url: string }[] }));
-  urls.set(k, { url: rows[0]?.url || null, at: Date.now() });
-  return rows[0]?.url || null;
+  let url = rows[0]?.url || null;
+  // no art of its own: the template (Georgia's set) recoloured to this paper's colours, made once and kept
+  if (!url && piece !== "certificate" && siteSlug !== TEMPLATE_SITE) url = await templateArt(siteSlug, piece).catch((e) => { console.error("[kit-art] template", e); return null; });
+  urls.set(k, { url, at: Date.now() });
+  return url;
+}
+
+const TEMPLATE_SITE = process.env.KIT_TEMPLATE_SITE || "georgia-express";
+const making = new Map<string, Promise<string | null>>();
+const hueOf = (h: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const M = Math.max(r, g, b), m = Math.min(r, g, b);
+  if (M === m) return 0;
+  const d = M - m, x = M === r ? (g - b) / d + (g < b ? 6 : 0) : M === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return x * 60;
+};
+function templateArt(siteSlug: string, piece: KitPiece): Promise<string | null> {
+  const key = `${siteSlug}:${piece}`;
+  if (!making.has(key)) making.set(key, (async () => {
+    const { rows } = await pool.query<{ url: string }>(`SELECT url FROM kit_art WHERE site_slug = $1 AND piece = $2`, [TEMPLATE_SITE, piece]);
+    const tm = (mockups as Record<string, { ink: string }>)[TEMPLATE_SITE], me = (mockups as Record<string, { ink: string }>)[siteSlug];
+    if (!rows[0] || !tm || !me) return null;
+    const r = await fetch(rows[0].url, { signal: AbortSignal.timeout(15000) });
+    if (!r.ok) return null;
+    const sharp = (await import("sharp")).default;
+    const hue = Math.round((hueOf(me.ink) - hueOf(tm.ink) + 360) % 360);
+    const jpg = await sharp(Buffer.from(await r.arrayBuffer())).modulate({ hue }).jpeg({ quality: 84, mozjpeg: true }).toBuffer();
+    const { r2Put, r2Url } = await import("@/lib/r2");
+    const k = `kit-art/${siteSlug}/${piece}-tpl-${Date.now().toString(36)}.jpg`;
+    await r2Put(k, new Uint8Array(jpg), "image/jpeg");
+    await pool.query(`INSERT INTO kit_art (site_slug, piece, url) VALUES ($1,$2,$3) ON CONFLICT (site_slug, piece) DO NOTHING`, [siteSlug, piece, r2Url(k)]);
+    return r2Url(k);
+  })().finally(() => making.delete(key)));
+  return making.get(key)!;
 }
 
 /** The artwork as a data: URI, for SVG files that must carry their own pictures. */
