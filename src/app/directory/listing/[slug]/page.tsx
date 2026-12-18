@@ -179,14 +179,14 @@ export default async function BusinessPage({ params, searchParams }: { params: {
             </div>
             <div className="p-5 md:p-7">
               <h1 className="pf-display text-[32px] font-black leading-[1.05] tracking-tight md:text-[44px]" style={{ color: ink }}>{b.name}{pro ? <span title="Verified Pro: owner-verified profile" className="ml-3 inline-block translate-y-[-5px] rounded-full bg-green-700 px-3 py-1 align-middle font-sans text-[13px] font-black text-white">✓ Verified</span> : b.claimed ? <span className="ml-3 inline-block translate-y-[-5px] rounded-full bg-gray-100 px-3 py-1 align-middle font-sans text-[12.5px] font-bold text-gray-700">✓ Claimed by owner</span> : null}</h1>
-              <p className="mt-2 text-[16px] text-gray-700">{cat?.name} <span className="mx-1 text-gray-300">|</span> <Ic n="pin" size={15} className="-translate-y-px" /> {b.city}, {site.stateAbbr}</p>
+              <p className="mt-2 text-[16px] text-gray-700">{cat?.name} <span className="mx-1 text-gray-300">|</span> <Ic n="pin" size={15} className="-translate-y-px" /> {b.address ? "" : "Serves "}{b.city}, {site.stateAbbr}{b.address ? "" : " area · no walk-ins"}</p>
               <div className="mt-2"><Stars value={rating} count={b.rating_count} size={20} /></div>
               {status && <p className={`mt-2 text-[15px] font-bold ${status.open ? "text-emerald-700" : "text-gray-600"}`}><span className={`mr-2 inline-block h-2.5 w-2.5 rounded-full ${status.open ? "bg-emerald-500" : "bg-gray-400"}`} />{status.label}</p>}
               {(b.description || (b as { auto_summary?: string | null }).auto_summary) && <p className="mt-3 line-clamp-3 text-[15px] leading-relaxed text-gray-700">{mdStrip(b.description || (b as { auto_summary?: string | null }).auto_summary || "")}</p>}
               {b.phone && <a data-track="call" href={`tel:${b.phone.replace(/[^\d+]/g, "")}`} className="pf-btn pf-call mt-4 block rounded-lg py-3 text-center text-[17px] font-black text-white shadow" style={{ background: acc }}><Ic n="phone" className="mr-2" />Call {b.phone}</a>}
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {b.website && <a data-track="website" href={b.website} target="_blank" rel={spot ? "sponsored noopener" : "nofollow noopener"} className="pf-btn rounded-lg border border-gray-300 py-2 text-center text-[14px] font-bold hover:border-gray-900"><Ic n="globe" size={16} className="mr-1.5" />Website</a>}
-                <a data-track="directions" href={mapUrl} target="_blank" rel="noopener nofollow" className="pf-btn rounded-lg border border-gray-300 py-2 text-center text-[14px] font-bold hover:border-gray-900"><Ic n="pin" size={16} className="mr-1.5" />Directions</a>
+                {b.address && <a data-track="directions" href={mapUrl} target="_blank" rel="noopener nofollow" className="pf-btn rounded-lg border border-gray-300 py-2 text-center text-[14px] font-bold hover:border-gray-900"><Ic n="pin" size={16} className="mr-1.5" />Directions</a>}
                 {canMessage && <a href="#message" className="pf-btn rounded-lg border border-gray-300 py-2 text-center text-[14px] font-bold hover:border-gray-900"><Ic n="message" size={16} className="mr-1.5" />Message</a>}
                 <a href="#review" className="pf-btn rounded-lg border border-gray-300 py-2 text-center text-[14px] font-bold hover:border-gray-900"><Ic n="star" size={16} className="mr-1.5" />Review</a>
               </div>
@@ -462,7 +462,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
       <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 gap-2 border-t border-gray-200 bg-white p-2 shadow-[0_-6px_20px_rgba(0,0,0,.12)] lg:hidden" aria-label="Quick actions">
         {b.phone ? <a data-track="call" href={`tel:${b.phone.replace(/[^\d+]/g, "")}`} className="rounded-lg py-2.5 text-center text-[14px] font-black text-white" style={{ background: acc }}><Ic n="phone" size={16} className="mr-1.5" />Call</a> : <a href="#review" className="rounded-lg border border-gray-300 py-2.5 text-center text-[14px] font-bold">☆ Review</a>}
         <a href={canMessage ? "#message" : "#review"} className="rounded-lg border border-gray-300 py-2.5 text-center text-[14px] font-bold">{canMessage ? "Message" : "Review"}</a>
-        <a data-track="directions" href={mapUrl} target="_blank" rel="noopener nofollow" className="rounded-lg border border-gray-300 py-2.5 text-center text-[14px] font-bold"><Ic n="pin" size={16} className="mr-1.5" />Directions</a>
+        {b.address && <a data-track="directions" href={mapUrl} target="_blank" rel="noopener nofollow" className="rounded-lg border border-gray-300 py-2.5 text-center text-[14px] font-bold"><Ic n="pin" size={16} className="mr-1.5" />Directions</a>}
       </nav>
 
       {others.length > 0 && (
