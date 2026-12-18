@@ -111,6 +111,8 @@ export default async function BusinessPage({ params, searchParams }: { params: {
   const story = storyRows[0];
   // Verified Pro: the owner's profile (founded, team, services, rates), shown only while it is on
   const pro = await proActive(b.id).catch(() => false);
+  // the owner's interview, if it was published (a paid "Meet the Owner" story)
+  const interview = pro ? ((await pool.query(`SELECT a.slug FROM articles a JOIN sites s ON s.id = a.site_id WHERE s.slug = $1 AND a.title ILIKE $2 AND (a.title ILIKE '%owner%' OR a.title ILIKE '%interview%' OR a.title ILIKE '%meet %') ORDER BY a.published_at DESC LIMIT 1`, [site.slug, `%${b.name.replace(/[%_]/g, "")}%`]).catch(() => ({ rows: [] }))).rows[0] as { slug: string } | undefined) : undefined;
   const prof: Profile = pro ? (((b as { profile?: Profile | null }).profile) || {}) : {};
   // the business's story on a line, only from what we know: founding, joining the guide, articles, Readers' Choice
   const { rows: joinedRow } = await pool.query<{ created_at: string }>(`SELECT created_at FROM businesses WHERE id = $1`, [b.id]).catch(() => ({ rows: [] }));
@@ -270,8 +272,8 @@ export default async function BusinessPage({ params, searchParams }: { params: {
           {b.description && <section data-fx="reveal" className="mt-8"><h2 className="pf-display text-[24px] font-black" style={{ color: ink }}>About {b.name}</h2><p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed text-gray-800">{mdStrip(b.description)}</p></section>}
           {b.article_slug && <p className="mt-4"><a href={`/${b.article_slug}`} className="font-bold underline" style={{ color: acc }}>Read the Business Spotlight profile ›</a></p>}
 
-          {pro && (prof.founded || prof.employees || prof.hourly || prof.min_project || prof.price_range || prof.areas || prof.languages || prof.licenses || prof.payment || prof.services?.length || prof.team?.length) ? (
-            <section data-fx="reveal" className="mt-5 grid gap-5 md:grid-cols-2">
+          {pro && (prof.founded || prof.employees || prof.hourly || prof.min_project || prof.price_range || prof.areas || prof.languages || prof.licenses || prof.payment || prof.services?.length || prof.team?.length || prof.owner) ? (
+            <section data-fx="reveal" className="mt-5 grid gap-5 lg:grid-cols-3">
               <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
                 <h2 className="pf-display text-[21px] font-black" style={{ color: ink }}>At a Glance</h2>
                 <dl className="mt-3 divide-y divide-gray-100 text-[14.5px]">
@@ -279,19 +281,41 @@ export default async function BusinessPage({ params, searchParams }: { params: {
                     .filter(([, , v]) => v).map(([ic, k, v]) => <div key={k} className="flex gap-3 py-2"><dt className="w-[150px] shrink-0 font-bold"><span aria-hidden className="mr-2">{ic}</span>{k}</dt><dd className="text-gray-700">{v}</dd></div>)}
                 </dl>
               </div>
-              <div className="space-y-5">
-                {prof.services?.length ? (
+              {prof.services?.length ? (
                   <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
                     <h2 className="pf-display text-[21px] font-black" style={{ color: ink }}>Services</h2>
                     {prof.services.map((sv) => <div key={sv.name} className="mt-3"><div className="flex justify-between text-[14.5px] font-bold"><span>{sv.name}</span><span>{sv.pct}%</span></div><div className="mt-1 h-2 rounded bg-gray-200"><div className="h-2 rounded" style={{ width: `${sv.pct}%`, background: acc }} /></div></div>)}
                   </div>) : null}
-                {prof.team?.length ? (
-                  <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-                    <h2 className="pf-display text-[21px] font-black" style={{ color: ink }}>Our Team</h2>
-                    <ul className="mt-3 grid grid-cols-2 gap-3">{prof.team.map((t) => <li key={t.name} className="flex items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[15px] font-black text-white" style={{ background: ink }}>{t.name.slice(0, 1).toUpperCase()}</span><span><span className="block text-[14.5px] font-bold leading-tight">{t.name}</span>{t.role && <span className="block text-[12.5px] text-gray-500">{t.role}</span>}</span></li>)}</ul>
-                  </div>) : null}
-              </div>
-              <p className="text-[12.5px] text-gray-500 md:col-span-2">✓ Verified Pro: these details come from the owner.</p>
+              {prof.owner || prof.team?.length ? (
+                <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
+                  {prof.owner && (<>
+                    <h2 className="pf-display text-[21px] font-black" style={{ color: ink }}>Meet the Owner</h2>
+                    <div className="mt-3 flex gap-4">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {prof.owner.photo ? <img src={prof.owner.photo} alt={prof.owner.name} className="h-24 w-24 shrink-0 rounded-xl object-cover" loading="lazy" /> : <span className="grid h-24 w-24 shrink-0 place-items-center rounded-xl text-[30px] font-black text-white" style={{ background: ink }}>{prof.owner.name.slice(0, 1)}</span>}
+                      <div className="min-w-0">
+                        <p className="pf-display text-[19px] font-black leading-tight">{prof.owner.name}</p>
+                        {prof.owner.role && <p className="text-[13.5px] text-gray-600">{prof.owner.role}</p>}
+                        {prof.owner.quote && <p className="mt-2 text-[14px] italic leading-snug text-gray-800"><span className="pf-display mr-1 text-[22px] leading-none" style={{ color: acc }}>“</span>{prof.owner.quote}”</p>}
+                      </div>
+                    </div>
+                    {interview && <a href={`/${interview.slug}`} className="mt-3 inline-block text-[14px] font-bold" style={{ color: acc }}>Read the interview in {site.name} ›</a>}
+                  </>)}
+                  {prof.team?.length ? (<>
+                    <h3 className={`pf-display font-black ${prof.owner ? "mt-5 text-[17px]" : "text-[21px]"}`} style={{ color: ink }}>Our Team</h3>
+                    <ul className="mt-3 grid grid-cols-3 gap-3">{prof.team.map((t) => (
+                      <li key={t.name} className="text-center">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {t.photo ? <img src={t.photo} alt={t.name} className="mx-auto h-14 w-14 rounded-full object-cover" loading="lazy" /> : <span className="mx-auto grid h-14 w-14 place-items-center rounded-full text-[17px] font-black text-white" style={{ background: acc }}>{t.name.slice(0, 1)}</span>}
+                        <p className="mt-1 text-[13px] font-bold leading-tight">{t.name}</p>
+                        {t.role && <p className="text-[11.5px] leading-tight text-gray-600">{t.role}</p>}
+                        {t.years ? <p className="text-[11.5px] text-gray-500">{t.years} year{t.years === 1 ? "" : "s"}</p> : null}
+                      </li>
+                    ))}</ul>
+                  </>) : null}
+                </div>
+              ) : null}
+              <p className="text-[12.5px] text-gray-500 lg:col-span-3">✓ Verified Pro: these details come from the owner.</p>
             </section>
           ) : null}
 

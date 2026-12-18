@@ -103,6 +103,8 @@ export async function GET(req: NextRequest) {
   if (p.get("unpublish") === "1") sets.push("status = 'pending'");
   // ai=on|off: switch the AI Assistant on or off by hand (a free trial, a test)
   if (p.get("ai") === "on" || p.get("ai") === "off") { await (await import("@/lib/ai-assistant")).aiSchema(); sets.push(p.get("ai") === "on" ? "ai_status = 'active'" : "ai_status = 'canceled'"); }
+  // pro=on|off: Verified Pro by hand (a free trial, a test)
+  if (p.get("pro") === "on" || p.get("pro") === "off") { await (await import("@/lib/verified-pro")).proSchema(); sets.push(p.get("pro") === "on" ? "pro_status = 'active'" : "pro_status = 'canceled'"); }
   // bookings=1: the assistant's appointment requests of this listing (admin view)
   if (p.get("bookings") === "1") {
     await (await import("@/lib/ai-assistant")).aiSchema();

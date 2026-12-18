@@ -7,14 +7,30 @@ export default function ProEditor({ token, businessId, initial, active, acc }: {
   const [p, setP] = useState<Profile>(initial || {});
   const [services, setServices] = useState(initial?.services?.length ? initial.services : [{ name: "", pct: 0 }]);
   const [team, setTeam] = useState(initial?.team?.length ? initial.team : [{ name: "", role: "" }]);
+  const [owner, setOwner] = useState<NonNullable<Profile["owner"]>>(initial?.owner || { name: "" });
   const [msg, setMsg] = useState("");
+  // a portrait for the owner or a team member: uploaded, cropped square, its link kept in the profile
+  async function upload(file: File | undefined, done: (url: string) => void) {
+    if (!file) return;
+    const fd = new FormData(); fd.append("token", token); fd.append("business_id", String(businessId)); fd.append("photo", file);
+    setMsg("Uploading photo…");
+    const j = await fetch("/api/directory/pro-photo", { method: "POST", body: fd }).then((r) => r.json()).catch(() => ({ error: "Upload failed." }));
+    if (j.url) { done(j.url); setMsg("Photo added. Save the profile to keep it."); } else setMsg(j.error || "Upload failed.");
+  }
+  const Pic = ({ src, onFile, size = 56 }: { src?: string; onFile: (f?: File) => void; size?: number }) => (
+    <label className="relative shrink-0 cursor-pointer overflow-hidden rounded-full bg-gray-100 ring-1 ring-gray-300" style={{ width: size, height: size }} title="Add a photo">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : <span className="grid h-full w-full place-items-center text-[11px] font-bold text-gray-500">+ photo</span>}
+      <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+    </label>
+  );
   const [busy, setBusy] = useState(false);
   const input = "mt-1 w-full rounded border border-gray-300 px-2.5 py-1.5 text-[14px] font-normal";
   const call = (action: string, extra: Record<string, unknown> = {}) =>
     fetch("/api/directory/pro", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, business_id: businessId, action, ...extra }) }).then((r) => r.json());
   async function save() {
     setBusy(true); setMsg("");
-    const j = await call("profile", { profile: { ...p, services: services.filter((s) => s.name), team: team.filter((t) => t.name) } }).catch(() => ({ error: "Could not save." }));
+    const j = await call("profile", { profile: { ...p, services: services.filter((s) => s.name), team: team.filter((t) => t.name), owner: owner.name ? owner : undefined } }).catch(() => ({ error: "Could not save." }));
     setBusy(false); setMsg(j.error || (active ? "Saved. It is on your page now." : "Saved. It shows on your page once Verified Pro is on."));
   }
   async function buy() {
@@ -60,11 +76,22 @@ export default function ProEditor({ token, businessId, initial, active, acc }: {
         </div>
       ))}
       {services.length < 8 && <button onClick={() => setServices([...services, { name: "", pct: 0 }])} className="mt-1 text-[13px] font-bold underline">+ service</button>}
-      <p className="mt-4 text-[13px] font-bold">The people behind it</p>
+      <p className="mt-4 text-[13px] font-bold">Meet the Owner <span className="font-normal text-gray-500">(a photo and a few words from you: customers trust a face)</span></p>
+      <div className="mt-1 flex gap-3">
+        <Pic src={owner.photo} size={72} onFile={(f) => upload(f, (url) => setOwner({ ...owner, photo: url }))} />
+        <div className="grid flex-1 gap-2 sm:grid-cols-2">
+          <input value={owner.name} onChange={(e) => setOwner({ ...owner, name: e.target.value })} placeholder="Your name" className={input} maxLength={60} />
+          <input value={owner.role || ""} onChange={(e) => setOwner({ ...owner, role: e.target.value })} placeholder="Owner & Founder" className={input} maxLength={60} />
+          <textarea value={owner.quote || ""} onChange={(e) => setOwner({ ...owner, quote: e.target.value })} placeholder="Why you started, what you promise your customers…" rows={2} maxLength={240} className={`${input} sm:col-span-2`} />
+        </div>
+      </div>
+      <p className="mt-4 text-[13px] font-bold">Our Team</p>
       {team.map((t, i) => (
-        <div key={i} className="mt-1 flex gap-2">
+        <div key={i} className="mt-2 flex items-center gap-2">
+          <Pic src={t.photo} size={44} onFile={(f) => upload(f, (url) => setTeam(team.map((x, j) => (j === i ? { ...x, photo: url } : x))))} />
           <input value={t.name} onChange={(e) => setTeam(team.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} placeholder="Name" className={`${input} flex-1`} />
-          <input value={t.role} onChange={(e) => setTeam(team.map((x, j) => (j === i ? { ...x, role: e.target.value } : x)))} placeholder="Owner, Lead technician…" className={`${input} flex-1`} />
+          <input value={t.role} onChange={(e) => setTeam(team.map((x, j) => (j === i ? { ...x, role: e.target.value } : x)))} placeholder="Lead technician…" className={`${input} flex-1`} />
+          <input type="number" min={0} max={60} value={t.years || ""} onChange={(e) => setTeam(team.map((x, j) => (j === i ? { ...x, years: Number(e.target.value) || undefined } : x)))} placeholder="Years" className={`${input} w-20`} />
         </div>
       ))}
       {team.length < 8 && <button onClick={() => setTeam([...team, { name: "", role: "" }])} className="mt-1 text-[13px] font-bold underline">+ person</button>}
