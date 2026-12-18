@@ -55,6 +55,25 @@ export async function GET(req: NextRequest) {
     }
     return NextResponse.json({ zones: res.length, results: res });
   }
+  // ?allowai=1[&only=domain]: every AI crawler welcome: the "AI Crawl Control - Block AI bots by User Agent"
+  // custom rule is switched off and AI training is allowed in bot settings (the network wants to be known by every AI)
+  if (req.nextUrl.searchParams.get("allowai") === "1") {
+    const only = req.nextUrl.searchParams.get("only");
+    const res = [];
+    for (const z of zones.filter((x) => !only || x.name === only)) {
+      const ep = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/rulesets/phases/http_request_firewall_custom/entrypoint`, { headers: H }).then((x) => x.json()).catch(() => null);
+      const rules = (ep?.result?.rules || []) as { id: string; description?: string; expression: string; action: string; action_parameters?: unknown; enabled?: boolean }[];
+      const target = rules.filter((r) => /AI Crawl Control|Block AI bots/i.test(r.description || "") && r.enabled !== false);
+      let ruleOk = true, ruleErr: string | undefined;
+      for (const r of target) {
+        const patch = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/rulesets/${ep.result.id}/rules/${r.id}`, { method: "PATCH", headers: H, body: JSON.stringify({ description: r.description, expression: r.expression, action: r.action, enabled: false, ...(r.action_parameters ? { action_parameters: r.action_parameters } : {}) }) }).then((x) => x.json()).catch(() => null);
+        if (!patch?.success) { ruleOk = false; ruleErr = JSON.stringify(patch?.errors || "").slice(0, 200); }
+      }
+      const bm = await fetch(`https://api.cloudflare.com/client/v4/zones/${z.id}/bot_management`, { method: "PUT", headers: H, body: JSON.stringify({ ai_training: "allow" }) }).then((x) => x.json()).catch(() => null);
+      res.push({ zone: z.name, rulesOff: target.length, ruleOk, ruleErr, trainingAllowed: !!bm?.success, bmErr: bm?.success ? undefined : JSON.stringify(bm?.errors || "").slice(0, 200) });
+    }
+    return NextResponse.json({ zones: res.length, results: res });
+  }
   // ?rules=domain: the zone's custom/managed firewall rules that mention a crawler (read-only)
   const rz = req.nextUrl.searchParams.get("rules");
   if (rz) {
