@@ -25,14 +25,18 @@ export async function POST(req: NextRequest) {
   const biz = await getBusiness(site.slug, String(b.slug || ""));
   if (!biz) return NextResponse.json({ error: "Business not found." }, { status: 404 });
   await dirSchema();
+  await pool.query(`ALTER TABLE business_reviews ADD COLUMN IF NOT EXISTS q_quality SMALLINT, ADD COLUMN IF NOT EXISTS q_time SMALLINT, ADD COLUMN IF NOT EXISTS q_value SMALLINT, ADD COLUMN IF NOT EXISTS recommend BOOLEAN, ADD COLUMN IF NOT EXISTS service TEXT`).catch(() => null);
+  const sub = (k: string) => { const n = Math.round(Number(b[k])); return n >= 1 && n <= 5 ? n : null; };
+  const recommend = b.recommend === "yes" ? true : b.recommend === "no" ? false : null;
+  const service = String(b.service || "").replace(/https?:\/\/\S+/g, "").trim().slice(0, 80) || null;
   const token = crypto.randomBytes(24).toString("hex");
   const ipHash = crypto.createHash("sha256").update(`rev:${ip}`).digest("hex").slice(0, 32);
   const { rows } = await pool.query(
-    `INSERT INTO business_reviews (business_id, rating, body, name, email, token, ip_hash) VALUES ($1,$2,$3,$4,$5,$6,$7)
-     ON CONFLICT (business_id, email) DO UPDATE SET rating = EXCLUDED.rating, body = EXCLUDED.body, name = EXCLUDED.name, token = EXCLUDED.token
+    `INSERT INTO business_reviews (business_id, rating, body, name, email, token, ip_hash, q_quality, q_time, q_value, recommend, service) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+     ON CONFLICT (business_id, email) DO UPDATE SET rating = EXCLUDED.rating, body = EXCLUDED.body, name = EXCLUDED.name, token = EXCLUDED.token, q_quality = EXCLUDED.q_quality, q_time = EXCLUDED.q_time, q_value = EXCLUDED.q_value, recommend = EXCLUDED.recommend, service = EXCLUDED.service
        WHERE NOT business_reviews.verified
      RETURNING id`,
-    [biz.id, Math.round(rating), body, name, email, token, ipHash]
+    [biz.id, Math.round(rating), body, name, email, token, ipHash, sub("quality"), sub("timeliness"), sub("value"), recommend, service]
   );
   if (!rows[0]) return NextResponse.json({ error: "You have already reviewed this business." }, { status: 409 });
   if (!process.env.RESEND_API_KEY) return NextResponse.json({ error: "Reviews are not available right now." }, { status: 503 });

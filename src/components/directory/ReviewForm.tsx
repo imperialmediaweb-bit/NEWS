@@ -8,12 +8,14 @@ export default function ReviewForm({ slug, name, acc }: { slug: string; name: st
   const [hover, setHover] = useState(0);
   const [state, setState] = useState<"idle" | "busy" | "sent">("idle");
   const [err, setErr] = useState<string | null>(null);
+  const [sub, setSub] = useState<Record<string, number>>({});
+  const [rec, setRec] = useState<"" | "yes" | "no">("");
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!stars) { setErr("Choose 1 to 5 stars."); return; }
     setState("busy"); setErr(null);
     const f = new FormData(e.currentTarget);
-    const r = await fetch("/api/directory/review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, rating: stars, body: f.get("body"), name: f.get("name"), email: f.get("email"), website: f.get("website") }) }).catch(() => null);
+    const r = await fetch("/api/directory/review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, rating: stars, body: f.get("body"), name: f.get("name"), email: f.get("email"), website: f.get("website"), quality: sub.quality || null, timeliness: sub.timeliness || null, value: sub.value || null, recommend: rec || null, service: f.get("service") || "" }) }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
     if (!r?.ok) { setErr(j.error || "Something went wrong. Please try again."); setState("idle"); return; }
     setState("sent");
@@ -29,6 +31,19 @@ export default function ReviewForm({ slug, name, acc }: { slug: string; name: st
             className="text-[34px] leading-none transition-transform hover:scale-110" style={{ color: (hover || stars) >= n ? "#f59e0b" : "#d1d5db" }}>★</button>
         ))}
       </div>
+      <div className="mt-3 grid gap-2 sm:grid-cols-3">
+        {([["quality", "Quality"], ["timeliness", "On time"], ["value", "Value for money"]] as const).map(([k, label]) => (
+          <div key={k} className="rounded-lg border border-gray-200 p-2">
+            <p className="text-[12.5px] font-bold text-gray-600">{label} <span className="font-normal">(optional)</span></p>
+            <div className="flex gap-0.5">{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" aria-label={`${label}: ${n}`} onClick={() => setSub((x) => ({ ...x, [k]: n }))} className="text-[20px] leading-none" style={{ color: (sub[k] || 0) >= n ? "#f59e0b" : "#d1d5db" }}>★</button>)}</div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-[14px] font-bold">
+        Would you recommend them?
+        {(["yes", "no"] as const).map((v) => <button key={v} type="button" onClick={() => setRec(v)} className={`rounded-full border px-4 py-1 ${rec === v ? "border-gray-900 bg-gray-900 text-white" : "border-gray-300"}`}>{v === "yes" ? "Yes" : "No"}</button>)}
+      </div>
+      <label className="mt-3 block text-[14px] font-bold">Service you used <span className="font-normal text-gray-500">(optional)</span><input name="service" maxLength={80} className={field} placeholder="e.g. Roof repair" /></label>
       <label className="mt-3 block text-[14px] font-bold">Your experience<textarea name="body" required minLength={20} maxLength={2000} rows={4} className={field} placeholder="What did they do well? What could be better?" /></label>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="text-[14px] font-bold">Your first name<input name="name" required maxLength={60} className={field} /></label>

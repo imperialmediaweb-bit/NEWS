@@ -136,8 +136,9 @@ export async function getBusiness(site: string, slug: string) {
 
 export async function reviewsOf(id: number) {
   await dirSchema();
-  const { rows } = await pool.query(`SELECT id, rating, body, name, owner_reply, created_at FROM business_reviews WHERE business_id = $1 AND verified AND NOT hidden ORDER BY created_at DESC LIMIT 50`, [id]);
-  return rows as Array<{ id: number; rating: number; body: string; name: string; owner_reply: string | null; created_at: string }>;
+  await pool.query(`ALTER TABLE business_reviews ADD COLUMN IF NOT EXISTS q_quality SMALLINT, ADD COLUMN IF NOT EXISTS q_time SMALLINT, ADD COLUMN IF NOT EXISTS q_value SMALLINT, ADD COLUMN IF NOT EXISTS recommend BOOLEAN, ADD COLUMN IF NOT EXISTS service TEXT`).catch(() => null);
+  const { rows } = await pool.query(`SELECT id, rating, body, name, owner_reply, created_at, q_quality, q_time, q_value, recommend, service FROM business_reviews WHERE business_id = $1 AND verified AND NOT hidden ORDER BY created_at DESC LIMIT 50`, [id]);
+  return rows as Array<{ id: number; rating: number; body: string; name: string; owner_reply: string | null; created_at: string; q_quality: number | null; q_time: number | null; q_value: number | null; recommend: boolean | null; service: string | null }>;
 }
 
 export async function searchBusinesses(site: string, q: string, city?: string, limit = 12) {

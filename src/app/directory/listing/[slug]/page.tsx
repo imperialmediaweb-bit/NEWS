@@ -289,11 +289,29 @@ export default async function BusinessPage({ params, searchParams }: { params: {
 
           <section data-fx="reveal" className="mt-8" id="reviews">
             <h2 className="pf-display text-[24px] font-black" style={{ color: ink }}>Reviews of {b.name}</h2>
+            {reviews.length > 0 && (() => {
+              const avg = (k: "q_quality" | "q_time" | "q_value") => { const v = reviews.map((r) => r[k]).filter((n): n is number => !!n); return v.length ? v.reduce((a, n) => a + n, 0) / v.length : null; };
+              const rec = reviews.filter((r) => r.recommend !== null), recPct = rec.length ? Math.round((rec.filter((r) => r.recommend).length / rec.length) * 100) : null;
+              const dist = [5, 4, 3, 2, 1].map((n) => [n, reviews.filter((r) => r.rating === n).length] as const);
+              const subs = ([["Quality", avg("q_quality")], ["On time", avg("q_time")], ["Value", avg("q_value")]] as const).filter(([, v]) => v !== null);
+              return (
+                <div className="mt-4 grid gap-5 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5 sm:grid-cols-[150px_1fr_1fr]">
+                  <div className="text-center"><p className="pf-display text-[52px] font-black leading-none" style={{ color: acc }}>{(rating || 0).toFixed(1)}</p><p className="text-[13px] text-gray-500">out of 5</p><p className="mt-1 text-amber-500">{"★".repeat(Math.round(rating || 0))}<span className="text-gray-300">{"★".repeat(5 - Math.round(rating || 0))}</span></p><p className="text-[12.5px] text-gray-500">{b.rating_count} review{b.rating_count === 1 ? "" : "s"}</p></div>
+                  <div className="space-y-1.5">{dist.map(([n, c]) => <div key={n} className="flex items-center gap-2 text-[13px]"><span className="w-7">{n} ★</span><span className="h-2 flex-1 rounded bg-gray-200"><span className="block h-2 rounded" style={{ width: `${reviews.length ? (c / reviews.length) * 100 : 0}%`, background: acc }} /></span><span className="w-6 text-right text-gray-500">{c}</span></div>)}</div>
+                  <div className="space-y-1.5 text-[13.5px]">
+                    {subs.map(([k, v]) => <div key={k} className="flex items-center gap-2"><span className="w-24 font-semibold">{k}</span><span className="h-2 flex-1 rounded bg-gray-200"><span className="block h-2 rounded" style={{ width: `${(Number(v) / 5) * 100}%`, background: ink }} /></span><span className="w-8 text-right">{Number(v).toFixed(1)}</span></div>)}
+                    {recPct !== null && <p className="pt-1 font-bold">{recPct}% would recommend</p>}
+                    {!subs.length && recPct === null && <p className="text-gray-500">Detailed ratings appear as readers add them.</p>}
+                  </div>
+                </div>
+              );
+            })()}
             {reviews.length ? (
               <ul className="mt-4 space-y-4">
                 {reviews.map((r) => (
                   <li key={r.id} className="border-l-4 bg-white p-4" style={{ borderColor: acc }}>
                     <p className="text-amber-500">{"★".repeat(r.rating)}<span className="text-gray-300">{"★".repeat(5 - r.rating)}</span></p>
+                    {(r.service || r.recommend !== null) && <p className="mt-1 flex flex-wrap gap-2 text-[12.5px]">{r.service && <span className="rounded bg-gray-100 px-2 py-0.5 font-semibold">Service: {r.service}</span>}{r.recommend !== null && <span className={`rounded px-2 py-0.5 font-semibold ${r.recommend ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"}`}>{r.recommend ? "Recommends" : "Doesn't recommend"}</span>}</p>}
                     <p className="mt-1 text-[16px] text-gray-800">{r.body}</p>
                     <p className="mt-1.5 text-[13px] text-gray-500">{r.name} · {new Date(r.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} · Verified email</p>
                     {r.owner_reply && <p className="mt-2 bg-gray-50 p-3 text-[14.5px]"><b>Owner&apos;s reply:</b> {r.owner_reply}</p>}
