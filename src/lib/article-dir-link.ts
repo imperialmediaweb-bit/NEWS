@@ -54,11 +54,12 @@ export async function directoryLinkBox(siteSlug: string, place: string | null, t
     place = hit.slug; cityLabel = hit.name;
   }
   const citySlug = place.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const rate = await rateBox(siteSlug, citySlug, title, content);
   const { rows } = await pool.query(`SELECT category, COUNT(*)::int n FROM businesses WHERE site_slug = $1 AND city_slug = $2 AND status = 'active' GROUP BY category`, [siteSlug, citySlug]).catch(() => ({ rows: [] }));
-  if (!rows.length) return "";
+  if (!rows.length) return rate;
   const counts = Object.fromEntries(rows.map((r: { category: string; n: number }) => [r.category, r.n]));
   const total = rows.reduce((a: number, r: { n: number }) => a + r.n, 0);
-  if (total < 5) return "";
+  if (total < 5) return rate;
   const text = `${title} ${content.replace(/<[^>]+>/g, " ").slice(0, 2500)}`;
   let best: string | null = null, hits = 0;
   for (const [cat, re] of TOPICS) {
@@ -69,7 +70,28 @@ export async function directoryLinkBox(siteSlug: string, place: string | null, t
   const e = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   if (best) {
     const c = catBySlug(best)!;
-    return `\n<aside class="pr-offer"><b>Need ${e(c.one.startsWith("a") || c.one.startsWith("e") || c.one.startsWith("i") || c.one.startsWith("o") || c.one.startsWith("u") ? "an" : "a")} ${e(c.one)} in ${e(cityLabel)}?</b> See the <a href="/directory/best/${citySlug}/${best}">top ${e(c.name.toLowerCase())} in ${e(cityLabel)}</a> with phone and hours, or <a href="/directory/${citySlug}/${best}">get free quotes</a>.</aside>`;
+    return rate + `\n<aside class="pr-offer"><b>Need ${e(c.one.startsWith("a") || c.one.startsWith("e") || c.one.startsWith("i") || c.one.startsWith("o") || c.one.startsWith("u") ? "an" : "a")} ${e(c.one)} in ${e(cityLabel)}?</b> See the <a href="/directory/best/${citySlug}/${best}">top ${e(c.name.toLowerCase())} in ${e(cityLabel)}</a> with phone and hours, or <a href="/directory/${citySlug}/${best}">get free quotes</a>.</aside>`;
   }
-  return `\n<aside class="pr-offer"><b>Living in ${e(cityLabel)}?</b> The <a href="/directory/${citySlug}">${e(cityLabel)} Business Guide</a> lists ${total.toLocaleString("en-US")} local businesses with phone numbers, hours and reader reviews.</aside>`;
+  return rate + `\n<aside class="pr-offer"><b>Living in ${e(cityLabel)}?</b> The <a href="/directory/${citySlug}">${e(cityLabel)} Business Guide</a> lists ${total.toLocaleString("en-US")} local businesses with phone numbers, hours and reader reviews.</aside>`;
+}
+
+
+/**
+ * A business of the guide named in the story's headline or opening (in the story's town):
+ * "Know X? Rate it" with five stars, so readers of the news leave reviews where they count.
+ */
+async function rateBox(siteSlug: string, citySlug: string, title: string, content: string): Promise<string> {
+  const text = `${title} ${content.replace(/<[^>]+>/g, " ").slice(0, 700)}`.toLowerCase();
+  const { rows } = await pool.query(
+    `SELECT name, slug, rating_sum, rating_count FROM businesses
+      WHERE site_slug = $1 AND city_slug = $2 AND status = 'active' AND length(name) >= 8
+        AND position(lower(name) in $3) > 0
+      ORDER BY length(name) DESC LIMIT 2`, [siteSlug, citySlug, text]).catch(() => ({ rows: [] as Array<{ name: string; slug: string; rating_sum: number; rating_count: number }> }));
+  if (!rows.length) return "";
+  const e = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return rows.map((b: { name: string; slug: string; rating_sum: number; rating_count: number }) => {
+    const stars = [1, 2, 3, 4, 5].map((n) => `<a href="/directory/listing/${b.slug}?rate=${n}&utm_source=article_rate#review" style="text-decoration:none;font-size:22px;color:#f5b301" aria-label="${n} star${n > 1 ? "s" : ""}">★</a>`).join("");
+    const now = b.rating_count ? ` Rated ${(b.rating_sum / b.rating_count).toFixed(1)} by ${b.rating_count} reader${b.rating_count === 1 ? "" : "s"}.` : " Be the first to review it.";
+    return `\n<aside class="pr-offer"><b>Know ${e(b.name)}?</b> Rate it: ${stars}<br><span style="font-size:14px">Your review helps your neighbors.${now} <a href="/directory/listing/${b.slug}">See its page</a></span></aside>`;
+  }).join("");
 }

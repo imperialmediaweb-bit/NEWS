@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 /** Reader review: stars, text, name, email. Published after the email link is clicked. */
 export default function ReviewForm({ slug, name, acc }: { slug: string; name: string; acc: string }) {
@@ -10,6 +10,8 @@ export default function ReviewForm({ slug, name, acc }: { slug: string; name: st
   const [err, setErr] = useState<string | null>(null);
   const [sub, setSub] = useState<Record<string, number>>({});
   const [rec, setRec] = useState<"" | "yes" | "no">("");
+  // a star picked in a news story (?rate=4) arrives already chosen
+  useEffect(() => { const n = Number(new URLSearchParams(location.search).get("rate")); if (n >= 1 && n <= 5) setStars(n); }, []);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!stars) { setErr("Choose 1 to 5 stars."); return; }
