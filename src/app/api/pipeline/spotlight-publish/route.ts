@@ -11,6 +11,7 @@ import { publishDataStories } from "@/lib/data-stories";
 import { sendNomineeEmails } from "@/lib/readers-choice";
 import { sendBizAlerts } from "@/lib/biz-alerts";
 import { assistantFollowups } from "@/lib/ai-assistant";
+import { publishBusinessOfWeek } from "@/lib/business-of-week";
 import { sendInvites } from "@/lib/invite";
 import { autoReviewClaims } from "@/lib/auto-approve";
 import { indexListingsTick } from "@/lib/listing-index";
@@ -48,7 +49,9 @@ export async function GET(req: NextRequest) {
   const alerts = await sendBizAlerts().catch(() => 0);
   // AI Assistant: reminder the day before, review request the day after, weekly owner report
   const assistant = await assistantFollowups().catch(() => 0);
+  // one Business of the Week story per paper per week, from owner-confirmed listings
+  const businessOfWeek = await publishBusinessOfWeek().catch(() => 0);
   // the nationwide offer now rides in the 'it's live' email; no separate email
   const upgradeOffers = 0;
-  return NextResponse.json({ review, written, published, reports, followups, monthly, invites, indexed, deliveryReports, upgradeOffers, agencyReminders, cartReminders, dataStories, nominees, alerts, assistant });
+  return NextResponse.json({ review, written, published, reports, followups, monthly, invites, indexed, deliveryReports, upgradeOffers, agencyReminders, cartReminders, dataStories, nominees, alerts, assistant, businessOfWeek });
 }
