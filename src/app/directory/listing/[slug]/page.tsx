@@ -272,7 +272,6 @@ export default async function BusinessPage({ params, searchParams }: { params: {
               <div className="flex items-start gap-3"><dt aria-hidden style={{ color: acc }}><Ic n="pin" /></dt><dd>{b.address ? fullAddress : `Serves ${b.city}, ${site.stateAbbr} area`}</dd></div>
               {(b.facebook || b.instagram) && <div className="flex items-start gap-3"><dt aria-hidden style={{ color: acc }}><Ic n="share" /></dt><dd className="flex gap-3">{b.facebook && <a href={b.facebook} target="_blank" rel="nofollow noopener" className="underline">Facebook</a>}{b.instagram && <a href={b.instagram} target="_blank" rel="nofollow noopener" className="underline">Instagram</a>}</dd></div>}
             </dl>
-            {embed && b.address && <iframe title={`Map of ${b.name}`} src={embed} loading="lazy" className="mt-4 h-[150px] w-full rounded-xl border-0" />}
             <div className="mt-auto flex items-center gap-3 pt-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/api/directory/qr?b=${b.slug}`} alt={`QR code for ${b.name}`} className="h-16 w-16 rounded-lg ring-1 ring-black/10" loading="lazy" />
@@ -311,8 +310,33 @@ export default async function BusinessPage({ params, searchParams }: { params: {
                 </div>
               ))}
             </div>
+            {/* customers who like the place pass it on: the cheapest new customers there are */}
+            <div className="mt-auto pt-5">
+              <div className="rounded-xl bg-[#f6f5f1] p-4">
+                <p className="text-[14.5px] font-black">Been here? Help {b.name.length > 28 ? "them" : b.name}</p>
+                <p className="mt-0.5 text-[12.5px] text-gray-600">{rcPhase() === "open" ? "Vote, review, or share it with friends." : "Leave a review or share it with friends."}</p>
+                <div className={`mt-3 grid gap-2 text-[13px] font-bold ${rcPhase() === "open" ? "grid-cols-2" : "grid-cols-1"}`}>
+                  {rcPhase() === "open" && <a data-track="vote" href={voteLink(site.domain, b)} className="rounded-lg py-2 text-center text-white hover:opacity-90" style={{ background: acc }}><Ic n="trophy" size={14} className="mr-1 -translate-y-px" />Vote</a>}
+                  <a href="#review" className="rounded-lg py-2 text-center text-white hover:opacity-90" style={{ background: ink }}>★ Review</a>
+                </div>
+                <div className="mt-2 grid grid-cols-3 gap-2 text-[13px] font-bold">
+                  <a data-track="share_facebook" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`} target="_blank" rel="noopener nofollow" className="rounded-lg bg-[#1877f2] py-2 text-center text-white hover:opacity-90">Facebook</a>
+                  <a data-track="share_sms" href={`sms:?&body=${encodeURIComponent(`${b.name} in ${b.city}: phone, hours and reviews ${url}`)}`} className="rounded-lg bg-white py-2 text-center ring-1 ring-black/10 hover:ring-black/30">Text</a>
+                  <a data-track="share_email" href={`mailto:?subject=${encodeURIComponent(b.name)}&body=${encodeURIComponent(`${b.name} in ${b.city}: phone, hours and reviews ${url}`)}`} className="rounded-lg bg-white py-2 text-center ring-1 ring-black/10 hover:ring-black/30">Email</a>
+                </div>
+              </div>
+            </div>
           </section>
         </div>
+        {embed && b.address && (
+          <section className="relative overflow-hidden rounded-2xl shadow-sm ring-1 ring-black/5" aria-label={`Map of ${b.name}`}>
+            <iframe title={`Map of ${b.name}`} src={embed} loading="lazy" className="block h-[260px] w-full border-0 md:h-[300px]" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-3 bg-gradient-to-t from-black/70 to-transparent p-4 pt-12 text-white sm:flex-row sm:items-end sm:justify-between md:p-5">
+              <p className="text-[15px] font-bold drop-shadow"><Ic n="pin" size={16} className="mr-1.5 -translate-y-px" />{fullAddress}</p>
+              <a data-track="directions" href={mapUrl} target="_blank" rel="noopener nofollow" className="pointer-events-auto shrink-0 rounded-full bg-white px-5 py-2.5 text-center text-[14.5px] font-black" style={{ color: ink }}>Get directions ›</a>
+            </div>
+          </section>
+        )}
 
         {/* 3. about */}
         {(about || deals.length > 0 || story || proRow || b.article_slug) && (
@@ -519,6 +543,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
               <a href={`/directory/deal?b=${b.slug}`} className="rounded-full bg-white/10 px-4 py-2.5 text-[14px] font-bold ring-1 ring-white/25 hover:bg-white/15">🏷 Post a deal ($19)</a>
               <a href={`/api/directory/qr?b=${b.slug}&format=sign`} target="_blank" rel="noopener" className="rounded-full bg-white/10 px-4 py-2.5 text-[14px] font-bold ring-1 ring-white/25 hover:bg-white/15">Free “Review us” QR sign</a>
             </div>
+            <p className="mt-4 rounded-lg bg-white/10 px-3 py-2.5 text-[14px] ring-1 ring-white/15"><b>Tip:</b> ask every customer to {rcPhase() === "open" ? "vote, review and share" : "review and share"} this page. Put the free QR sign on your counter, or text them the link: {url.replace(/^https:\/\//, "")}</p>
             {b.claimed && <a href="/directory/owner" className="mt-4 block text-[14px] font-bold underline">Owner? Open your dashboard: views, calls, Google &amp; ChatGPT ›</a>}
             <p className="mt-3 text-[13px] opacity-75">Something wrong? <a href={`/contact?subject=${encodeURIComponent(`Directory correction: ${b.name}`)}`} className="underline">Report a change</a></p>
             <div className="mt-2 text-[13px]"><RemoveRequest slug={b.slug} name={b.name} /></div>
