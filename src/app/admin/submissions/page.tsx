@@ -39,7 +39,8 @@ async function decide(formData: FormData) {
         guid: `submission:${s.id}`,
         title: s.title,
         link: `https://${sites[s.site_slug]?.domain || ""}/submit#${s.id}`,
-        description: `${s.photo_url ? `<!--img:${s.photo_url}-->` : ""}${s.body}\n\n${facts}`,
+        // a note written on approval (a correction the sender emailed us) overrides the submitted text
+        description: `${s.photo_url ? `<!--img:${s.photo_url}-->` : ""}${s.body}\n\n${facts}${note ? `\n\nCorrection from the organizer, which replaces anything above that conflicts with it: ${note}` : ""}`,
         pubDate: new Date().toISOString(),
         source: `Reader submission (${s.name})`,
       },
@@ -88,7 +89,7 @@ export default async function SubmissionsPage({ searchParams }: { searchParams: 
             {status === "pending" && (
               <form action={decide} className="mt-4 flex flex-wrap items-center gap-2">
                 <input type="hidden" name="id" value={s.id} />
-                <input name="note" placeholder="Note (optional)" className="flex-1 rounded border px-2 py-1 text-sm" />
+                <input name="note" placeholder="Note or correction (used in the story when you approve)" className="flex-1 rounded border px-2 py-1 text-sm" />
                 <button name="action" value="approve" className="rounded bg-green-700 px-4 py-1.5 text-sm font-bold text-white">Approve</button>
                 <button name="action" value="reject" className="rounded bg-gray-600 px-4 py-1.5 text-sm font-bold text-white">Reject</button>
               </form>
