@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
-import { ensureSchema, postArticleToFacebookPage, ArticleForFb } from "@/lib/facebook";
+import { ensureSchema, postArticleToFacebookPage, postToPage, ArticleForFb } from "@/lib/facebook";
+import { catBySlug } from "@/lib/directory-categories";
 import { sites } from "@/config/sites";
 
 export const dynamic = "force-dynamic";
@@ -60,6 +61,72 @@ const SENSITIVE_KEYWORDS = [
 function isSensitiveContent(title: string, excerpt: string | null): boolean {
   const text = `${title} ${excerpt || ""}`.toLowerCase();
   return SENSITIVE_KEYWORDS.some((kw) => text.includes(kw));
+}
+
+/**
+ * The day's second post promotes the Business Guide instead of a news story: this week's Business of
+ * the Week story if it has not gone out yet, else one listed business (owner-confirmed first, never
+ * the same one within 90 days), else, at most weekly, the guide itself. A plain fact line and a link,
+ * nothing that asks for likes or shares.
+ */
+async function postDirectoryPromo(page: PageRow, siteSlug: string): Promise<{ ok: boolean; reason: string; details?: unknown } | null> {
+  await query(`ALTER TABLE facebook_posts ADD COLUMN IF NOT EXISTS business_id INTEGER, ADD COLUMN IF NOT EXISTS kind VARCHAR(20)`);
+  const site = sites[siteSlug];
+  if (!site) return null;
+  const record = async (status: "success" | "error", kind: string, articleId: number | null, businessId: number | null, postId: string | null, error: string | null) =>
+    query(`INSERT INTO facebook_posts (article_id, business_id, kind, site_slug, page_id, fb_post_id, status, error) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [articleId, businessId, kind, siteSlug, page.page_id, postId, status, error]);
+
+  // 1. this week's Business of the Week story
+  const { rows: botw } = await query(
+    `SELECT a.id, a.title, a.summary AS excerpt, a.featured_image, a.slug, a.category AS category_slug, s.slug AS site_slug
+       FROM articles a JOIN sites s ON s.id = a.site_id
+      WHERE s.slug = $1 AND a.author = 'Business Guide Editors' AND a.slug LIKE 'business-of-the-week-%' AND a.published_at > NOW() - INTERVAL '7 days'
+        AND NOT EXISTS (SELECT 1 FROM facebook_posts fp WHERE fp.article_id = a.id AND fp.page_id = $2 AND fp.status = 'success')
+      ORDER BY a.published_at DESC LIMIT 1`, [siteSlug, page.page_id]);
+  if (botw[0]) {
+    const article = botw[0] as ArticleForFb;
+    try {
+      const r = await postArticleToFacebookPage({ pageId: page.page_id, accessToken: page.access_token, article, siteDomain: site.domain, siteCity: site.city, siteState: site.state });
+      await record("success", "botw", article.id, null, r.post_id, null);
+      return { ok: true, reason: "posted_business_of_week", details: { post_id: r.post_id } };
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      await record("error", "botw", article.id, null, null, msg);
+      return { ok: false, reason: "post_failed", details: msg };
+    }
+  }
+
+  // 2. one listed business, with a link to its page
+  const { rows: biz } = await query(
+    `SELECT b.id, b.name, b.slug, b.city, b.category FROM businesses b
+      WHERE b.site_slug = $1 AND b.status = 'active' AND b.phone IS NOT NULL AND (b.claimed OR b.rating_count > 0 OR b.description IS NOT NULL)
+        AND NOT EXISTS (SELECT 1 FROM facebook_posts fp WHERE fp.business_id = b.id AND fp.status = 'success' AND fp.posted_at > NOW() - INTERVAL '90 days')
+      ORDER BY b.claimed DESC, b.rating_count DESC, random() LIMIT 1`, [siteSlug]);
+  let kind = "listing", message = "", link = "", businessId: number | null = null;
+  if (biz[0]) {
+    const b = biz[0] as { id: number; name: string; slug: string; city: string; category: string };
+    const one = catBySlug(b.category)?.one;
+    message = `${b.name}${one ? `, ${/^[aeiou]/i.test(one) ? "an" : "a"} ${one}` : ""} in ${b.city}: hours, phone and reader reviews in the ${site.name} Business Guide.`;
+    link = `https://${site.domain}/directory/listing/${b.slug}`;
+    businessId = b.id;
+  } else {
+    // 3. the guide itself, at most once a week
+    const { rows: recent } = await query(`SELECT 1 FROM facebook_posts WHERE page_id = $1 AND kind = 'guide' AND status = 'success' AND posted_at > NOW() - INTERVAL '7 days' LIMIT 1`, [page.page_id]);
+    if (recent[0]) return null;
+    kind = "guide";
+    message = `Local businesses across ${site.state}, with hours, phone numbers and reader reviews: the ${site.name} Business Guide. Owners can add theirs free.`;
+    link = `https://${site.domain}/directory`;
+  }
+  try {
+    const r = await postToPage(page.page_id, page.access_token, message, link);
+    await record("success", kind, null, businessId, r.id, null);
+    return { ok: true, reason: `posted_${kind}`, details: { post_id: r.id } };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    await record("error", kind, null, businessId, null, msg);
+    return { ok: false, reason: "post_failed", details: msg };
+  }
 }
 
 async function postOneArticleForSite(siteSlug: string, maxPerHour: number): Promise<{ ok: boolean; reason: string; details?: unknown }> {
@@ -124,6 +191,12 @@ async function postOneArticleForSite(siteSlug: string, maxPerHour: number): Prom
   }
   if ((used.today || 0) >= MAX_PER_DAY) {
     return { ok: false, reason: `daily_quota_reached (${used.today}/${MAX_PER_DAY})` };
+  }
+
+  // one news story first, then the day's second post promotes the Business Guide
+  if ((used.today || 0) >= 1) {
+    const promo = await postDirectoryPromo(page, siteSlug);
+    if (promo) return promo;
   }
 
   // SUA adaptation: JOIN sites to get site_slug, map summary→excerpt, category→category_slug
