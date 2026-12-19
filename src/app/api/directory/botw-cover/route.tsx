@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
             {`${site?.name || "Express"} · Business Guide`.toUpperCase()}
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ display: "flex", alignSelf: "flex-start", background: acc, color: "#fff", fontSize: 30, fontWeight: 800, letterSpacing: 3, padding: "10px 22px", marginBottom: 28 }}>★ BUSINESS OF THE WEEK</div>
+            <div style={{ display: "flex", alignSelf: "flex-start", background: acc, color: "#fff", fontSize: 30, fontWeight: 800, letterSpacing: 3, padding: "10px 22px", marginBottom: 28 }}>BUSINESS OF THE WEEK</div>
             <div style={{ display: "flex", fontSize: size, fontWeight: 800, lineHeight: 1.05, letterSpacing: -1 }}>{b.name}</div>
             <div style={{ display: "flex", fontSize: 34, marginTop: 22, opacity: 0.9 }}>{`${cat?.name || "Local business"} · ${b.city}${site ? `, ${site.stateAbbr}` : ""}`}</div>
           </div>
