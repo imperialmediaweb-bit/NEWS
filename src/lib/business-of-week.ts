@@ -33,10 +33,49 @@ async function coverBackfill() {
   }
 }
 
+/**
+ * Paint the cover's background with OpenAI (one image per story, the trade and town in the paper's
+ * colours, no text or faces), a few per run so publishing never waits on it. The cover card lays the
+ * name over it; the story's image link gets a new version so caches pick the painted one up.
+ */
+const PAINT_PER_RUN = Number(process.env.BOTW_PAINT_PER_RUN || 3);
+async function paintCovers() {
+  if (!process.env.OPENAI_API_KEY || process.env.BOTW_PAINT === "0") return;
+  const { r2Ready, r2Put, r2Url } = await import("@/lib/r2");
+  if (!r2Ready()) return;
+  const { packPrompt } = await import("@/lib/photo-pack");
+  const { rows } = await pool.query(
+    `SELECT w.id, w.site_slug, w.article_slug, b.slug, b.category, b.city FROM business_of_week w JOIN businesses b ON b.id = w.business_id
+      WHERE w.cover_art IS NULL AND w.paint_tries < 3 ORDER BY w.created_at DESC LIMIT $1`, [PAINT_PER_RUN]);
+  await Promise.all((rows as { id: number; site_slug: string; article_slug: string; slug: string; category: string; city: string }[]).map(async (r) => {
+    await pool.query(`UPDATE business_of_week SET paint_tries = paint_tries + 1 WHERE id = $1`, [r.id]);
+    try {
+      const res = await fetch("https://api.openai.com/v1/images/generations", {
+        method: "POST", headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: process.env.KIT_IMAGE_MODEL || "gpt-image-2", prompt: packPrompt(r, r.site_slug), size: "1536x1024", quality: process.env.BOTW_PAINT_QUALITY || "medium", n: 1 }),
+        signal: AbortSignal.timeout(240000),
+      });
+      const j = (await res.json().catch(() => ({}))) as { data?: Array<{ b64_json?: string }> };
+      const b64 = j.data?.[0]?.b64_json;
+      if (!res.ok || !b64) return;
+      const sharp = (await import("sharp")).default;
+      const jpg = await sharp(Buffer.from(b64, "base64")).resize({ width: 1200, height: 630, fit: "cover" }).jpeg({ quality: 84, mozjpeg: true }).toBuffer();
+      const k = `botw/${r.site_slug}/${r.id}-${Date.now().toString(36)}.jpg`;
+      await r2Put(k, new Uint8Array(jpg), "image/jpeg");
+      await pool.query(`UPDATE business_of_week SET cover_art = $2 WHERE id = $1`, [r.id, r2Url(k)]);
+      const site = sites[r.site_slug];
+      if (site) await pool.query(`UPDATE articles a SET featured_image = $1 FROM sites s WHERE s.slug = $2 AND a.site_id = s.id AND a.slug = $3`,
+        [`${coverUrl(site.domain, r.slug)}&v=${r.id}a`, r.site_slug, r.article_slug]);
+    } catch { /* tried again next run, at most three times */ }
+  }));
+}
+
 export async function publishBusinessOfWeek(): Promise<number> {
   if (process.env.BUSINESS_OF_WEEK === "0") return 0;
   await pool.query(`CREATE TABLE IF NOT EXISTS business_of_week (id SERIAL PRIMARY KEY, business_id INT NOT NULL, site_slug VARCHAR(100) NOT NULL, article_slug TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+  await pool.query(`ALTER TABLE business_of_week ADD COLUMN IF NOT EXISTS cover_art TEXT, ADD COLUMN IF NOT EXISTS paint_tries INT NOT NULL DEFAULT 0`);
   await coverBackfill();
+  await paintCovers().catch(() => null);
   const { rows: due } = await pool.query(
     `SELECT s.id, s.slug FROM sites s
       WHERE NOT EXISTS (SELECT 1 FROM business_of_week w WHERE w.site_slug = s.slug AND w.created_at > now() - interval '7 days')

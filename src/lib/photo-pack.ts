@@ -19,7 +19,7 @@ export async function packOf(businessId: number) {
   return (rows[0] || null) as { status: string; art_url: string | null } | null;
 }
 
-function prompt(b: { category: string; city: string }, siteSlug: string) {
+export function packPrompt(b: { category: string; city: string }, siteSlug: string) {
   const site = sites[siteSlug], m = mockupOf(siteSlug);
   const trade = catBySlug(b.category)?.name || b.category;
   return `A premium, wide brand background for a local ${trade} business in ${b.city}, ${site?.state || "USA"}.
@@ -39,7 +39,7 @@ export async function makePack(businessId: number) {
     if (!key) throw new Error("OPENAI_API_KEY not set");
     const res = await fetch("https://api.openai.com/v1/images/generations", {
       method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: process.env.KIT_IMAGE_MODEL || "gpt-image-2", prompt: prompt(b, b.site_slug), size: "1536x1024", quality: process.env.PHOTO_PACK_QUALITY || "medium", n: 1 }),
+      body: JSON.stringify({ model: process.env.KIT_IMAGE_MODEL || "gpt-image-2", prompt: packPrompt(b, b.site_slug), size: "1536x1024", quality: process.env.PHOTO_PACK_QUALITY || "medium", n: 1 }),
       signal: AbortSignal.timeout(240000),
     });
     const j = (await res.json().catch(() => ({}))) as { data?: Array<{ b64_json?: string }>; error?: { message?: string } };
