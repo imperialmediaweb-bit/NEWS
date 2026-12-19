@@ -340,7 +340,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
             <div className={wrap}>
               <div>
                 <Head k="The business" id="h-about">About {b.name}</Head>
-                {about && <p className="max-w-[66ch] whitespace-pre-line text-[18px] leading-[1.7] text-gray-800 first-letter:float-left first-letter:mr-2 first-letter:font-serif first-letter:text-[56px] first-letter:font-black first-letter:leading-[.85]" style={{ ["--tw-first-letter-color" as string]: acc }}>{about}</p>}
+                {about && <p className="max-w-[66ch] whitespace-pre-line text-[18px] leading-[1.7] text-gray-800">{about}</p>}
                 {!b.description && about && <p className="mt-2 text-[13px] text-gray-500">Summary based on the public listing. Is this your business? <a href={`/directory/join?b=${b.slug}`} className="underline">Claim it</a> to write your own.</p>}
                 {b.article_slug && <p className="mt-4"><a href={`/${b.article_slug}`} className="font-bold underline underline-offset-4" style={{ color: acc }}>Read the Business Spotlight profile</a></p>}
               </div>
