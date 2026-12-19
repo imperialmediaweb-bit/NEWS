@@ -191,6 +191,13 @@ function siteSlot(slug: string): number {
   return h % 12;
 }
 
+/** Each paper's own first hour of the day (7-11 AM Eastern), so mornings don't start with every page at once. */
+function siteStartHour(slug: string): number {
+  let h = 7;
+  for (let i = 0; i < slug.length; i++) h = (h * 17 + slug.charCodeAt(i)) >>> 0;
+  return 7 + (h % 5);
+}
+
 export async function GET(req: NextRequest) {
   const key = req.nextUrl.searchParams.get("key");
   const secret = process.env.CRON_SECRET;
@@ -232,7 +239,7 @@ export async function GET(req: NextRequest) {
     // publish spread across the whole hour instead of all at once.
     if (!forceAll) {
       const currentSlot = Math.floor(new Date().getUTCMinutes() / 5);
-      targetSites = targetSites.filter((slug) => siteSlot(slug) === currentSlot);
+      targetSites = targetSites.filter((slug) => siteSlot(slug) === currentSlot && estHour >= siteStartHour(slug));
     }
   }
 
