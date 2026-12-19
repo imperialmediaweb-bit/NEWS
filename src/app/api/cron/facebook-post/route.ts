@@ -56,11 +56,24 @@ const SENSITIVE_KEYWORDS = [
   "massacre", "terrorist", "terrorism", "bomb threat", "hostage",
   "overdose", "drug bust", "human trafficking", "kidnapping",
   "molestation", "pedophile", "arson death", "hate crime",
+  // Facebook distribuie greu / marchează: crimă, accidente, moarte, poliție, politică, sănătate, bani rapizi
+  "shooting", "shootings", "shot", "stabbing", "stabbed", "assault", "arrest", "arrested", "charged", "sentenced", "indicted", "jail", "prison",
+  "police", "sheriff", "suspect", "suspects", "robbery", "burglary", "theft", "stolen", "fraud", "scam", "lawsuit", "sued",
+  "crash", "crashes", "collision", "wreck", "dies", "died", "death", "deaths", "deadly", "killing", "kills", "fatality", "obituary", "funeral",
+  "drowned", "drowning", "missing", "amber alert", "abuse", "violence", "gun", "guns", "gunman", "weapon", "weapons", "drug", "drugs", "fentanyl",
+  "trump", "biden", "harris", "democrat", "republican", "gop", "election", "elections", "ballot", "vote", "voters", "governor", "senator",
+  "congress", "lawmaker", "lawmakers", "legislature", "legislative", "legislator", "legislation", "immigration", "immigrants", "ice agents", "ice raid", "deport", "deported", "deportation", "abortion", "protest", "protesters", "war", "israel", "gaza",
+  "ukraine", "russia", "vaccine", "vaccines", "covid", "cancer", "outbreak", "crypto", "bitcoin", "lottery", "casino", "gambling",
 ];
+/** Categorii care nu merg niciodată pe Facebook; din restul, întâi cele cele mai „curate". */
+const FB_SKIP_CATEGORIES = ["politics", "opinion", "crime", "obituaries", "health"];
+
+const SENSITIVE_RE = new RegExp(`[^a-z](${SENSITIVE_KEYWORDS.map((k) => k.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![a-z])`, "i");
 
 function isSensitiveContent(title: string, excerpt: string | null): boolean {
-  const text = `${title} ${excerpt || ""}`.toLowerCase();
-  return SENSITIVE_KEYWORDS.some((kw) => text.includes(kw));
+  const text = ` ${title} ${excerpt || ""} `.toLowerCase();
+  // starts on a word boundary, so "war" does not catch "award", "dies" not "studies", "sued" not "issued"
+  return SENSITIVE_RE.test(text);
 }
 
 /**
@@ -208,18 +221,17 @@ async function postOneArticleForSite(siteSlug: string, maxPerHour: number): Prom
        ON fp.article_id = a.id AND fp.page_id = $2 AND fp.status = 'success'
      WHERE s.slug = $1
        AND fp.id IS NULL
-       AND a.published_at >= NOW() - INTERVAL '24 hours'
-     ORDER BY a.published_at DESC NULLS LAST, a.id DESC
-     LIMIT 1`,
-    [siteSlug, page.page_id]
+       AND a.published_at >= NOW() - INTERVAL '48 hours'
+       AND a.featured_image IS NOT NULL AND a.featured_image <> ''
+       AND NOT (COALESCE(a.category, '') = ANY($3::text[]))
+     ORDER BY CASE a.category WHEN 'business' THEN 0 WHEN 'life' THEN 0 WHEN 'guides' THEN 0 WHEN 'sports' THEN 1 ELSE 2 END,
+              a.published_at DESC NULLS LAST, a.id DESC
+     LIMIT 40`,
+    [siteSlug, page.page_id, FB_SKIP_CATEGORIES]
   );
-  const article = articleRes.rows[0] as ArticleForFb | undefined;
-  if (!article) return { ok: false, reason: "no_new_article" };
-
-  // Skip sensitive content that could get the page flagged
-  if (isSensitiveContent(article.title, article.excerpt)) {
-    return { ok: false, reason: "sensitive_content_skipped", details: article.title };
-  }
+  // only a story with nothing in title or summary that Facebook flags (crime, accidents, death, politics, health…)
+  const article = (articleRes.rows as ArticleForFb[]).find((a) => !isSensitiveContent(a.title, a.excerpt));
+  if (!article) return { ok: false, reason: articleRes.rows.length ? "only_sensitive_articles" : "no_new_article" };
 
   const siteCfg = sites[siteSlug];
   const siteDomain = siteCfg?.domain || `${siteSlug}.com`;
