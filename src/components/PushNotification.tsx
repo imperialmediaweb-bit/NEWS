@@ -24,12 +24,10 @@ export default function PushNotification() {
 
     // Show banner after 10 seconds if not already subscribed
     if (Notification.permission === "default") {
-      const dismissed = localStorage.getItem("push_dismissed");
-      if (dismissed) {
-        const dismissedAt = parseInt(dismissed, 10);
-        // Show again after 7 days
-        if (Date.now() - dismissedAt < 7 * 24 * 60 * 60 * 1000) return;
-      }
+      // "Later" or ✕ is final: the banner doesn't come back on this browser
+      let dismissed: string | null = null;
+      try { dismissed = localStorage.getItem("push_dismissed"); } catch { /* private mode */ }
+      if (dismissed) return;
       const timer = setTimeout(() => setShowBanner(true), 10000);
       return () => clearTimeout(timer);
     }
@@ -77,7 +75,7 @@ export default function PushNotification() {
   }
 
   function dismiss() {
-    localStorage.setItem("push_dismissed", String(Date.now()));
+    try { localStorage.setItem("push_dismissed", String(Date.now())); } catch { /* private mode */ }
     setShowBanner(false);
   }
 
@@ -145,6 +143,13 @@ export default function PushNotification() {
           }}
         >
           Enable Alerts
+        </button>
+        <button
+          onClick={dismiss}
+          aria-label="Close"
+          style={{ width: "34px", background: "transparent", border: "none", color: "#fff", cursor: "pointer", fontSize: "20px", lineHeight: 1, opacity: 0.85 }}
+        >
+          ×
         </button>
       </div>
     </div>

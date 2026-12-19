@@ -22,9 +22,9 @@ export default function AskBiz({ slug, name, acc, hasHours, hasReviews, canMessa
     setBusy(false);
   }
   return (
-    <section id="ask" className="ask-biz relative mt-8 scroll-mt-24 overflow-hidden rounded-2xl p-[2px]" style={{ background: `linear-gradient(120deg, ${acc}, #7c3aed, #0ea5e9)` }}>
-      <div className="rounded-[14px] bg-white p-5">
-        <h2 className="flex items-center gap-2 text-[20px] font-black"><span className="ask-spark" aria-hidden>✨</span> Ask AI about {name}</h2>
+    <section id="ask" className="ask-biz relative mt-8 flex scroll-mt-24 flex-col overflow-hidden rounded-2xl p-[2px]" style={{ background: `linear-gradient(120deg, ${acc}, #7c3aed, #0ea5e9)` }}>
+      <div className="flex-1 rounded-[14px] bg-white p-5 md:p-6">
+        <h2 className="pf-display flex items-center gap-2 text-[24px] font-black leading-tight"><span className="ask-spark" aria-hidden>✨</span> Ask AI about {name}</h2>
         <p className="mt-1 text-[13px] text-gray-500">Answers come only from this listing and verified reader reviews. Nothing is made up.</p>
         {log.length > 0 && (
           <div className="mt-4 space-y-3">

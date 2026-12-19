@@ -23,10 +23,10 @@ export default function ReviewForm({ slug, name, acc }: { slug: string; name: st
     setState("sent");
   }
   if (state === "sent") return <p className="bg-green-50 p-5 text-[16px] font-semibold text-green-800">Almost done! We sent you an email. Click the link in it to publish your review of {name}.</p>;
-  const field = "mt-1 w-full border border-gray-300 bg-white px-3 py-2.5 text-[16px] focus:border-gray-900 focus:outline-none";
+  const field = "mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-[16px] focus:border-gray-900 focus:outline-none";
   return (
-    <form onSubmit={submit} className="bg-white p-5 shadow-sm">
-      <h2 className="text-[20px] font-black">Review {name}</h2>
+    <form onSubmit={submit} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5 md:p-6">
+      <h2 className="pf-display text-[24px] font-black leading-tight">Review {name}</h2>
       <div className="mt-3 flex gap-1" role="radiogroup" aria-label="Rating">
         {[1, 2, 3, 4, 5].map((n) => (
           <button key={n} type="button" role="radio" aria-checked={stars === n} aria-label={`${n} star${n > 1 ? "s" : ""}`} onClick={() => setStars(n)} onMouseEnter={() => setHover(n)} onMouseLeave={() => setHover(0)}
