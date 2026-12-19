@@ -221,7 +221,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
                   <h1 className="pf-display text-[40px] font-black leading-[1] tracking-tight md:text-[64px]">{b.name}</h1>
                 </div>
                 <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px]">
-                  {pro ? <span title="Verified Pro: owner-verified profile" className="rounded-full bg-emerald-500 px-3 py-1 text-[12.5px] font-black text-white">✓ Verified</span> : b.claimed ? <span className="rounded-full bg-white/15 px-3 py-1 text-[12.5px] font-bold">✓ Claimed by owner</span> : null}
+                  {pro ? <span title="Verified Pro: owner-verified profile" className="rounded-full bg-emerald-700 px-3 py-1 text-[12.5px] font-black text-white">✓ Verified</span> : b.claimed ? <span className="rounded-full bg-white/15 px-3 py-1 text-[12.5px] font-bold">✓ Claimed by owner</span> : null}
                   <span className="[&_*]:!text-white/90"><Stars value={rating} count={b.rating_count} size={18} /></span>
                   {status && <span className="font-bold"><span className={`mr-2 inline-block h-2.5 w-2.5 rounded-full ${status.open ? "biz-pulse bg-emerald-400" : "bg-white/40"}`} />{status.label}</span>}
                 </div>
@@ -340,7 +340,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
             <div className={wrap}>
               <div>
                 <Head k="The business" id="h-about">About {b.name}</Head>
-                {about && <p className="max-w-[760px] whitespace-pre-line text-[18px] leading-[1.7] text-gray-800 first-letter:float-left first-letter:mr-2 first-letter:font-serif first-letter:text-[56px] first-letter:font-black first-letter:leading-[.85]" style={{ ["--tw-first-letter-color" as string]: acc }}>{about}</p>}
+                {about && <p className="max-w-[66ch] whitespace-pre-line text-[18px] leading-[1.7] text-gray-800 first-letter:float-left first-letter:mr-2 first-letter:font-serif first-letter:text-[56px] first-letter:font-black first-letter:leading-[.85]" style={{ ["--tw-first-letter-color" as string]: acc }}>{about}</p>}
                 {!b.description && about && <p className="mt-2 text-[13px] text-gray-500">Summary based on the public listing. Is this your business? <a href={`/directory/join?b=${b.slug}`} className="underline">Claim it</a> to write your own.</p>}
                 {b.article_slug && <p className="mt-4"><a href={`/${b.article_slug}`} className="font-bold underline underline-offset-4" style={{ color: acc }}>Read the Business Spotlight profile</a></p>}
               </div>
@@ -535,9 +535,9 @@ export default async function BusinessPage({ params, searchParams }: { params: {
             <div className={`grid items-stretch gap-6 ${canMessage ? "lg:grid-cols-2" : ""} [&>section]:mt-0`}>
               <AskBiz slug={b.slug} name={b.name} acc={acc} hasHours={!!b.hours} hasReviews={b.rating_count > 0} canMessage={canMessage} />
               {canMessage && (
-                <section className="scroll-mt-24 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5 md:p-6" id="message" aria-labelledby="h-message">
+                <section className="flex scroll-mt-24 flex-col" id="message" aria-labelledby="h-message">
                   <h2 id="h-message" className="pf-display text-[24px] font-black leading-tight" style={{ color: ink }}>Message / Request a Quote</h2>
-                  <p className="mb-3 mt-1 text-[14.5px] text-gray-600">Ask a question or request a quote. Your message goes straight to the owner; it&apos;s free.</p>
+                  <p className="mb-4 mt-1 text-[14.5px] text-gray-600">Ask a question or request a quote. Your message goes straight to the owner; it&apos;s free.</p>
                   <SiteContact slug={b.slug} acc={acc} enabled endpoint="/api/directory/message" />
                 </section>
               )}
@@ -636,6 +636,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
 .biz-faq summary::-webkit-details-marker{display:none}.biz-faq[open] summary>span:last-child{background:var(--c)}
 .biz-faq[open] .biz-faq-body,.biz-reveal{animation:bizIn .3s ease-out}@keyframes bizIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 #ask,#message,#review,#reviews{scroll-margin-top:96px}
+main p,main blockquote,main li{text-wrap:pretty}main input::placeholder,main textarea::placeholder{color:#6b7280;opacity:1}
 @media (prefers-reduced-motion:reduce){.biz-btn,.biz-btn:hover{transform:none;transition:none}.biz-pulse,.biz-faq[open] .biz-faq-body,.biz-reveal{animation:none}}` }} />
       <Footer site={site} about={generateContent(site).footerAbout} />
     </>

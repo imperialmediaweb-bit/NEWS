@@ -34,7 +34,7 @@ export function BizCard({ b, acc, showCity = false, tz, compare = false }: { com
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
           <h3 className="pf-display text-[19px] font-black leading-snug md:text-[22px]"><a href={bizHref(b)} className="hover:underline">{b.name}</a>{b.claimed && <span className="ml-2 inline-block translate-y-[-2px] rounded-full bg-green-50 px-2 py-0.5 align-middle font-sans text-[11px] font-bold text-green-800 ring-1 ring-green-200">✓ Owner confirmed</span>}</h3>
-          <span className="shrink-0 rounded-lg bg-gray-900 px-2 py-1 text-center text-[13px] font-black leading-none text-white" title="Express Score, 0-100: reviews, complete profile, confirmed owner. It cannot be bought.">{score}<span className="block text-[9px] font-semibold uppercase tracking-wider opacity-70">score</span></span>
+          <span className="shrink-0 rounded-lg bg-gray-900 px-2 py-1 text-center text-[13px] font-black leading-none text-white" title="Express Score, 0-100: reviews, complete profile, confirmed owner. It cannot be bought.">{score}<span className="block text-[11px] font-semibold opacity-80">score</span></span>
         </div>
         <p className="mt-0.5 text-[13px] font-semibold text-gray-500">{cat?.name}{showCity || !b.address || (b.branches?.length || 0) > 1 ? ` · ${b.city}` : ""}{b.address && (b.branches?.length || 0) <= 1 ? ` · ${b.address}` : ""}</p>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
