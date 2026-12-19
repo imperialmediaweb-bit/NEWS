@@ -23,11 +23,17 @@ export default function AskBiz({ slug, name, acc, hasHours, hasReviews, canMessa
   }
   return (
     <section id="ask" className="ask-biz relative mt-8 flex scroll-mt-24 flex-col overflow-hidden rounded-2xl p-[2px]" style={{ background: `linear-gradient(120deg, ${acc}, #7c3aed, #0ea5e9)` }}>
-      <div className="flex-1 rounded-[14px] bg-white p-5 md:p-6">
+      <div className="flex flex-1 flex-col rounded-[14px] bg-white p-5 md:p-6">
         <h2 className="pf-display flex items-center gap-2 text-[24px] font-black leading-tight"><span className="ask-spark" aria-hidden>✨</span> Ask AI about {name}</h2>
         <p className="mt-1 text-[13px] text-gray-500">Answers come only from this listing and verified reader reviews. Nothing is made up.</p>
+        {log.length === 0 && !busy && (
+          <div className="mt-4 flex min-h-[120px] flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-gray-200 bg-gray-50/60 px-6 py-6 text-center">
+            <p className="text-[14.5px] font-bold text-gray-800">Hours, services, contact details, what readers say</p>
+            <p className="mt-1 max-w-[340px] text-[13px] text-gray-500">Pick a question below or type your own. You get an answer in a few seconds.</p>
+          </div>
+        )}
         {log.length > 0 && (
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 flex-1 space-y-3">
             {log.map((x, i) => (
               <div key={i} className="space-y-1.5">
                 <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm px-3.5 py-2 text-[14.5px] text-white" style={{ background: acc }}>{x.q}</p>
@@ -45,7 +51,7 @@ export default function AskBiz({ slug, name, acc, hasHours, hasReviews, canMessa
           </div>
         )}
         {busy && <p className="mt-3 flex gap-1 text-gray-400" aria-label="Thinking"><span className="ask-dot">●</span><span className="ask-dot [animation-delay:.15s]">●</span><span className="ask-dot [animation-delay:.3s]">●</span></p>}
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-auto flex flex-wrap gap-2 pt-4">
           {chips.map((c) => <button key={c} type="button" onClick={() => ask(c)} disabled={busy} className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1.5 text-[13px] font-semibold hover:border-gray-400 disabled:opacity-50">{c}</button>)}
         </div>
         <form onSubmit={(e) => { e.preventDefault(); ask(q); }} className="mt-3 flex gap-2">

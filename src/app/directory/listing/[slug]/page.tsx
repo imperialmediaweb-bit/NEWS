@@ -538,7 +538,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
         {others.length > 0 && (
           <section aria-labelledby="h-more">
             <h2 id="h-more" className={h2} style={{ color: ink }}>More {cat?.name.toLowerCase()} in {b.city}</h2>
-            <div className="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{others.map((x) => <BizCard key={x.id} b={x} acc={acc} />)}</div>
+            <div className="mt-5 grid gap-5 md:grid-cols-2">{others.map((x) => <BizCard key={x.id} b={x} acc={acc} />)}</div>
             <p className="mt-4"><a href={`/directory/${b.city_slug}/${b.category}`} className="font-bold underline">All {cat?.name.toLowerCase()} in {b.city} ›</a></p>
           </section>
         )}
