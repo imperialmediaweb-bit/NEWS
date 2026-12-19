@@ -14,6 +14,8 @@ import type { Business } from "@/lib/directory";
 const AUTHOR = "Business Guide Editors";
 const PER_RUN = Number(process.env.BOTW_PER_RUN || 10);
 const esc = (s: string) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// 5756359470 → (575) 635-9470; anything that isn't a plain US number stays as typed
+const usPhone = (p: string) => { const d = p.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, ""); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : p; };
 const slugify = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 90);
 
 export async function publishBusinessOfWeek(): Promise<number> {
@@ -41,11 +43,11 @@ export async function publishBusinessOfWeek(): Promise<number> {
     const slug = slugify(`business-of-the-week-${b.name}-${b.city}-${new Date().toISOString().slice(0, 10)}`);
     const page = `/directory/listing/${b.slug}`;
     const parts = [
-      `<p><b>${esc(b.city)}, ${esc(site.stateAbbr)}</b> — ${esc(b.name)}, ${cat ? `a ${esc(cat.one)} in ${esc(b.city)}` : `a business in ${esc(b.city)}`}, is the ${esc(site.name)} Business Guide's Business of the Week for ${esc(when)}.</p>`,
+      `<p><b>${esc(b.city)}, ${esc(site.stateAbbr)}</b> — ${esc(b.name)}, ${cat ? `${/^[aeiou]/i.test(cat.one) ? "an" : "a"} ${esc(cat.one)} in ${esc(b.city)}` : `a business in ${esc(b.city)}`}, is the ${esc(site.name)} Business Guide's Business of the Week for ${esc(when)}.</p>`,
       `<p>In its own words, from its listing: “${esc(String(b.description).replace(/\s+/g, " ").slice(0, 600))}”</p>`,
       `<h2>Why it was chosen</h2><p>Each week the Business Guide features one owner-confirmed business with a strong Express Score, the guide's 0-100 measure built from verified reader reviews, a complete profile and owner verification. ${esc(b.name)} scores <b>${best.score}</b>.${b.rating_count ? ` Readers rate it <b>${rating.toFixed(1)} out of 5</b> in ${b.rating_count} verified review${b.rating_count === 1 ? "" : "s"}.` : ""} Nobody can pay to be Business of the Week.</p>`,
       week ? `<h2>Hours</h2><ul>${DAY_NAMES.map((d, i) => `<li>${d}: ${esc(rangeText(week[i]))}</li>`).join("")}</ul>` : "",
-      `<h2>Find it</h2><p>${b.address ? `${esc(b.address)}, ` : ""}${esc(b.city)}, ${esc(site.stateAbbr)}${b.phone ? ` · ${esc(b.phone)}` : ""}${b.website ? ` · <a href="${esc(b.website)}" rel="nofollow noopener">website</a>` : ""}</p>`,
+      `<h2>Find it</h2><p>${b.address ? `${esc(b.address)}, ` : ""}${esc(b.city)}, ${esc(site.stateAbbr)}${b.phone ? ` · ${esc(usPhone(b.phone))}` : ""}${b.website ? ` · <a href="${esc(b.website)}" rel="nofollow noopener">website</a>` : ""}</p>`,
       `<p><a href="${page}">See ${esc(b.name)} in the Business Guide</a>, read reviews or leave your own. Know a business that deserves it? <a href="/directory">Browse the ${esc(site.state)} Business Guide</a>.</p>`,
     ].filter(Boolean);
     const summary = `${b.name} in ${b.city} is the ${site.name} Business Guide's Business of the Week, chosen by Express Score from owner-confirmed listings.`;

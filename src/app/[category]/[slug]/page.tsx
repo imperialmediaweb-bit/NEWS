@@ -220,8 +220,9 @@ const getArticleData = cache(async (siteSlug: string, articleSlug: string, domai
     // Paid placements are left alone. A "Related:" box about high-school
     // cross country dropped into the middle of an article somebody bought is
     // the newsroom talking over the advertiser, and it is the first thing the
-    // advertiser sees when they open the page they paid for.
-    const isSponsored = ["sponsored content", "press release", "obituary"].includes(String(article.author || "").toLowerCase()) || article.category === "sponsored";
+    // advertiser sees when they open the page they paid for. The same goes for
+    // a Business of the Week tribute: no crime story dropped in the middle.
+    const isSponsored = ["sponsored content", "press release", "obituary", "business guide editors"].includes(String(article.author || "").toLowerCase()) || article.category === "sponsored";
     const enrichedContent = isSponsored
       ? ((article.content as string) || "")
       : injectInternalLinks(
