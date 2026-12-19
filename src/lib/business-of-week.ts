@@ -8,7 +8,7 @@ import type { Business } from "@/lib/directory";
 /**
  * "Business of the Week": once a week per paper, a short factual story about one owner-confirmed
  * business, chosen by Express Score and reviews (nobody can pay for it; a business is featured at
- * most once a year). Built only from the listing: no language model, no stock photo. The owner
+ * most once a year). Built only from the listing: no language model, no stock photo; the cover is a card in the paper's colours. The owner
  * gets an email with share buttons, which brings readers back to the paper.
  */
 const AUTHOR = "Business Guide Editors";
@@ -18,9 +18,25 @@ const esc = (s: string) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"
 const usPhone = (p: string) => { const d = p.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, ""); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : p; };
 const slugify = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 90);
 
+// the story's cover: a card in the paper's colours with the business's name (see /api/directory/botw-cover)
+const coverUrl = (domain: string, slug: string) => `https://${domain}/api/directory/botw-cover?b=${encodeURIComponent(slug)}`;
+
+/** Stories published before the cover existed used the owner's photo; give them the cover. Idempotent. */
+async function coverBackfill() {
+  const { rows } = await pool.query(
+    `SELECT a.id, w.site_slug, b.slug FROM business_of_week w JOIN businesses b ON b.id = w.business_id
+       JOIN sites s ON s.slug = w.site_slug JOIN articles a ON a.site_id = s.id AND a.slug = w.article_slug
+      WHERE a.featured_image IS NULL OR a.featured_image NOT LIKE '%/api/directory/botw-cover%' LIMIT 100`).catch(() => ({ rows: [] }));
+  for (const r of rows as { id: number; site_slug: string; slug: string }[]) {
+    const site = sites[r.site_slug];
+    if (site) await pool.query(`UPDATE articles SET featured_image = $1 WHERE id = $2`, [coverUrl(site.domain, r.slug), r.id]).catch(() => null);
+  }
+}
+
 export async function publishBusinessOfWeek(): Promise<number> {
   if (process.env.BUSINESS_OF_WEEK === "0") return 0;
   await pool.query(`CREATE TABLE IF NOT EXISTS business_of_week (id SERIAL PRIMARY KEY, business_id INT NOT NULL, site_slug VARCHAR(100) NOT NULL, article_slug TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+  await coverBackfill();
   const { rows: due } = await pool.query(
     `SELECT s.id, s.slug FROM sites s
       WHERE NOT EXISTS (SELECT 1 FROM business_of_week w WHERE w.site_slug = s.slug AND w.created_at > now() - interval '7 days')
@@ -54,7 +70,7 @@ export async function publishBusinessOfWeek(): Promise<number> {
     const ins = await pool.query(
       `INSERT INTO articles (site_id, title, slug, content, summary, category, author, featured_image, published_at, source_url, auto_generated, image_credit, source_count)
        VALUES ($1, $2, $3, $4, $5, 'business', $6, $7, now(), NULL, true, NULL, NULL) ON CONFLICT (site_id, slug) DO NOTHING RETURNING slug`,
-      [s.id, title, slug, parts.join("\n"), summary.slice(0, 300), AUTHOR, b.photo_url || (b as { logo_url?: string | null }).logo_url || null]).catch(() => ({ rows: [] }));
+      [s.id, title, slug, parts.join("\n"), summary.slice(0, 300), AUTHOR, coverUrl(site.domain, b.slug)]).catch(() => ({ rows: [] }));
     if (!ins.rows[0]) continue;
     await pool.query(`INSERT INTO business_of_week (business_id, site_slug, article_slug) VALUES ($1, $2, $3)`, [b.id, s.slug, slug]);
     made++;
