@@ -25,11 +25,15 @@ interface PageRow {
 // the switch that was meant to stop posting after Meta suspended Pages for
 // "inauthentic behavior" did nothing, and the job kept hitting dead tokens
 // 100 times a day.
+// At most two a day per paper, six hours apart: a local paper's pace. The earlier ten a day,
+// every two minutes across a dozen new Pages, is what Meta read as a spam network.
+const DAY_CAP = 2;
+const MIN_GAP_HOURS = 6;
 const MAX_PER_DAY = (() => {
   const raw = process.env.FB_MAX_PER_DAY;
-  if (raw === undefined || raw === "") return 10;
+  if (raw === undefined || raw === "") return DAY_CAP;
   const n = parseInt(raw, 10);
-  return Number.isFinite(n) && n >= 0 ? n : 10;
+  return Number.isFinite(n) && n >= 0 ? Math.min(n, DAY_CAP) : DAY_CAP;
 })();
 
 /**
@@ -104,15 +108,19 @@ async function postOneArticleForSite(siteSlug: string, maxPerHour: number): Prom
   const quotaRes = await query(
     `SELECT
        COUNT(*) FILTER (WHERE posted_at >= NOW() - INTERVAL '1 hour')::int AS last_hour,
+       COUNT(*) FILTER (WHERE posted_at >= NOW() - INTERVAL '${MIN_GAP_HOURS} hours')::int AS recent,
        COUNT(*) FILTER (WHERE (posted_at AT TIME ZONE 'America/New_York')::date
                             = (NOW() AT TIME ZONE 'America/New_York')::date)::int AS today
      FROM facebook_posts
      WHERE page_id = $1 AND status = 'success'`,
     [page.page_id]
   );
-  const used = quotaRes.rows[0] || { last_hour: 0, today: 0 };
+  const used = quotaRes.rows[0] || { last_hour: 0, recent: 0, today: 0 };
   if ((used.last_hour || 0) >= maxPerHour) {
     return { ok: false, reason: "hourly_quota_reached" };
+  }
+  if ((used.recent || 0) > 0) {
+    return { ok: false, reason: `posted_within_${MIN_GAP_HOURS}h` };
   }
   if ((used.today || 0) >= MAX_PER_DAY) {
     return { ok: false, reason: `daily_quota_reached (${used.today}/${MAX_PER_DAY})` };
