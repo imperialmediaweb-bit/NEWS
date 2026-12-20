@@ -211,8 +211,10 @@ async function postOneArticleForSite(siteSlug: string, maxPerHour: number): Prom
     return { ok: false, reason: `daily_quota_reached (${used.today}/${MAX_PER_DAY})` };
   }
 
-  // one news story first, then the day's second post promotes the Business Guide
-  if ((used.today || 0) >= 1) {
+  // Owner's call: only news stories on the pages (each with a photo, the
+  // query below requires one). The Business Guide promo post is switched off;
+  // set FB_DIRECTORY_PROMO=1 to bring it back.
+  if (process.env.FB_DIRECTORY_PROMO === "1" && (used.today || 0) >= 1) {
     const promo = await postDirectoryPromo(page, siteSlug);
     if (promo) return promo;
   }
