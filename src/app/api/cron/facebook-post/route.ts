@@ -153,6 +153,11 @@ async function postOneArticleForSite(siteSlug: string, maxPerHour: number): Prom
   const page = pageRes.rows[0] as PageRow | undefined;
   if (!page) return { ok: false, reason: "no_fb_page_for_site" };
 
+  // Pages the owner stopped by hand (e.g. restricted or unpublished): FB_PAUSED_SITES=slug1,slug2
+  if ((process.env.FB_PAUSED_SITES || "").split(",").map((x) => x.trim()).includes(siteSlug)) {
+    return { ok: false, reason: "paused_by_owner" };
+  }
+
   // Back off from a page that is refusing us.
   const recentRes = await query(
     `SELECT status FROM facebook_posts
