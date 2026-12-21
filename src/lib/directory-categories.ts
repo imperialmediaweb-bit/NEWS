@@ -83,6 +83,7 @@ export const DIR_CATEGORIES: DirCategory[] = [
   { slug: "accountants", name: "Accountants & Tax Preparers", one: "accountant", group: "Professional Services", schema: "AccountingService", osm: ["office=accountant", "office=tax_advisor"], icon: "🧾" },
   { slug: "real-estate-agents", name: "Real Estate Agents", one: "real estate agent", group: "Professional Services", schema: "RealEstateAgent", osm: ["office=estate_agent"], icon: "🏡" },
   { slug: "insurance-agents", name: "Insurance Agents", one: "insurance agent", group: "Professional Services", schema: "InsuranceAgency", osm: ["office=insurance"], icon: "🛡️" },
+  { slug: "bail-bonds", name: "Bail Bonds", one: "bail bond agency", group: "Professional Services", schema: "ProfessionalService", osm: [], icon: "🔑" },
   { slug: "funeral-homes", name: "Funeral Homes", one: "funeral home", group: "Professional Services", schema: "FuneralHome", osm: ["shop=funeral_directors", "amenity=funeral_hall"], icon: "🕊️" },
   { slug: "financial-advisors", name: "Financial Advisors", one: "financial advisor", group: "Professional Services", schema: "FinancialService", osm: ["office=financial_advisor", "office=financial"], icon: "📈" },
   { slug: "marketing-agencies", name: "Marketing & Web Agencies", one: "agency", group: "Professional Services", schema: "ProfessionalService", osm: ["office=advertising_agency"], icon: "📣" },
