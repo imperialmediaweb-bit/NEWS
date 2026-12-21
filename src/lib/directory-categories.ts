@@ -103,6 +103,7 @@ export const DIR_CATEGORIES: DirCategory[] = [
   { slug: "notaries", name: "Notaries & Signing Services", one: "notary", group: "Professional Services", schema: "Notary", osm: ["office=notary"], icon: "🖋️" },
   { slug: "driving-schools", name: "Driving Schools", one: "driving school", group: "Professional Services", schema: "EducationalOrganization", osm: ["amenity=driving_school"], icon: "🚗" },
   { slug: "furniture-stores", name: "Furniture Stores", one: "furniture store", group: "Shopping", schema: "FurnitureStore", osm: ["shop=furniture"], icon: "🛋️" },
+  { slug: "beauty-supply", name: "Beauty Supply & Wigs", one: "beauty supply store", group: "Shopping", schema: "Store", osm: [], icon: "💇" },
   { slug: "clothing-stores", name: "Clothing Stores", one: "clothing store", group: "Shopping", schema: "ClothingStore", osm: ["shop=clothes"], icon: "👗" },
   { slug: "jewelers", name: "Jewelers", one: "jeweler", group: "Shopping", schema: "JewelryStore", osm: ["shop=jewelry"], icon: "💍" },
   { slug: "bookstores", name: "Bookstores", one: "bookstore", group: "Shopping", schema: "BookStore", osm: ["shop=books"], icon: "📚" },
