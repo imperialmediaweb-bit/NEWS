@@ -27,6 +27,7 @@ export const BLOCKED_SEO_CRAWLERS = [
   "BLEXBot",
   "DataForSeoBot",
   "PetalBot",
+  "SERankingBacklinksBot",
 ];
 
 /**
@@ -53,8 +54,17 @@ export const BLOCKED_AI_CRAWLERS: string[] = [];
  */
 export const BLOCKED_SEARCH_CRAWLERS = ["YandexBot", "SeznamBot"];
 
+/**
+ * 22.12.2026: together ~370.000 requests a day, no readers. ShapBot is
+ * unidentified; ElevenlabsCrawler gathers text for a voice product, it is
+ * not an assistant that recommends sites. Exa and Keenable stay allowed,
+ * throttled in the middleware.
+ */
+export const BLOCKED_OTHER_CRAWLERS = ["ShapBot", "ElevenlabsCrawler"];
+
 export const DECLARED_BLOCKED_CRAWLERS = [
   ...BLOCKED_SEO_CRAWLERS,
   ...BLOCKED_AI_CRAWLERS,
   ...BLOCKED_SEARCH_CRAWLERS,
+  ...BLOCKED_OTHER_CRAWLERS,
 ];

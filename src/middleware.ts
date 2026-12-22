@@ -50,6 +50,30 @@ const BAD_BOT_PATTERNS = [
   ),
 ];
 
+// ─── Motoare AI mici: permise, dar cu frână (22.12.2026) ───
+// Exa făcea ~30.000 de pagini/oră. Max FRANA_AI_PE_ORA pe server, apoi 429.
+const ROBOTI_CU_FRANA: [string, RegExp][] = [
+  ["exa", /ExaSearchBot/i],
+  ["keenable", /KeenableBot/i],
+];
+const FRANA_AI_PE_ORA = Number(process.env.FRANA_AI_PE_ORA || 700);
+const franaAi = new Map<string, { count: number; resetAt: number }>();
+
+function robotFranat(ua: string): boolean {
+  for (const [nume, re] of ROBOTI_CU_FRANA) {
+    if (!re.test(ua)) continue;
+    const now = Date.now();
+    const e = franaAi.get(nume);
+    if (!e || now > e.resetAt) {
+      franaAi.set(nume, { count: 1, resetAt: now + 3_600_000 });
+      return false;
+    }
+    e.count++;
+    return e.count > FRANA_AI_PE_ORA;
+  }
+  return false;
+}
+
 // ─── Blocked countries (bot traffic sources) ───
 const BLOCKED_COUNTRIES = new Set([
   "SG", "VN", "HK", "MY", "ID", "BR", "IN", "PH",
@@ -203,6 +227,14 @@ export function middleware(req: NextRequest) {
     if (pattern.test(ua)) {
       return new NextResponse("Forbidden", { status: 403 });
     }
+  }
+
+  // ─── 1b. Motoarele AI mici, cu frână ───
+  if (robotFranat(ua)) {
+    return new NextResponse("Too Many Requests", {
+      status: 429,
+      headers: { "Retry-After": "3600" },
+    });
   }
 
   // ─── 2. Block attack paths ───
