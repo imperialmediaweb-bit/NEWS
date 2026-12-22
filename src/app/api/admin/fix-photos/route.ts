@@ -23,7 +23,14 @@ export async function GET(req: NextRequest) {
   // ?dupes=1: stories of the last 30 days on the same paper that share one photo (same source, same
   // stored hash); the oldest keeps it, the others get a new pick
   const dupes = p.get("dupes") === "1";
-  const { rows } = dupes ? await pool.query(
+  // ?expired=1: stories still pointing at a Pixabay /get/ link more than a day old (those links
+  // expire after about 24 hours, so the photo no longer shows); they get a new pick stored on R2
+  const expired = p.get("expired") === "1";
+  const { rows } = expired ? await pool.query(
+    `SELECT a.id, a.title, a.category, s.slug AS site, a.image_credit FROM articles a JOIN sites s ON s.id = a.site_id
+      WHERE a.featured_image LIKE '%pixabay.com/get/%' AND coalesce(a.published_at, a.created_at) < now() - interval '20 hours'
+      ORDER BY a.published_at DESC NULLS LAST LIMIT $1`,
+    [p.get("dry") ? 5000 : limit]) : dupes ? await pool.query(
     `WITH x AS (
        SELECT a.id, a.title, a.category, s.slug AS site, a.image_credit, a.published_at,
               substring(a.featured_image from '-([0-9a-f]{8,})-[0-9]+\\.webp$') AS h, a.site_id
@@ -55,6 +62,8 @@ export async function GET(req: NextRequest) {
     if (img?.url) avoid.add(srcHash(img.url));
     if (!img?.url) { done.push([r.id, r.title, null]); continue; }
     const stored = await storeImage(img.url, r.title).catch(() => null);
+    // an expired link replaced by another short-lived one would break again tomorrow
+    if (expired && !stored) { done.push([r.id, r.title, null]); continue; }
     await pool.query(`UPDATE articles SET featured_image = $2, image_credit = $3 WHERE id = $1`, [r.id, stored || img.url, img.credit || null]);
     done.push([r.id, r.title, img.credit || ""]);
   }
