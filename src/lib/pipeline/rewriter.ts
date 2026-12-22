@@ -14,12 +14,12 @@ export interface RewriteResult {
 /** Sections a story can be filed under; they match the site menu. */
 export const SECTIONS = ["politics", "business", "sports", "life", "local-news"] as const;
 
-type LLMProvider = "gemini" | "openai" | "anthropic" | "xai" | "groq";
+type LLMProvider = "deepseek" | "gemini" | "openai" | "anthropic" | "xai" | "groq";
 
 // Round-robin counter stored in memory (resets on deploy, which is fine)
 let rotationIndex = 0;
 
-const PROVIDER_ORDER: LLMProvider[] = ["gemini", "openai", "anthropic", "xai", "groq"];
+const PROVIDER_ORDER: LLMProvider[] = ["deepseek", "gemini", "openai", "anthropic", "xai", "groq"];
 
 async function getConfig(key: string, fallback: string): Promise<string> {
   try {
@@ -548,11 +548,43 @@ async function callGroq(prompt: string): Promise<RewriteResult> {
       model,
       response_format: { type: "json_object" },
       messages: [{ role: "user", content: prompt }],
-      max_tokens: 4096,
+      // gpt-oss reasons before it answers and those tokens count against this
+      // cap; at 4096 a long source ran out mid-JSON ("max completion tokens
+      // reached"), so the room is doubled
+      max_tokens: 8192,
       temperature: 0.3,
     }),
   });
   if (!res.ok) throw new Error(`Groq API error ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const data = await res.json();
+  return parseRewriteResponse(data?.choices?.[0]?.message?.content || "");
+}
+
+/**
+ * DeepSeek (OpenAI-compatible API), the cheapest writer measured on the
+ * Romanian papers: about $0.0076 a story against $0.0106 for Haiku. Flash with
+ * thinking switched off: the rewrite needs no chain of thought, and thinking
+ * would bill its tokens and ignore the temperature. Set llm_model_deepseek in
+ * pipeline_config to change the model.
+ */
+async function callDeepSeek(prompt: string): Promise<RewriteResult> {
+  const apiKey = process.env.DEEPSEEK_API_KEY;
+  if (!apiKey) throw new Error("DEEPSEEK_API_KEY not set");
+  const model = await getConfig("llm_model_deepseek", "deepseek-flash");
+  const res = await fetch("https://api.deepseek.com/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+    body: JSON.stringify({
+      model,
+      thinking: { type: "disabled" },
+      response_format: { type: "json_object" },
+      messages: [{ role: "user", content: prompt }],
+      max_tokens: 8192,
+      temperature: 0.3,
+    }),
+    signal: AbortSignal.timeout(120000),
+  });
+  if (!res.ok) throw new Error(`DeepSeek API error ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const data = await res.json();
   return parseRewriteResponse(data?.choices?.[0]?.message?.content || "");
 }
@@ -621,6 +653,7 @@ async function callAnthropic(prompt: string): Promise<RewriteResult> {
 
 const PROVIDER_FNS: Record<LLMProvider, (prompt: string) => Promise<RewriteResult>> = {
   gemini: callGemini,
+  deepseek: callDeepSeek,
   openai: callOpenAI,
   anthropic: callAnthropic,
   xai: callXai,

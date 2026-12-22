@@ -29,6 +29,7 @@ export const maxDuration = 120;
  *   GET /api/admin/llm-check?key=…&set_gemini=gemini-2.5-flash
  *   GET /api/admin/llm-check?key=…&set_openai=gpt-4o-mini
  *   GET /api/admin/llm-check?key=…&set_anthropic=claude-haiku-4-5
+ *   GET /api/admin/llm-check?key=…&set_deepseek=deepseek-flash
  *   GET /api/admin/llm-check?key=…&set_provider=rotation
  *
  * A write through a GET is deliberate: these links get pasted into chat and
@@ -271,6 +272,32 @@ async function checkAnthropic(model: string): Promise<ProviderReport> {
   return report;
 }
 
+/** DeepSeek, probed with the same request shape the rewriter sends (thinking off). */
+async function checkDeepSeek(model: string): Promise<ProviderReport> {
+  const apiKey = process.env.DEEPSEEK_API_KEY;
+  const report: ProviderReport = { provider: "deepseek", keyPresent: Boolean(apiKey), keyFingerprint: fingerprint(apiKey), configuredModel: model, ok: false };
+  if (!apiKey) {
+    report.error = "DEEPSEEK_API_KEY not set";
+    return report;
+  }
+  try {
+    const res = await fetch("https://api.deepseek.com/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({ model, thinking: { type: "disabled" }, max_tokens: 32, response_format: { type: "json_object" }, messages: [{ role: "user", content: PING }] }),
+    });
+    if (!res.ok) {
+      report.error = `${res.status}: ${(await res.text()).slice(0, 400)}`;
+      return report;
+    }
+    await res.json();
+    report.ok = true;
+  } catch (e) {
+    report.error = e instanceof Error ? e.message : String(e);
+  }
+  return report;
+}
+
 /**
  * Grok, through xAI.
  *
@@ -362,6 +389,7 @@ export async function GET(req: NextRequest) {
     ["set_anthropic", "llm_model_anthropic"],
     ["set_xai", "llm_model_xai"],
     ["set_groq", "llm_model_groq"],
+    ["set_deepseek", "llm_model_deepseek"],
     ["set_provider", "llm_provider"],
   ] as const) {
     const value = params.get(param)?.trim();
@@ -385,13 +413,14 @@ export async function GET(req: NextRequest) {
     changed[configKey] = value;
   }
 
-  const [provider, geminiModel, openaiModel, anthropicModel, xaiModel] =
+  const [provider, geminiModel, openaiModel, anthropicModel, xaiModel, deepseekModel] =
     await Promise.all([
       getConfig("llm_provider", "rotation"),
       getConfig("llm_model_gemini", "gemini-2.0-flash"),
       getConfig("llm_model_openai", "gpt-4o-mini"),
       getConfig("llm_model_anthropic", "claude-haiku-4-5"),
       getConfig("llm_model_xai", "grok-4-fast-non-reasoning"),
+      getConfig("llm_model_deepseek", "deepseek-flash"),
     ]);
 
   const providers = await Promise.all([
@@ -399,6 +428,7 @@ export async function GET(req: NextRequest) {
     checkOpenAI(openaiModel),
     checkAnthropic(anthropicModel),
     checkXai(xaiModel),
+    checkDeepSeek(deepseekModel),
   ]);
 
   const working = providers.filter((p) => p.ok).map((p) => p.provider);
