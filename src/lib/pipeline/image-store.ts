@@ -34,7 +34,12 @@ export async function storeImage(url: string, name = "", anyHost = false): Promi
   const id = words ? `${words}-${hash}` : hash;
   const mainKey = `p/${id}-1200.webp`;
   if (await r2Exists(mainKey).catch(() => false)) return r2Url(mainKey);
-  const res = await fetch(originalOf(url), { signal: AbortSignal.timeout(20000), headers: { "User-Agent": "Mozilla/5.0 StateExpressNetwork" } });
+  const get = (u: string) => fetch(u, { signal: AbortSignal.timeout(20000), headers: { "User-Agent": "Mozilla/5.0 StateExpressNetwork" } });
+  // the larger size first; Pixabay's signed /get/ links refuse it (400), so
+  // fall back to the link exactly as the library gave it
+  const big = originalOf(url);
+  let res = await get(big);
+  if (!res.ok && big !== url) res = await get(url);
   if (!res.ok) throw new Error(`fetch ${res.status}`);
   const buf = Buffer.from(await res.arrayBuffer());
   return writeWidths(buf, id);
