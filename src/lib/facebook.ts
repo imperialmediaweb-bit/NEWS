@@ -526,3 +526,34 @@ export async function postArticleToFacebookPage(opts: {
   }
   return { post_id: photo.post_id, comment_id, comment_error, link, caption_source: captionSource };
 }
+
+/**
+ * Pages connected but not yet linked to their newspaper are switched on one a
+ * day, so Facebook never sees a burst of new posting Pages from one account.
+ * Called from the posting cron; it links at most one Page per 20 hours, in
+ * this order. South Dakota is left out: its domain has lapsed.
+ */
+const FB_ROLLOUT_ORDER = [
+  "florida-express", "texas-express", "new-york-express", "washington-express",
+  "arizona-express", "colorado-express", "oregon-express", "oklahoma-express",
+  "utah-express", "wisconsin-express", "new-mexico-express", "hawaii-express",
+  "west-virginia-express", "rhode-island-express",
+];
+
+export async function rolloutNextPage(siteNames: Record<string, string>): Promise<string | null> {
+  await query(`ALTER TABLE facebook_pages ADD COLUMN IF NOT EXISTS linked_at TIMESTAMPTZ`);
+  const { rows: recent } = await query(`SELECT 1 FROM facebook_pages WHERE linked_at > NOW() - INTERVAL '20 hours' LIMIT 1`);
+  if (recent.length) return null;
+  const { rows: linked } = await query(`SELECT site_slug FROM facebook_pages WHERE site_slug IS NOT NULL AND site_slug <> ''`);
+  const done = new Set(linked.map((r: { site_slug: string }) => r.site_slug));
+  for (const slug of FB_ROLLOUT_ORDER) {
+    if (done.has(slug) || !siteNames[slug]) continue;
+    const r = await query(
+      `UPDATE facebook_pages SET site_slug = $1, linked_at = NOW(), updated_at = NOW()
+        WHERE page_id = (SELECT page_id FROM facebook_pages
+                          WHERE (site_slug IS NULL OR site_slug = '') AND lower(page_name) = lower($2) LIMIT 1)
+        RETURNING page_id`, [slug, siteNames[slug]]);
+    if (r.rows.length) return slug;
+  }
+  return null;
+}
