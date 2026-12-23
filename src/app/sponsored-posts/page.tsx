@@ -4,6 +4,7 @@ import { sites } from "@/config/sites";
 import { PRODUCTS } from "@/lib/paid";
 import { SpecialPage } from "@/lib/special-page";
 import PaidForm from "@/components/PaidForm";
+import pool from "@/lib/db";
 
 /**
  * For agencies, PR firms and SEO teams: sponsored articles on this paper, or
@@ -21,10 +22,15 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function SponsoredPosts() {
+export default async function SponsoredPosts() {
   const site = siteFromHeaders();
   const p = usd(PRODUCTS.sponsored.cents), feat = usd(PRODUCTS.featured.cents);
   const papers = Object.values(sites).sort((a, b) => a.state.localeCompare(b.state));
+  // real sponsored stories and releases already published on the network, as examples
+  const { rows: examples } = await pool.query<{ title: string; slug: string; category: string; domain: string }>(
+    `SELECT a.title, a.slug, a.category, s.domain FROM articles a JOIN sites s ON s.id = a.site_id
+      WHERE a.category IN ('sponsored', 'press-release') AND a.published_at > now() - interval '120 days'
+      ORDER BY a.published_at DESC LIMIT 8`).catch(() => ({ rows: [] as { title: string; slug: string; category: string; domain: string }[] }));
   return (
     <SpecialPage
       site={site}
@@ -42,6 +48,13 @@ export default function SponsoredPosts() {
         ["Do you offer agency volume?", "Yes: monthly agency plans for 5, 10 or 15 releases, from $99, on the Agency plans page. Or order each article here."],
         ["What is not accepted?", "Cannabis, vaping, drugs or supplements, crypto offers, payday loans, adult content, weapons, and casino content except at the separate 18+ price."],
         ["Can you write the article?", "Use “Write it for me” in the form: it drafts the article from your facts only, and “Check my text” reviews it before you pay."],
+        ["How fast is it published?", "Usually within 30 minutes of payment after an automatic review, always within one business day. You get the link by email."],
+        ["Can I add photos?", "Yes, up to 3: the first is the main image, the others appear inside the article. Without a photo we add a fitting one, so no article runs without an image."],
+        ["How long can the article be?", "Up to about 1,000 words (6,000 characters). Headline of 8 words or more, at least one full paragraph."],
+        ["Does it stay online?", "Yes, permanently. It is in the news sitemap, sent to search engines at publication, and stays at the same address."],
+        ["What if you decline it?", "You get a full refund. We decline only content in the categories we don't accept, or claims we can't publish."],
+        ["How do I pay?", "By card through Stripe at checkout. You receive a receipt; the price is the same for every client, with no hidden fees."],
+        ["Who reads these sites?", `${site.name} covers ${site.state} news, weather, business and local events every day. Each paper in the network covers its own state.`],
       ]}
     >
       <section>
@@ -53,6 +66,30 @@ export default function SponsoredPosts() {
           <li>✅ Live within one business day; certificate and delivery report</li>
         </ul>
         <div className="mt-6"><PaidForm product="sponsored" price={p} siteName={site.name} accent={site.accent || "#b91c1c"} /></div>
+        <h2 className="mt-10 text-[22px] font-black">How it works</h2>
+        <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-[16px]">
+          <li>Write the headline and the article in the form, or let “Write it for me” draft it from your facts.</li>
+          <li>Add up to 3 photos and your website link.</li>
+          <li>Pay by card ({p}, or {feat} with 7 days on the homepage).</li>
+          <li>It goes live, labelled “Sponsored”, and you get the link and a certificate by email.</li>
+        </ol>
+        <h2 className="mt-10 text-[22px] font-black">Who publishes here</h2>
+        <ul className="mt-3 space-y-1.5 text-[16px]">
+          <li><b>PR and SEO agencies</b> placing client stories on a real {site.state} news site.</li>
+          <li><b>Law firms, clinics and real estate teams</b> announcing awards, cases, openings and hires.</li>
+          <li><b>Local businesses</b> telling {site.state} readers about a launch, an event or a milestone.</li>
+          <li><b>Brands and producers</b> publishing opinion pieces and stories, clearly labelled.</li>
+        </ul>
+        {examples.length > 0 && (
+          <>
+            <h2 className="mt-10 text-[22px] font-black">Recently published on the network</h2>
+            <ul className="mt-3 space-y-1.5 text-[15.5px]">
+              {examples.map((x) => (
+                <li key={x.domain + x.slug}><a href={`https://${x.domain}/${x.category}/${x.slug}`} className="underline">{x.title}</a> <span className="text-gray-500">· {x.domain}</span></li>
+              ))}
+            </ul>
+          </>
+        )}
         <a href="/all-50-states" className="mt-6 flex flex-col gap-1 border-2 border-gray-900 bg-white p-5 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between">
           <span><b className="block text-[17px]">One article on all 50 state news sites</b><span className="text-[14.5px] text-gray-700">Live within 24 hours, with a report of every link.</span></span>
           <span className="mt-2 shrink-0 bg-gray-900 px-4 py-2.5 text-[14px] font-black text-white sm:mt-0">All 50 states: $149 ›</span>
