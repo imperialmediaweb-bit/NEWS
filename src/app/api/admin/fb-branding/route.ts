@@ -8,7 +8,7 @@ import { sites } from "@/config/sites";
 
 /**
  * Sets a newspaper's Facebook Page profile picture (its square logo) and
- * cover (its wide logo on a white 1640x624 banner, with the site address).
+ * cover (its wide logo, trimmed, on a white 1640x624 banner).
  * Needs the pages_manage_metadata permission on the Page token.
  *   GET /api/admin/fb-branding?key=…&site=florida-express[&dry=1][&only=logo|cover]
  * The Page is found by site_slug, or by name ("Florida Express") when the
@@ -44,15 +44,15 @@ export async function GET(req: NextRequest) {
   const square = await readFile(path.join(dir, `${slug}-square.png`));
   const wide = await readFile(path.join(dir, `${slug}-wide.png`));
 
-  const logo = await sharp(square).flatten({ background: "#ffffff" }).jpeg({ quality: 92 }).toBuffer();
+  const sq = await sharp(square).flatten({ background: "#ffffff" }).trim({ threshold: 20 }).resize({ width: 760 }).toBuffer();
+  const sqH = (await sharp(sq).metadata()).height || 212;
+  const logo = await sharp({ create: { width: 1000, height: 1000, channels: 3, background: "#ffffff" } })
+    .composite([{ input: sq, top: Math.round((1000 - sqH) / 2), left: 120 }]).jpeg({ quality: 92 }).toBuffer();
   const W = 1640, H = 624;
-  const mark = await sharp(wide).resize({ width: 1240 }).png().toBuffer();
-  const markH = (await sharp(mark).metadata()).height || 310;
-  const domain = site.domain.replace(/^https?:\/\//, "").replace(/\/$/, "");
-  const text = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="60"><text x="50%" y="42" text-anchor="middle" font-family="Georgia, serif" font-size="34" fill="#555">${domain}</text></svg>`);
-  const top = Math.round((H - markH - 60) / 2);
+  const mark = await sharp(wide).flatten({ background: "#ffffff" }).trim({ threshold: 20 }).resize({ width: 1100 }).toBuffer();
+  const markH = (await sharp(mark).metadata()).height || 308;
   const cover = await sharp({ create: { width: W, height: H, channels: 3, background: "#ffffff" } })
-    .composite([{ input: mark, top, left: Math.round((W - 1240) / 2) }, { input: text, top: top + markH - 10, left: 0 }])
+    .composite([{ input: mark, top: Math.round((H - markH) / 2), left: Math.round((W - 1100) / 2) }])
     .jpeg({ quality: 90 }).toBuffer();
 
   if (dry) {
