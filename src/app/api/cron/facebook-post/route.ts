@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { ensureSchema, rolloutNextPage, postArticleToFacebookPage, postToPage, ArticleForFb } from "@/lib/facebook";
+import { brandNextPage } from "@/lib/fb-branding";
 import { catBySlug } from "@/lib/directory-categories";
 import { sites } from "@/config/sites";
 
@@ -314,6 +315,8 @@ export async function GET(req: NextRequest) {
   await ensureSchema();
   // One newly connected Page is linked to its newspaper per day.
   await rolloutNextPage(Object.fromEntries(Object.entries(sites).map(([k, v]) => [k, (v as { name: string }).name]))).catch(() => null);
+  // And one Page a day gets its logo and AI cover; not awaited, the image takes a minute.
+  void brandNextPage().catch(() => null);
 
   const siteParam = req.nextUrl.searchParams.get("site");
   const maxPerHour = parseInt(req.nextUrl.searchParams.get("max_per_hour") || "1", 10);

@@ -31,8 +31,9 @@ async function fbForm(url: string, form: FormData) {
   return r.json().catch(() => ({ error: { message: `HTTP ${r.status}` } }));
 }
 
-export async function applyBranding(pageId: string, token: string, slug: string, only?: string | null) {
-  const { logo, cover } = await buildBranding(slug);
+export async function applyBranding(pageId: string, token: string, slug: string, only?: string | null, coverOverride?: Buffer) {
+  const built = await buildBranding(slug);
+  const logo = built.logo, cover = coverOverride || built.cover;
   const out: { logo?: unknown; cover?: unknown; ok: boolean } = { ok: true };
   if (only !== "cover") {
     const f = new FormData();
@@ -60,7 +61,8 @@ export async function applyBranding(pageId: string, token: string, slug: string,
 
 /**
  * One Page a day gets its logo and cover: the most recently linked Page
- * first, at most one attempt per 20 hours. The result is kept on the row, so
+ * first, at most one attempt per 20 hours. The cover is an AI newsroom scene of
+ * the paper's own state (see COVER_SCENES), so no two are alike. The result is kept on the row, so
  * a refusal is visible and is not retried every five minutes.
  */
 export async function brandNextPage(): Promise<string | null> {
@@ -77,7 +79,13 @@ export async function brandNextPage(): Promise<string | null> {
       ORDER BY linked_at DESC NULLS LAST, branded_at ASC NULLS FIRST, page_name LIMIT 1`);
   const p = rows[0];
   if (!p) return null;
-  const r = await applyBranding(p.page_id, p.access_token, p.site_slug).catch((e) => ({ ok: false, error: String(e) }));
+  // mark the attempt first, so a slow image never starts a second one
+  await query(`UPDATE facebook_pages SET branded_at = NOW() WHERE page_id = $1`, [p.page_id]);
+  const { sites } = await import("@/config/sites");
+  const name = ((sites as Record<string, { name: string }>)[p.site_slug]?.name || "").replace(/ Express$/, "");
+  const r = await makeAiCover(p.site_slug, name)
+    .then((cover) => applyBranding(p.page_id, p.access_token, p.site_slug, null, cover))
+    .catch((e) => ({ ok: false, error: String(e) }));
   await query(`UPDATE facebook_pages SET branded_at = NOW(), branding_ok = $2, branding_result = $3 WHERE page_id = $1`,
     [p.page_id, r.ok, JSON.stringify(r).slice(0, 2000)]);
   return p.site_slug;
