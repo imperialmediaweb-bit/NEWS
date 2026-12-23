@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readFile } from "fs/promises";
-import path from "path";
-import sharp from "sharp";
 import pool from "@/lib/db";
-import { FB_GRAPH } from "@/lib/facebook";
+import { buildBranding, applyBranding } from "@/lib/fb-branding";
 import { sites } from "@/config/sites";
 
 /**
@@ -16,11 +13,6 @@ import { sites } from "@/config/sites";
  */
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
-
-async function fbForm(url: string, form: FormData) {
-  const r = await fetch(url, { method: "POST", body: form, signal: AbortSignal.timeout(60000) });
-  return r.json().catch(() => ({ error: { message: `HTTP ${r.status}` } }));
-}
 
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
@@ -40,52 +32,14 @@ export async function GET(req: NextRequest) {
   const page = rows[0];
   if (!page) return NextResponse.json({ error: "no connected Facebook page for this site" }, { status: 404 });
 
-  const dir = path.join(process.cwd(), "public", "brand");
-  const square = await readFile(path.join(dir, `${slug}-square.png`));
-  const wide = await readFile(path.join(dir, `${slug}-wide.png`));
-
-  const sq = await sharp(square).flatten({ background: "#ffffff" }).trim({ threshold: 20 }).resize({ width: 760 }).toBuffer();
-  const sqH = (await sharp(sq).metadata()).height || 212;
-  const logo = await sharp({ create: { width: 1000, height: 1000, channels: 3, background: "#ffffff" } })
-    .composite([{ input: sq, top: Math.round((1000 - sqH) / 2), left: 120 }]).jpeg({ quality: 92 }).toBuffer();
-  const W = 1640, H = 624;
-  const mark = await sharp(wide).flatten({ background: "#ffffff" }).trim({ threshold: 20 }).resize({ width: 1100 }).toBuffer();
-  const markH = (await sharp(mark).metadata()).height || 308;
-  const cover = await sharp({ create: { width: W, height: H, channels: 3, background: "#ffffff" } })
-    .composite([{ input: mark, top: Math.round((H - markH) / 2), left: Math.round((W - 1100) / 2) }])
-    .jpeg({ quality: 90 }).toBuffer();
-
   if (dry) {
+    const { logo, cover } = await buildBranding(slug);
     const which = sp.get("img");
     if (which === "logo" || which === "cover") {
       return new NextResponse(new Uint8Array(which === "logo" ? logo : cover), { headers: { "Content-Type": "image/jpeg" } });
     }
     return NextResponse.json({ page: page.page_name, dry: true, logoBytes: logo.length, coverBytes: cover.length });
   }
-
-  const token = page.access_token as string;
-  const out: Record<string, unknown> = { page: page.page_name };
-
-  if (only !== "cover") {
-    const f = new FormData();
-    f.append("access_token", token);
-    f.append("source", new Blob([new Uint8Array(logo)], { type: "image/jpeg" }), "logo.jpg");
-    out.logo = await fbForm(`${FB_GRAPH}/${page.page_id}/picture`, f);
-  }
-
-  if (only !== "logo") {
-    const f = new FormData();
-    f.append("access_token", token);
-    f.append("published", "false");
-    f.append("source", new Blob([new Uint8Array(cover)], { type: "image/jpeg" }), "cover.jpg");
-    const photo = await fbForm(`${FB_GRAPH}/${page.page_id}/photos`, f);
-    if (photo?.id) {
-      const c = new FormData();
-      c.append("access_token", token);
-      c.append("cover", photo.id);
-      out.cover = await fbForm(`${FB_GRAPH}/${page.page_id}`, c);
-    } else out.cover = photo;
-  }
-
+  const out = { page: page.page_name, ...(await applyBranding(page.page_id, page.access_token, slug, only)) };
   return NextResponse.json(out);
 }
