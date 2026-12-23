@@ -49,6 +49,7 @@ export function ensurePaidTable() {
          published_at TIMESTAMPTZ
        );
        ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS city TEXT;
+       ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS extra_photos TEXT;
        ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS phone TEXT;
        ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS listing_category TEXT;
        ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS stripe_subscription TEXT;

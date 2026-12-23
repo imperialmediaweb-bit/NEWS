@@ -69,6 +69,7 @@ export default function BizStoryForm({ mode, price, acc, siteName, prefill, rewa
         </label>
       ))}
       <label className="block text-[14px] font-bold">{mode === "owner_interview" ? "Your photo" : "A photo of the business"} <span className="font-normal text-gray-500">(JPG or PNG, recommended)</span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block text-[14px]" /></label>
+      <label className="block text-[14px] font-bold">More photos <span className="font-normal text-gray-500">(optional, up to 2, shown inside the story)</span><input name="photo_extra" type="file" multiple accept="image/jpeg,image/png,image/webp" className="mt-1 block text-[14px]" /></label>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-[14px] font-bold">Your name<input name="name" required maxLength={120} className={input} /></label>
         <label className="block text-[14px] font-bold">Email <span className="font-normal text-gray-500">(receipt and link)</span><input name="email" type="email" required className={input} /></label>

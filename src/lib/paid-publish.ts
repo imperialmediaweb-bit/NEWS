@@ -11,7 +11,7 @@ import { sites } from "@/config/sites";
  */
 export type PaidOrder = {
   id: number; site_slug: string; product: string; title: string; body: string; business: string | null; website: string | null;
-  name: string; photo_url: string | null; status: string; business_id?: number | null; city?: string | null; cents?: number;
+  name: string; photo_url: string | null; extra_photos?: string | null; status: string; business_id?: number | null; city?: string | null; cents?: number;
 };
 const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const slugify = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 120);
@@ -26,7 +26,26 @@ export async function publishPaidOrder(o: PaidOrder): Promise<string | null> {
   const interview = o.product === "owner_interview", opening = o.product === "grand_opening";
   const sponsored = spotlight || release || interview || opening || o.product === "sponsored" || o.product === "featured";
   // Markdown marks pasted from ChatGPT (**bold**, # headings) become real formatting, not symbols on the page
-  const paras = o.body.split(/\n\s*\n/).map((p) => mdParagraph(esc(p.trim()), o.title)).filter(Boolean).join("\n");
+  const parasList = o.body.split(/\n\s*\n/).map((p) => mdParagraph(esc(p.trim()), o.title)).filter(Boolean);
+  // the buyer's second and third photos go inside the story, after the 2nd and 4th paragraphs
+  let extra: string[] = [];
+  try { extra = JSON.parse(o.extra_photos || "[]").filter((u: unknown) => typeof u === "string" && /^https:\/\//.test(u as string)).slice(0, 2); } catch { extra = []; }
+  extra.forEach((u, i) => {
+    const at = Math.min(parasList.length, 2 + i * 2 + i);
+    parasList.splice(at, 0, `<figure><img src="${esc(u)}" alt="${esc(o.title)}" loading="lazy" /></figure>`);
+  });
+  const paras = parasList.join("\n");
+  // a story never runs without a picture: when the buyer sent none, a fitting one is found
+  let featured = o.photo_url;
+  let credit: string | null = null;
+  if (!featured && o.product !== "obituary") {
+    try {
+      const { findImage } = await import("@/lib/pipeline/images");
+      const { storeImage } = await import("@/lib/pipeline/image-store");
+      const img = await findImage(o.title, "business", { title: o.title, state: site?.state });
+      if (img?.url) { featured = (await storeImage(img.url, o.title).catch(() => null)) || img.url; credit = img.credit || null; }
+    } catch { featured = null; }
+  }
   let bizLink = "";
   if (spotlight && o.business_id) {
     const { rows: b } = await pool.query("SELECT slug FROM businesses WHERE id = $1", [o.business_id]);
@@ -63,8 +82,9 @@ export async function publishPaidOrder(o: PaidOrder): Promise<string | null> {
   await pool.query(
     `INSERT INTO articles (site_id, title, slug, content, summary, category, author, featured_image, published_at, source_url, auto_generated)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,now(),NULL,false) ON CONFLICT (site_id, slug) DO NOTHING`,
-    [s[0].id, o.title, slug, content, mdSummary(o.body, o.title), category, release ? "Press Release" : sponsored ? "Sponsored Content" : "Obituary", o.photo_url]
+    [s[0].id, o.title, slug, content, mdSummary(o.body, o.title), category, release ? "Press Release" : sponsored ? "Sponsored Content" : "Obituary", featured]
   );
+  if (credit) await pool.query(`UPDATE articles SET image_credit = $3 WHERE site_id = $1 AND slug = $2`, [s[0].id, slug, credit]).catch(() => null);
   await pool.query("UPDATE paid_orders SET status = 'published', article_slug = $2, published_at = now() WHERE id = $1", [o.id, `${category}/${slug}`]);
   // tell Bing / IndexNow at once (allowed for any page); Google finds it through the news sitemap
   {

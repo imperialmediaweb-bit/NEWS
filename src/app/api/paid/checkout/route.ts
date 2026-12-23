@@ -56,6 +56,16 @@ export async function POST(req: NextRequest) {
       photoUrl = r2Url(key);
     }
   }
+  // up to two more photos, placed inside the story
+  const extraUrls: string[] = [];
+  for (const x of form.getAll("photo_extra").slice(0, 2)) {
+    if (typeof x === "string" || x.size === 0) continue;
+    if (x.size > 8 * 1024 * 1024 || !/^image\/(jpeg|png|webp)$/i.test(x.type)) return NextResponse.json({ error: "Photos must be JPG, PNG or WebP, up to 8 MB." }, { status: 400 });
+    if (!r2Ready()) continue;
+    const key = `paid/${site.slug}/${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${x.type.split("/")[1].replace("jpeg", "jpg")}`;
+    await r2Put(key, new Uint8Array(await x.arrayBuffer()), x.type);
+    extraUrls.push(r2Url(key));
+  }
 
   await ensurePaidTable();
   const p = PRODUCTS[product];
@@ -95,6 +105,7 @@ export async function POST(req: NextRequest) {
      String(form.get("src") || "").slice(0, 1500) || JSON.stringify({ ref: req.headers.get("referer") || "" }), addonCat || null]
   );
   const id = rows[0].id;
+  if (extraUrls.length) await pool.query("UPDATE paid_orders SET extra_photos = $2 WHERE id = $1", [id, JSON.stringify(extraUrls)]);
   const back = product === "obituary" ? "obituaries/submit" : isListing ? "directory/join" : product === "press_release" ? "press-release" : product === "owner_interview" ? "meet-the-owner" : product === "grand_opening" ? "grand-opening" : "promote";
   const session = await stripe<{ id: string; url: string }>("checkout/sessions", {
     mode: isListing ? "subscription" : "payment",

@@ -21,6 +21,8 @@ export default function PaidForm({ product, price, siteName, accent }: { product
   const [body, setBody] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  // up to two more photos, shown inside the story
+  const [extras, setExtras] = useState<File[]>([]);
   const [feature, setFeature] = useState(false);
   const [addon, setAddon] = useState(false);
   const [writing, setWriting] = useState(false);
@@ -86,6 +88,8 @@ export default function PaidForm({ product, price, siteName, accent }: { product
     data.set("title", finalTitle.trim());
     data.set("body", finalBody.trim());
     if (photo) data.set("photo", photo);
+    data.delete("photo_extra");
+    for (const x of extras) data.append("photo_extra", x);
     // where the buyer came from (first page of this visit and its referrer)
     try {
       const first = JSON.parse(sessionStorage.getItem("dir_src") || "null") as { ref: string; page: string } | null;
@@ -164,6 +168,32 @@ export default function PaidForm({ product, price, siteName, accent }: { product
           <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
         </label>
         {photo && <button type="button" onClick={() => setPhoto(null)} className="text-[13px] underline">Remove photo</button>}
+        {!obituary && (
+          <div className="space-y-2 pt-1">
+            <p className="text-[14px] font-semibold">More photos <span className="font-normal text-gray-500">(optional, up to 2 more, shown inside the story)</span></p>
+            <div className="flex flex-wrap gap-3">
+              {extras.map((x, i) => (
+                <div key={i} className="text-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={URL.createObjectURL(x)} alt="" className="h-20 w-28 object-cover" />
+                  <button type="button" onClick={() => setExtras((a) => a.filter((_, j) => j !== i))} className="text-[12px] underline">Remove</button>
+                </div>
+              ))}
+              {extras.length < 2 && (
+                <label className="flex h-20 w-28 cursor-pointer items-center justify-center border-2 border-dashed border-gray-300 text-[13px] text-gray-600 hover:border-gray-500">
+                  + Add photo
+                  <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => {
+                    const file = e.target.files?.[0]; e.target.value = "";
+                    if (!file) return;
+                    if (!/^image\/(jpeg|png|webp)$/i.test(file.type) || file.size > 8 * 1024 * 1024) { setMsg({ ok: false, text: "Photos must be JPG, PNG or WebP, under 8 MB." }); return; }
+                    setExtras((a) => [...a, file].slice(0, 2)); setMsg(null);
+                  }} />
+                </label>
+              )}
+            </div>
+            {!photo && <p className="text-[13px] text-gray-500">No photo? We&apos;ll add a fitting one so your story never runs without an image.</p>}
+          </div>
+        )}
       </section>
 
       <section className="space-y-3 bg-white p-5 shadow-sm md:p-6">
