@@ -82,3 +82,68 @@ export async function brandNextPage(): Promise<string | null> {
     [p.page_id, r.ok, JSON.stringify(r).slice(0, 2000)]);
   return p.site_slug;
 }
+
+/**
+ * Each paper's Facebook cover is its own newsroom scene, set in its state,
+ * so no two covers look alike. The logo goes on top, on the left.
+ */
+const COVER_SCENES: Record<string, string> = {
+  "florida-express": "a TV news reporter with a microphone and a camera operator filming on a sunny Miami beach boardwalk with palm trees, folded newspapers on a bench",
+  "texas-express": "a news crew with a shoulder camera interviewing a rancher at a dusty Texas rodeo arena at golden hour, a stack of newspapers on a hay bale",
+  "new-york-express": "a busy newsroom by a large window overlooking Manhattan skyscrapers and yellow taxis, journalists at desks, a printing press stack of fresh newspapers",
+  "washington-express": "a photojournalist with a long-lens camera by the Seattle waterfront on a misty morning, the Space Needle in the background, a reporter taking notes",
+  "arizona-express": "a reporter and a camera operator on a red-rock desert road at sunset with saguaro cacti, a press van with an antenna",
+  "colorado-express": "a news photographer on a snowy mountain overlook above Denver, a reporter in a winter jacket holding a microphone",
+  "oregon-express": "journalists in rain jackets reporting from a misty Oregon coast with sea stacks, a camera on a tripod, newspapers in a waterproof bag",
+  "oklahoma-express": "a local news team interviewing farmers in a wide wheat field under a big prairie sky, a vintage pickup truck with newspapers",
+  "utah-express": "a photographer capturing red sandstone arches at sunrise while a reporter writes in a notebook, a laptop on a camp table",
+  "wisconsin-express": "a small-town newsroom with editors reviewing printed pages, a lakeside window with fall trees, cheese-market banners outside",
+  "new-mexico-express": "a reporter recording a podcast with a studio microphone in an adobe-walled room, hot air balloons visible through the window",
+  "hawaii-express": "a news videographer filming surfers on a Hawaiian beach, a reporter with a microphone, lush green mountains behind",
+  "west-virginia-express": "journalists on a mountain bridge over a river gorge in autumn colors, a camera operator and a reporter with a notepad",
+  "rhode-island-express": "a newspaper editor reading fresh front pages on a harbor dock with sailboats in Newport, a photographer nearby",
+  "michigan-express": "a news crew on the Great Lakes shoreline with a lighthouse, a reporter interviewing a fisherman, a camera on a tripod",
+  "nevada-express": "a night news shoot under neon city lights, a camera operator and a reporter, desert mountains at dusk in the distance",
+  "new-hampshire-express": "a town-hall press conference in a white clapboard meeting house, reporters with microphones and notebooks, autumn maples outside",
+  "vermont-express": "a cozy village newsroom with a printing press, maple trees and a covered bridge through the window, an editor holding a newspaper",
+  "wyoming-express": "a photojournalist on horseback-country plains with mountain peaks and bison in the distance, a reporter with a satellite phone",
+  "connecticut-express": "a modern broadcast studio with anchors at a news desk, monitors showing a coastal New England town",
+  "kentucky-express": "reporters at a horse farm with white fences and green rolling hills, a camera filming a thoroughbred at dawn",
+  "louisiana-express": "a jazz street scene at night with a reporter interviewing a musician, a camera light, wrought-iron balconies",
+  "minnesota-express": "a reporter on a frozen lake with ice-fishing huts, a camera operator in a parka, a winter sunrise",
+  "missouri-express": "a press photographer on a riverfront with a big steel arch in the background, a reporter with a notebook",
+  "montana-express": "a news van parked on a remote mountain highway, a camera crew filming wide valleys and big sky",
+  "nebraska-express": "a radio reporter with a field recorder in golden cornfields beside a grain elevator at sunset",
+  "north-carolina-express": "a reporter and a photographer on a lighthouse beach of the Outer Banks, newspapers in a beach bag",
+  "virginia-express": "a newsroom meeting around a table with printed pages and laptops, a historic brick colonial street through the window",
+  "maryland-express": "a news crew at a harbor with crab boats and row houses, a reporter holding a microphone",
+  "mississippi-express": "a reporter interviewing a blues guitarist on a porch, a riverboat on a wide river in the background",
+  "south-carolina-express": "a photographer under live oaks with Spanish moss, a reporter writing notes, pastel historic houses",
+  "new-jersey-express": "a boardwalk news shoot at the shore, a camera crew and a reporter, an amusement pier behind",
+};
+
+export async function makeAiCover(slug: string, stateName: string): Promise<Buffer> {
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) throw new Error("OPENAI_API_KEY not set");
+  const scene = COVER_SCENES[slug] || `local journalists with a camera and a microphone reporting outdoors at a recognizable landmark of ${stateName}`;
+  const prompt = `Photorealistic wide editorial photograph for a local news brand cover: ${scene}. Natural light, documentary style, real people, no text, no letters, no logos, no watermarks. Leave calmer, less busy space on the left third.`;
+  const res = await fetch("https://api.openai.com/v1/images/generations", {
+    method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: process.env.KIT_IMAGE_MODEL || "gpt-image-2", prompt, size: "1536x1024", quality: "medium", n: 1 }),
+  });
+  const j = (await res.json().catch(() => ({}))) as { data?: Array<{ b64_json?: string }>; error?: { message?: string } };
+  const b64 = j.data?.[0]?.b64_json;
+  if (!res.ok || !b64) throw new Error(j.error?.message || `OpenAI ${res.status}`);
+  const W = 1640, H = 624;
+  const photo = await sharp(Buffer.from(b64, "base64")).resize({ width: W, height: H, fit: "cover", position: "centre" }).toBuffer();
+  const wide = await readFile(path.join(process.cwd(), "public", "brand", `${slug}-wide.png`));
+  const mark = await sharp(wide).flatten({ background: "#ffffff" }).trim({ threshold: 20 }).resize({ width: 560 }).toBuffer();
+  const mh = (await sharp(mark).metadata()).height || 160;
+  const pad = 34, bw = 560 + pad * 2, bh = mh + pad * 2;
+  const panel = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${bw}" height="${bh}"><rect width="${bw}" height="${bh}" rx="18" fill="#ffffff" fill-opacity="0.94"/></svg>`);
+  const top = Math.round((H - bh) / 2);
+  return sharp(photo).composite([
+    { input: panel, top, left: 90 },
+    { input: mark, top: top + pad, left: 90 + pad },
+  ]).jpeg({ quality: 88 }).toBuffer();
+}

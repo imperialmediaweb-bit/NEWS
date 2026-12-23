@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import pool from "@/lib/db";
-import { buildBranding, applyBranding } from "@/lib/fb-branding";
+import { buildBranding, applyBranding, makeAiCover } from "@/lib/fb-branding";
 import { sites } from "@/config/sites";
 
 /**
@@ -32,6 +32,11 @@ export async function GET(req: NextRequest) {
   const page = rows[0];
   if (!page) return NextResponse.json({ error: "no connected Facebook page for this site" }, { status: 404 });
 
+  // ?ai=1: one AI newsroom cover for this paper, returned as the image (costs one OpenAI image)
+  if (sp.get("ai") === "1") {
+    const img = await makeAiCover(slug, site.name.replace(/ Express$/, ""));
+    return new NextResponse(new Uint8Array(img), { headers: { "Content-Type": "image/jpeg" } });
+  }
   if (dry) {
     const { logo, cover } = await buildBranding(slug);
     const which = sp.get("img");
