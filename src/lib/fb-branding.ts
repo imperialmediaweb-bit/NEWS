@@ -112,10 +112,10 @@ const COVER_SCENES: Record<string, string> = {
   "rhode-island-express": "a newspaper editor reading fresh front pages on a harbor dock with sailboats in Newport, a photographer nearby",
   "michigan-express": "a news crew on the Great Lakes shoreline with a lighthouse, a reporter interviewing a fisherman, a camera on a tripod",
   "nevada-express": "a night news shoot under neon city lights, a camera operator and a reporter, desert mountains at dusk in the distance",
-  "new-hampshire-express": "a town-hall press conference in a white clapboard meeting house, reporters with microphones and notebooks, autumn maples outside",
-  "vermont-express": "a cozy village newsroom with a printing press, maple trees and a covered bridge through the window, an editor holding a newspaper",
+  "new-hampshire-express": "reporters with microphones at a granite mountain overlook in the White Mountains of New Hampshire in autumn colors",
+  "vermont-express": "a reporter with a notebook and a photographer at a red covered bridge in a Vermont village with autumn maples and a white church steeple",
   "wyoming-express": "a photojournalist on horseback-country plains with mountain peaks and bison in the distance, a reporter with a satellite phone",
-  "connecticut-express": "a modern broadcast studio with anchors at a news desk, monitors showing a coastal New England town",
+  "connecticut-express": "a news crew filming at the historic Mystic Seaport with tall ships and a New England harbor village, a reporter holding a microphone",
   "kentucky-express": "reporters at a horse farm with white fences and green rolling hills, a camera filming a thoroughbred at dawn",
   "louisiana-express": "a jazz street scene at night with a reporter interviewing a musician, a camera light, wrought-iron balconies",
   "minnesota-express": "a reporter on a frozen lake with ice-fishing huts, a camera operator in a parka, a winter sunrise",
@@ -123,7 +123,7 @@ const COVER_SCENES: Record<string, string> = {
   "montana-express": "a news van parked on a remote mountain highway, a camera crew filming wide valleys and big sky",
   "nebraska-express": "a radio reporter with a field recorder in golden cornfields beside a grain elevator at sunset",
   "north-carolina-express": "a reporter and a photographer on a lighthouse beach of the Outer Banks, newspapers in a beach bag",
-  "virginia-express": "a newsroom meeting around a table with printed pages and laptops, a historic brick colonial street through the window",
+  "virginia-express": "a reporter and a camera operator on a Blue Ridge Parkway overlook in Virginia with layered blue mountains at sunrise",
   "maryland-express": "a news crew at a harbor with crab boats and row houses, a reporter holding a microphone",
   "mississippi-express": "a reporter interviewing a blues guitarist on a porch, a riverboat on a wide river in the background",
   "south-carolina-express": "a photographer under live oaks with Spanish moss, a reporter writing notes, pastel historic houses",
@@ -134,7 +134,7 @@ export async function makeAiCover(slug: string, stateName: string): Promise<Buff
   const key = process.env.OPENAI_API_KEY;
   if (!key) throw new Error("OPENAI_API_KEY not set");
   const scene = COVER_SCENES[slug] || `local journalists with a camera and a microphone reporting outdoors at a recognizable landmark of ${stateName}`;
-  const prompt = `Photorealistic wide editorial photograph for a local news brand cover: ${scene}. Natural light, documentary style, real people, no text, no letters, no logos, no watermarks. Leave calmer, less busy space on the left third.`;
+  const prompt = `Photorealistic wide editorial photograph for the ${stateName} local news brand cover: ${scene}. The setting must be clearly and recognizably ${stateName}. Natural light, documentary style, real people, no text, no letters, no logos, no watermarks. Leave calmer, less busy space on the left third.`;
   const res = await fetch("https://api.openai.com/v1/images/generations", {
     method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ model: process.env.KIT_IMAGE_MODEL || "gpt-image-2", prompt, size: "1536x1024", quality: "medium", n: 1 }),
