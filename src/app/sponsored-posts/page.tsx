@@ -5,6 +5,7 @@ import { PRODUCTS } from "@/lib/paid";
 import { SpecialPage } from "@/lib/special-page";
 import PaidForm from "@/components/PaidForm";
 import pool from "@/lib/db";
+import { PRESS_INDUSTRIES, LAW_FIRMS_INDUSTRY } from "@/config/press-industries";
 
 /**
  * For agencies, PR firms and SEO teams: sponsored articles on this paper, or
@@ -98,6 +99,10 @@ export default async function SponsoredPosts() {
           <span><b className="block text-[17px]">An agency with many clients?</b><span className="text-[14.5px] text-gray-700">Monthly plans: 5, 10 or 15 releases a month, from $99.</span></span>
           <span className="mt-2 shrink-0 bg-gray-900 px-4 py-2.5 text-[14px] font-black text-white sm:mt-0">Agency plans ›</span>
         </a>
+        <nav aria-label="By field" className="mt-8 flex flex-wrap gap-x-4 gap-y-2 text-[14.5px]">
+          <b>Sponsored articles by field:</b>
+          {[LAW_FIRMS_INDUSTRY, ...PRESS_INDUSTRIES].map((x) => <a key={x.slug} href={`/sponsored-posts/${x.slug}`} className="hover:underline">{x.name}</a>)}
+        </nav>
         <nav aria-label="Network" className="mt-8 flex flex-wrap gap-x-4 gap-y-2 text-[14.5px]">
           <b>The network:</b>
           {papers.map((x) => <a key={x.slug} href={`https://${x.domain}/sponsored-posts`} className="hover:underline">{x.name}</a>)}
