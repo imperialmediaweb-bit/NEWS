@@ -31,6 +31,8 @@ export const FB_PERMISSIONS = [
   "pages_manage_engagement",
   // Required for Pages owned by a Business Manager, which most of these are.
   "business_management",
+  // Required to set each Page's profile picture and cover from the site.
+  "pages_manage_metadata",
 ];
 
 // business_management was removed once, because requesting it adds a consent
