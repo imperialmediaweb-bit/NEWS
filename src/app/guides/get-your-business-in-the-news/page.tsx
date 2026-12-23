@@ -48,7 +48,7 @@ export default async function Guide() {
         </ol>
         <P>Send tips to {site.name} through the <a href="/submit" className="font-semibold underline">submit page</a>. Our editors read every one.</P>
         <H2>When to use a press release instead</H2>
-        <P>A press release is the right tool when the wording matters (a funding round, a leadership change, a legal or medical announcement) or when you need the news online by a certain date. On {site.name} a press release is published exactly as you write it, labelled &quot;Press release&quot;, for {d.price.release}. To be on all 50 state papers at once, the network package costs $149.</P>
+        <P>A press release is the right tool when the wording matters (a funding round, a leadership change, a legal or medical announcement) or when you need the news online by a certain date. On {site.name} a press release is published exactly as you write it, labelled &quot;Press release&quot;, for {d.price.release}. To be on all 49 state papers at once, the network package costs $149.</P>
         <H2>Be found by {site.state} customers every day</H2>
         <P>{d.listed > 0 ? `${d.listed.toLocaleString("en-US")} ${site.state} businesses are listed in the ${site.name} business directory${d.topTowns.length ? `, most of them in ${list(d.topTowns.slice(0, 4))}` : ""}.` : `The ${site.name} business directory lists ${site.state} businesses town by town.`} A free listing takes two minutes; Business Spotlight puts you at the top of your town&apos;s list for 12 months, with a profile article, for {d.price.spotlight}.</P>
         <GuideCTA site={site} price={d.price} />

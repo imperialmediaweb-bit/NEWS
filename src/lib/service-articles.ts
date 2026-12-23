@@ -98,7 +98,7 @@ export async function serviceArticleFor(siteSlug: string): Promise<string | null
   const facts = `FACTS ABOUT ${site.name.toUpperCase()} (the only facts you may state about this paper and its services):
 - ${site.name} is a ${site.state} news site at ${site.domain}.
 - Obituary with photo: ${price.obituary}, written by the family (a writing assistant can help), published online within one business day, stays online permanently, can be shared with family. Order page: [[obituary]].
-- Press release: ${price.release}, published as written and labelled "Press release", live within one business day, permanent, with a link to the company website. Order page: [[release]]. All 50 state papers of the network at once: $149.
+- Press release: ${price.release}, published as written and labelled "Press release", live within one business day, permanent, with a link to the company website. Order page: [[release]]. All 49 state papers of the network at once: $149.
 - Sponsored story: ${price.sponsored}, labelled "Sponsored", live within one business day; +$100 to feature it on the homepage for 7 days. Advertising page: [[advertise]].
 - Business directory: free listing; Business Spotlight ${price.spotlight} once for 12 months at the top of the town's list plus a profile article. Page: [[directory]].
 - Every paid order is reviewed; full refund if declined. Payment by card. No subscriptions.
@@ -121,7 +121,7 @@ ${facts}`, 4000).catch(() => null);
   const product = topic.product;
   const cta = {
     obituary: `<aside class="guide-cta"><b>Ready to share your loved one's story?</b> ${L.obituary.replace(">place an", ">Place an")}: ${price.obituary}, with photo, online within one business day.</aside>`,
-    release: `<aside class="guide-cta"><b>Have news to announce?</b> ${L.release.replace(">publish a", ">Publish a")}: ${price.release}, live within one business day. <a href="/all-50-states">All 50 states: $149</a>.</aside>`,
+    release: `<aside class="guide-cta"><b>Have news to announce?</b> ${L.release.replace(">publish a", ">Publish a")}: ${price.release}, live within one business day. <a href="/all-50-states">All 49 states: $149</a>.</aside>`,
     advertise: `<aside class="guide-cta"><b>Want ${esc(site.state)} customers to know you?</b> ${L.advertise.replace(">advertise", ">Advertise")}: sponsored stories from ${price.sponsored}.</aside>`,
     directory: `<aside class="guide-cta"><b>Is your business listed?</b> ${L.directory.replace(">add", ">Add")}: free, or Business Spotlight for ${price.spotlight}.</aside>`,
   }[product];

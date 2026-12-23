@@ -82,7 +82,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
     ["🎙️", "Meet the Owner", `Your story in ${site.name}, in your own words, with your photo: $79.`, firstBiz ? `/meet-the-owner?b=${firstBiz.slug}` : "/meet-the-owner"],
     ["🎉", "Grand opening", `Opening or a new location? Announce it in ${site.name}: $39.`, firstBiz ? `/grand-opening?b=${firstBiz.slug}` : "/grand-opening"],
     ["⭐", "First in your town", "Business Spotlight: the top of your field in your town for 12 months, $49.", firstBiz ? `/directory/join?b=${firstBiz.slug}` : "/directory/join"],
-    ["🇺🇸", "All of America", "Your news on all 50 state news sites, $149.", "/all-50-states"],
+    ["🇺🇸", "All of America", "Your news on all 49 state news sites, $149.", "/all-50-states"],
   ];
   const items = await Promise.all(own.businesses.map(async (b: Record<string, never>) => {
     const [stats, ranking, { rows: reviews }, bsite, { rows: questions }, { rows: leads }] = await Promise.all([

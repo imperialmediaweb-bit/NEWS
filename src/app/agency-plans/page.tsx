@@ -11,8 +11,8 @@ const usd = (c: number) => `$${(c / 100).toFixed(0)}`;
 export async function generateMetadata(): Promise<Metadata> {
   const site = siteFromHeaders();
   return {
-    title: `White-Label Press Release Plans for PR Agencies and Resellers: 50 U.S. State News Sites from ${usd(AGENCY_PLANS[0].cents)}/month`,
-    description: `Monthly plans for PR agencies on ${site.name} and the 50-state Express news network: 5 releases a month for ${usd(AGENCY_PLANS[0].cents)}, 10 for ${usd(AGENCY_PLANS[1].cents)} or 15 for ${usd(AGENCY_PLANS[2].cents)}. Cancel any time.`,
+    title: `White-Label Press Release Plans for PR Agencies and Resellers: 49 U.S. State News Sites from ${usd(AGENCY_PLANS[0].cents)}/month`,
+    description: `Monthly plans for PR agencies on ${site.name} and the 49-state Express news network: 5 releases a month for ${usd(AGENCY_PLANS[0].cents)}, 10 for ${usd(AGENCY_PLANS[1].cents)} or 15 for ${usd(AGENCY_PLANS[2].cents)}. Cancel any time.`,
     alternates: { canonical: `https://${site.domain}/agency-plans` },
   };
 }
@@ -24,7 +24,7 @@ export default function AgencyPlans({ searchParams }: { searchParams: { paid?: s
     <SpecialPage
       site={site}
       path="/agency-plans"
-      h1="Press release plans for PR agencies and resellers: all 50 state news sites, white label"
+      h1="Press release plans for PR agencies and resellers: all 49 state news sites, white label"
       answer={`PR agencies publish their clients' press releases and sponsored stories on ${site.name} and the other 49 state news sites of the Express network with a monthly plan: ${usd(a.cents)} a month for up to 5 releases, ${usd(b.cents)} for 10 or ${usd(c.cents)} for 15, each on the state paper that fits the client. Paid by card, cancel any time. Each agency gets its own panel: pick the paper for each article, see what is left this month, and download white-label PDF reports and article PDFs with its own logo, ready to send to clients.`}
       storiesTitle={`Recent business news on ${site.name}`}
       storiesPattern={`\\m(business|company|announces)\\M`}
@@ -32,10 +32,10 @@ export default function AgencyPlans({ searchParams }: { searchParams: { paid?: s
       offer={{ name: `${a.name} press release plan`, cents: a.cents, audience: "PR agencies" }}
       faqs={[
         ["Is it white label?", "Yes. Upload your logo in your panel: the publication report, the article PDF and the monthly report carry your name and logo only, ready to forward to your client. The newspapers' names stay in the links, since that is where the article is published."],
-        ["Do you accept casino and betting releases?", "Yes, for operators licensed in the state, at double rate: a casino, betting or 18+ article counts as 2 articles of your plan ($298 on all 50 papers), and carries the line \"21+. Gambling problem? Call 1-800-GAMBLER.\""],
+        ["Do you accept casino and betting releases?", "Yes, for operators licensed in the state, at double rate: a casino, betting or 18+ article counts as 2 articles of your plan ($298 on all 49 papers), and carries the line \"21+. Gambling problem? Call 1-800-GAMBLER.\""],
         ["How do we send articles?", "After payment you get a private link to your agency page. That is your agency panel: you pick the newspaper from the list of 50, paste the text, add a photo and send it. It goes live in about 30 minutes and you get the link by email, with a certificate and a delivery report. The page shows how many articles you have left this month."],
         ["Can you decline an article?", "Yes. We review every article and may decline one that breaks our rules (banned subjects, misleading or unlawful content). A declined article counts toward the monthly total and the plan is not refunded."],
-        ["Can we put the same article on several papers?", "Each article of a plan is a different release on one paper. To publish one article on all 50 papers, each version rewritten, use All 50 States for $149."],
+        ["Can we put the same article on several papers?", "Each article of a plan is a different release on one paper. To publish one article on all 49 papers, each version rewritten, use All 49 States for $149."],
         ["Is there a contract?", "No. The plan renews monthly and you can cancel any time; it stays active until the end of the paid month."],
         ["Do unused articles carry over?", "No, the count starts again on the 1st of every month. A few days before the month ends we email you if you still have articles left."],
         ["What is not accepted?", "Cannabis and CBD, vaping, drugs or supplements, crypto offers, payday loans, adult content and weapons. Casino content is published at the separate 18+ price."],
@@ -47,8 +47,8 @@ export default function AgencyPlans({ searchParams }: { searchParams: { paid?: s
         {searchParams.cancelled && <p className="mb-6 rounded bg-yellow-50 p-4 text-yellow-900">Payment was cancelled; nothing was charged.</p>}
         {searchParams.error && <p className="mb-6 rounded bg-red-50 p-4 text-red-900">Please fill in your agency name and a valid email, then try again.</p>}
         <h2 className="text-[24px] font-black">Choose a plan</h2>
-        <p className="mt-2 text-[15.5px]"><b>Every plan includes:</b> your own agency panel · white-label PDF reports with your logo · each article as a PDF to forward · a monthly report · one article on all 50 papers for $149 whenever you need it.</p>
-        <a href="#network" className="mt-2 inline-block text-[15px] font-semibold underline">See the 50 newspapers in the network ↓</a>
+        <p className="mt-2 text-[15.5px]"><b>Every plan includes:</b> your own agency panel · white-label PDF reports with your logo · each article as a PDF to forward · a monthly report · one article on all 49 papers for $149 whenever you need it.</p>
+        <a href="#network" className="mt-2 inline-block text-[15px] font-semibold underline">See the 49 newspapers in the network ↓</a>
         <div className="mt-5 grid gap-5 md:grid-cols-3">
           {AGENCY_PLANS.map((p) => (
             <form key={p.id} method="post" action="/api/agency/checkout" className="flex flex-col border-2 border-gray-900 bg-white p-5">
@@ -63,7 +63,7 @@ export default function AgencyPlans({ searchParams }: { searchParams: { paid?: s
           ))}
         </div>
         <div id="network" className="mt-8 scroll-mt-24">
-          <h2 className="text-[22px] font-black">The 50 state news sites you can choose from</h2>
+          <h2 className="text-[22px] font-black">The 49 state news sites you can choose from</h2>
           <p className="mt-1 text-[15px] text-gray-700">After payment you pick one from this list for each article, on your agency page.</p>
           <ul className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-[15px] sm:grid-cols-2 md:grid-cols-3">
             {Object.values(sites).sort((x, y) => x.state.localeCompare(y.state)).map((x) => (
@@ -72,7 +72,7 @@ export default function AgencyPlans({ searchParams }: { searchParams: { paid?: s
           </ul>
         </div>
         <p className="mt-4 text-[14px] text-gray-600">Secure card payment by Stripe. Renews monthly, cancel any time.</p>
-        <p className="mt-6 text-[15px]">Just one release? <a href="/press-release" className="font-semibold underline">Press release, $49</a> · <a href="/sponsored-posts" className="font-semibold underline">Sponsored post</a> · <a href="/all-50-states" className="font-semibold underline">All 50 states, $149</a></p>
+        <p className="mt-6 text-[15px]">Just one release? <a href="/press-release" className="font-semibold underline">Press release, $49</a> · <a href="/sponsored-posts" className="font-semibold underline">Sponsored post</a> · <a href="/all-50-states" className="font-semibold underline">All 49 states, $149</a></p>
       </section>
     </SpecialPage>
   );

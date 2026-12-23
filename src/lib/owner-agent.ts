@@ -144,8 +144,8 @@ export function offerSheet(siteSlug: string): string {
   const $ = (c: number) => `$${(c / 100).toFixed(0)}`;
   return `What ${site?.name} offers (quote only these, exactly):
 - Press release or news article on ${site?.name}: ${$(PRODUCTS.press_release.cents)} one-time, live within one business day, permanent, link to their website, free writing help. New listings: ${$(WELCOME_CENTS)} for the first one within 7 days of joining.
-- Packs: 3 releases ${"$119"}, 5 for ${"$179"}, 10 for ${"$299"}, used within 12 months on any of the 50 state papers.
-- One article on all 50 state news sites: $149.
+- Packs: 3 releases ${"$119"}, 5 for ${"$179"}, 10 for ${"$299"}, used within 12 months on any of the 49 state papers.
+- One article on all 49 state news sites: $149.
 - Business Spotlight: first in their field in their town for 12 months, ${$(PRODUCTS.spotlight.cents)}; with 7 days on the homepage ${$(PRODUCTS.spotlight_home.cents)}.
 - Their own website, built for them: $9 the first month, then $29/month.
 - The free listing stays free: photos, hours, description and replies to reviews improve their place at no cost.
@@ -241,7 +241,7 @@ Correct or remove every statement that is not exactly supported by the FACTS and
   // a price that is not ours means the answer is not to be trusted
   const prices = (String(out.answer).match(/\$\s?(\d+)/g) || []).map((x) => x.replace(/\D/g, ""));
   if (prices.some((x) => !OUR_PRICES.has(x)))
-    return { answer: "Here is what we offer: a news article on our paper for $49 ($29 for new listings in their first 7 days), packs of 3, 5 or 10 releases ($119, $179, $299), Business Spotlight for $49 a year, and one article on all 50 state papers for $149. Photos, hours and reviews on your free listing help you at no cost. Ask me about any of them!", action: null };
+    return { answer: "Here is what we offer: a news article on our paper for $49 ($29 for new listings in their first 7 days), packs of 3, 5 or 10 releases ($119, $179, $299), Business Spotlight for $49 a year, and one article on all 49 state papers for $149. Photos, hours and reviews on your free listing help you at no cost. Ask me about any of them!", action: null };
   return { answer: String(out.answer).replace(/\*\*/g, "").slice(0, 1200), action: out.action || null };
 }
 

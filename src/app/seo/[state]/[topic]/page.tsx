@@ -158,7 +158,7 @@ export default function SeoTopicPage() {
           name: `Is ${site.name} a reliable source for ${state.state} news?`,
           acceptedAnswer: {
             "@type": "Answer",
-            text: `Yes, ${site.name} is part of the MediaChief network of 50 state newspapers across the United States. Our team of experienced journalists provides accurate, verified reporting on ${topicLabel.toLowerCase()} and other news topics in ${state.city}, ${state.state}.`,
+            text: `Yes, ${site.name} is part of the MediaChief network of 49 state newspapers across the United States. Our team of experienced journalists provides accurate, verified reporting on ${topicLabel.toLowerCase()} and other news topics in ${state.city}, ${state.state}.`,
           },
         },
       ],
@@ -584,7 +584,7 @@ export default function SeoTopicPage() {
                 Is {site.name} a reliable source for {stateConfig.state} news?
               </h3>
               <p className="text-gray-600 text-sm">
-                Yes, {site.name} is part of the MediaChief network of 50 state newspapers across the United States. Our team of experienced journalists provides accurate, verified reporting on {topicLabel.toLowerCase()} and other news topics in {stateConfig.city}, {stateConfig.state}.
+                Yes, {site.name} is part of the MediaChief network of 49 state newspapers across the United States. Our team of experienced journalists provides accurate, verified reporting on {topicLabel.toLowerCase()} and other news topics in {stateConfig.city}, {stateConfig.state}.
               </p>
             </div>
           </div>

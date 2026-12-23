@@ -84,7 +84,7 @@ ${item("📣", "News about your business", `An opening, a new service, an award:
 ${item("🎙️", "Meet the Owner", `Your story in ${e(site.name)}, in your own words, with your photo: $79. <a href="https://${site.domain}/meet-the-owner?b=${encodeURIComponent(b.slug)}">Tell it</a>.`)}
 ${item("🎉", "Just opened?", `Announce your grand opening in ${e(site.name)}: date, address, opening offer. $39. <a href="https://${site.domain}/grand-opening?b=${encodeURIComponent(b.slug)}">Announce it</a>.`)}
 ${item("⭐", "First in your town", `Business Spotlight puts ${e(b.name)} at the top of ${e(cat.toLowerCase())} in ${e(b.city)} for 12 months: $49.`)}
-${item("🇺🇸", "All of America", `Your news on all 50 state news sites: <a href="https://${site.domain}/all-50-states">$149</a>.`)}
+${item("🇺🇸", "All of America", `Your news on all 49 state news sites: <a href="https://${site.domain}/all-50-states">$149</a>.`)}
 </table>${btn("Open my dashboard")}<p style="color:#444;font-size:14px">This is the only reminder we send. Questions? Just reply to this email.</p>`;
   const footer = `<p style="margin-top:28px;font-size:12px;color:#666">${site.name} · ${e(postal)}<br>You get this because you listed ${e(b.name)} in the ${site.name} business directory. <a href="${unsub}">Unsubscribe</a></p>`;
   const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({

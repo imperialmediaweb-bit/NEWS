@@ -51,7 +51,7 @@ export default function LawFirmPressRelease() {
         [`Can a law firm publish a press release on ${site.name}?`, `Yes. Law firms publish awards, new attorneys, office openings and rankings for ${price}. The release is published as written, after a review, within one business day.`],
         ["Is it labelled as attorney advertising?", `Yes. Releases from law firms carry an "Attorney Advertising" label along with "Press release", so the firm stays on the right side of state bar advertising rules.`],
         ["Do we get a link to our website?", "Yes, a permanent link to your firm's site, marked rel=\"sponsored\" as search engines require for paid content, plus your logo or photo."],
-        ["We have offices in several states. Can we publish in each?", `Yes. The network has a news site in every state. Publish in ${site.name} for ${price}, or on all 50 state papers at once for $149.`],
+        ["We have offices in several states. Can we publish in each?", `Yes. The network has a news site in every state. Publish in ${site.name} for ${price}, or on all 49 state papers at once for $149.`],
         ["We don't have the text ready.", "Use “Write it for me” in the form: give the facts (who, what, when) and it drafts the release from them only. You review and change it before paying."],
       ]}
     >
@@ -86,8 +86,8 @@ export default function LawFirmPressRelease() {
         <div className="mt-6"><PaidForm product="press_release" price={price} siteName={site.name} accent={site.accent || "#b91c1c"} /></div>
 
         <a href="/all-50-states" className="mt-6 flex flex-col gap-1 border-2 border-gray-900 bg-white p-5 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between">
-          <span><b className="block text-[17px]">Offices in several states? Publish on all 50 state papers.</b><span className="text-[14.5px] text-gray-700">One release on every paper of the network, live within 24 hours.</span></span>
-          <span className="mt-2 shrink-0 bg-gray-900 px-4 py-2.5 text-[14px] font-black text-white sm:mt-0">All 50 states: $149 ›</span>
+          <span><b className="block text-[17px]">Offices in several states? Publish on all 49 state papers.</b><span className="text-[14.5px] text-gray-700">One release on every paper of the network, live within 24 hours.</span></span>
+          <span className="mt-2 shrink-0 bg-gray-900 px-4 py-2.5 text-[14px] font-black text-white sm:mt-0">All 49 states: $149 ›</span>
         </a>
         {cities.length > 0 && (
           <nav aria-label="Towns" className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">

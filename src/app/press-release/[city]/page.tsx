@@ -50,14 +50,14 @@ export default async function CityPressRelease({ params }: { params: { city: str
       site={site}
       path={`/press-release/${params.city}`}
       h1={`Press release distribution in ${city}, ${site.stateAbbr}`}
-      answer={`${city} businesses, nonprofits and agencies can publish a press release on ${site.name} for ${price}: it goes live within one business day, exactly as written and labelled "Press release", stays online permanently and links to your website. Start your release with the dateline "${city.toUpperCase()}, ${site.stateAbbr}". To reach all 50 states at once, the national package is $149.`}
+      answer={`${city} businesses, nonprofits and agencies can publish a press release on ${site.name} for ${price}: it goes live within one business day, exactly as written and labelled "Press release", stays online permanently and links to your website. Start your release with the dateline "${city.toUpperCase()}, ${site.stateAbbr}". To reach all 49 states at once, the national package is $149.`}
       storiesTitle={`Recent ${city} news on ${site.name}`}
       storiesPattern={`\\m${esc(city)}\\M`}
       source={`${site.name} · press releases`}
       offer={{ name: `Press release in ${city}, ${site.stateAbbr}`, cents: PRODUCTS.press_release.cents, audience: `businesses, nonprofits and agencies in ${city}` }}
       faqs={[
         [`How do I publish a press release in ${city}?`, `Fill in the form on this page with your release, photo and contact, pay ${price} by card, and ${site.name} publishes it within one business day, labelled as a press release.`],
-        [`How much does press release distribution cost in ${city}, ${site.stateAbbr}?`, `${price} on ${site.name}, one-time. Publishing on all 50 state news sites of the network costs $149.`],
+        [`How much does press release distribution cost in ${city}, ${site.stateAbbr}?`, `${price} on ${site.name}, one-time. Publishing on all 49 state news sites of the network costs $149.`],
         [`What dateline should a ${city} press release use?`, `"${city.toUpperCase()}, ${site.stateAbbr} (${today})" at the start of the first paragraph.`],
         [`Can ${city} nonprofits and agencies use it?`, `Yes. Nonprofits, schools, agencies and companies can publish releases about ${city} and ${site.state}. Each release is reviewed before it goes live.`],
       ]}
@@ -69,8 +69,8 @@ export default async function CityPressRelease({ params }: { params: { city: str
         </p>
         <div className="mt-6"><PaidForm product="press_release" price={price} siteName={site.name} accent={site.accent || "#b91c1c"} /></div>
         <a href="/all-50-states" className="mt-6 flex flex-col gap-1 border-2 border-gray-900 bg-white p-5 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between">
-          <span><b className="block text-[17px]">National news from {city}? Publish on all 50 state papers.</b><span className="text-[14.5px] text-gray-700">One release on every paper of the network, live within 24 hours.</span></span>
-          <span className="mt-2 shrink-0 bg-gray-900 px-4 py-2.5 text-[14px] font-black text-white sm:mt-0">All 50 states: $149 ›</span>
+          <span><b className="block text-[17px]">National news from {city}? Publish on all 49 state papers.</b><span className="text-[14.5px] text-gray-700">One release on every paper of the network, live within 24 hours.</span></span>
+          <span className="mt-2 shrink-0 bg-gray-900 px-4 py-2.5 text-[14px] font-black text-white sm:mt-0">All 49 states: $149 ›</span>
         </a>
         <IndustryLinks />
         <TownFieldLinks city={params.city} town={city} />

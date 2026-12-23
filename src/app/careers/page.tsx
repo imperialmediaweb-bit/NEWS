@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const site = getSiteFromHeaders();
   return {
     title: "Careers",
-    description: `Careers at ${site.name} and MediaChief. Join a network of 50 state news publications.`,
+    description: `Careers at ${site.name} and MediaChief. Join a network of 49 state news publications.`,
     alternates: { canonical: `https://${site.domain}/careers` },
   };
 }
@@ -43,7 +43,7 @@ export default function CareersPage() {
           <h1 className="text-3xl md:text-5xl" style={{ fontFamily: "'Playfair Display', serif", fontWeight: 900 }}>
             Careers at MediaChief
           </h1>
-          <p className="text-gray-400 mt-2 text-sm">Join a network of 50 state news publications</p>
+          <p className="text-gray-400 mt-2 text-sm">Join a network of 49 state news publications</p>
         </div>
       </div>
 
@@ -55,7 +55,7 @@ export default function CareersPage() {
               About MediaChief
             </h2>
             <p>
-              MediaChief operates 50 state-based news publications — including {site.name}. We are dedicated to revitalizing local journalism through modern technology, innovative storytelling, and a commitment to serving every community in America.
+              MediaChief operates 49 state-based news publications — including {site.name}. We are dedicated to revitalizing local journalism through modern technology, innovative storytelling, and a commitment to serving every community in America.
             </p>
 
             <h2 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 900, borderBottom: "2px solid var(--accent)", paddingBottom: "0.5rem" }}>
@@ -75,7 +75,7 @@ export default function CareersPage() {
 
             <h3 style={{ fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", fontSize: "1rem" }}>Editorial &amp; Journalism</h3>
             <p>
-              Reporters, editors, photographers, and multimedia journalists covering local news, politics, sports, crime, business, and community events across all 50 states.
+              Reporters, editors, photographers, and multimedia journalists covering local news, politics, sports, crime, business, and community events across all 49 states.
             </p>
 
             <h3 style={{ fontFamily: "'Oswald', sans-serif", textTransform: "uppercase", fontSize: "1rem" }}>Technology &amp; Product</h3>

@@ -31,7 +31,7 @@ export default async function Guide() {
         [`What is the cheapest way to advertise a small business in ${site.state}?`, `Free options first: a Google Business Profile, a free listing in the ${site.name} directory and news tips. The cheapest paid options on ${site.name} are a press release or sponsored story (${d.price.sponsored}) and Business Spotlight (${d.price.spotlight} for 12 months).`],
         [`Do local news ads work for small businesses?`, `They work best for local news people care about: openings, events, new services. A sponsored story stays online permanently and links to your website.`],
         [`Is there a contract?`, `No. Every ${site.name} product is a one-time card payment, refunded in full if we decline it.`],
-        [`Can I advertise in other states too?`, `Yes: the network package publishes one article on all 50 state papers for $149.`],
+        [`Can I advertise in other states too?`, `Yes: the network package publishes one article on all 49 state papers for $149.`],
       ]}
     >
       <article>
@@ -48,7 +48,7 @@ export default async function Guide() {
           ["Sponsored story + homepage", `${d.price.sponsored} + $100`, "7 days in the featured spot on the homepage"],
           ["Business Spotlight", d.price.spotlight, `Top of your town in the ${site.state} directory for 12 months + profile article`],
           ["Spotlight + homepage", d.price.home, "Spotlight plus 7 days on the homepage"],
-          ["All 50 state papers", "$149", "One article on every paper of the network"],
+          ["All 49 state papers", "$149", "One article on every paper of the network"],
         ]} /></div>
         <H2>What works best for {site.state} businesses</H2>
         <P>Restaurants, salons, contractors and shops in {list(d.topTowns.length ? d.topTowns.slice(0, 4) : d.bigCities.slice(0, 4))} get the most from being easy to find when someone searches for their service, and from a story when something actually happens: an opening, a new location, a milestone. Combine a Business Spotlight, so you are at the top of your town&apos;s list, with one sponsored story or press release when you have news.</P>

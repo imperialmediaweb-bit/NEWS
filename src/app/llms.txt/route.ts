@@ -40,11 +40,11 @@ ${site.name} publishes original reporting and summaries of verified local news a
 ## Services for businesses, organizations and families (prices in USD, one-time, pay by card)
 - [Publish a press release in ${site.state}](${base}/press-release): $49, published as written and labelled "Press release", live within one business day, permanent, link to the company website
 - Press releases by field, same $49 price and terms: [law firms](${base}/press-release/law-firms)${PRESS_INDUSTRIES.map((i) => `, [${i.name.toLowerCase()}](${base}/press-release/${i.slug})`).join("")}
-- [Sponsored posts for agencies, PR firms and brands](${base}/sponsored-posts): $49 per article on this paper, $149 on all 50 state news sites; labelled, links rel="sponsored"
+- [Sponsored posts for agencies, PR firms and brands](${base}/sponsored-posts): $49 per article on this paper, $149 on all 49 state news sites; labelled, links rel="sponsored", live usually within 30 minutes of payment (always within one business day), permanent, up to 3 photos (a fitting photo is added if none is sent), full refund if declined, card payment by Stripe, no contract. Featured option: 7 days on the homepage, $149. Who uses it: PR and SEO agencies, law firms, clinics, real estate teams, local businesses and brands
 - [Monthly plans for PR agencies](${base}/agency-plans): 5 releases for $99/month, 10 for $169, 15 for $229; cancel any time
 - Press releases by field and town: ${base}/press-release/{field}/{town}, e.g. ${base}/press-release/law-firms/{town}; fields: law-firms, medical-practices, real-estate, home-services, restaurants, hotels-tourism, nonprofits, schools, auto-dealers, financial-services, startups-tech, events, small-business
 - By town: press releases (${base}/press-release/{town}), obituaries (${base}/place-an-obituary/{town}) and advertising (${base}/advertise/{town}) for the main towns of ${site.state}
-- [Publish on all 50 U.S. state news sites](${base}/all-50-states): $149, one article or press release on every state paper of the network, live within 24 hours, report of all links
+- [Publish on all 49 U.S. state news sites](${base}/all-50-states): $149, one article or press release on every state paper of the network, live within 24 hours, report of all links
 - [Place an obituary in ${site.state}](${base}/obituaries/submit): $25, with photo, online within one business day, permanent
 - [Advertise in ${site.state}](${base}/advertise): sponsored story $49 (+$100 for 7 days on the homepage); casino and 18+ venues $99
 - [${site.state} business directory](${base}/directory): free listings with reader reviews; [Business Spotlight](${base}/directory/join) $49 for 12 months at the top of a town's list plus a profile article

@@ -33,8 +33,8 @@ export default function PressReleasePage({ searchParams }: { searchParams: { pai
     [`Does the press release link to my website?`, `Yes. The link is marked as sponsored, as U.S. FTC rules and search engines require for paid content.`],
     [`Can PR agencies send releases for clients?`, `Yes. Agencies can publish as many ${site.state} releases as they need; each is reviewed and billed separately.`],
     [`What is the cheapest way to get a press release into ${site.state} local news?`, `Publish it on ${site.name}, a ${site.state} statewide news site, for ${price}: one payment, no contract, permanent, with your link. Monthly agency plans bring it to about $15-$20 per release.`],
-    [`Can I publish one press release in every U.S. state?`, `Yes. For $149 the same release goes on all 50 of our state news sites, each a separate permanent page, with a report of all the links.`],
-    [`Do you offer bulk press releases or monthly plans?`, `Yes. Packs of 3, 5 or 10 releases ($119, $179, $299) used within 12 months, or agency plans of 5, 10 or 15 releases a month ($99, $169, $229), on any of our 50 state papers.`],
+    [`Can I publish one press release in every U.S. state?`, `Yes. For $149 the same release goes on all 49 of our state news sites, each a separate permanent page, with a report of all the links.`],
+    [`Do you offer bulk press releases or monthly plans?`, `Yes. Packs of 3, 5 or 10 releases ($119, $179, $299) used within 12 months, or agency plans of 5, 10 or 15 releases a month ($99, $169, $229), on any of our 49 state papers.`],
     [`Will search engines and AI assistants find my press release?`, `It is a permanent public page on ${site.name}, listed in our sitemaps and open to search engines and AI assistants such as ChatGPT, Perplexity and Gemini. We don't promise rankings.`],
   ];
   const ld = [
@@ -61,8 +61,8 @@ export default function PressReleasePage({ searchParams }: { searchParams: { pai
           For agencies: send releases about {site.state} as often as you like; each one is reviewed and billed separately. Free news tips and announcements can still be sent through the <a href="/submit" className="underline">submit page</a>; our newsroom decides whether to cover them. We do not publish releases about cannabis, vaping, drugs or supplements, crypto or investment offers, payday loans, adult content, weapons, or anything misleading. Casino and 18+ venue releases are {`$${(Number(process.env.PRICE_PREMIUM_CENTS || 9900) / 100).toFixed(0)}`}.
         </p>
         <a href="/all-50-states" className="mt-6 flex flex-col gap-1 border-2 border-gray-900 bg-white p-5 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between">
-          <span><b className="block text-[17px]">Need national reach? Publish on all 50 state papers at once.</b><span className="text-[14.5px] text-gray-700">One release on every paper of the network, one in every state, live within 24 hours, with a full report of the links.</span></span>
-          <span className="mt-2 shrink-0 bg-gray-900 px-4 py-2.5 text-[14px] font-black text-white sm:mt-0">All 50 states: $149 ›</span>
+          <span><b className="block text-[17px]">Need national reach? Publish on all 49 state papers at once.</b><span className="text-[14.5px] text-gray-700">One release on every paper of the network, one in every state, live within 24 hours, with a full report of the links.</span></span>
+          <span className="mt-2 shrink-0 bg-gray-900 px-4 py-2.5 text-[14px] font-black text-white sm:mt-0">All 49 states: $149 ›</span>
         </a>
         <a href="/press-release/law-firms" className="mt-4 block text-[15.5px] font-bold underline">⚖️ Law firm? See press releases for attorneys ›</a>
         <IndustryLinks />
@@ -75,7 +75,7 @@ export default function PressReleasePage({ searchParams }: { searchParams: { pai
         <div className="mt-8"><PaidForm product="press_release" price={price} siteName={site.name} accent={site.accent || "#b91c1c"} /></div>
         <section id="packs" className="mt-12 scroll-mt-24">
           <h2 className="text-[24px] font-extrabold">Publish often? Save with a pack</h2>
-          <p className="mt-1 text-[15.5px] text-gray-700">Pay once, use the releases whenever you like within 12 months, on any of our 50 state news sites. You get your own account: pick the paper, paste the release, and see how many you have left.</p>
+          <p className="mt-1 text-[15.5px] text-gray-700">Pay once, use the releases whenever you like within 12 months, on any of our 49 state news sites. You get your own account: pick the paper, paste the release, and see how many you have left.</p>
           {searchParams.pack && <p className="mt-4 rounded bg-green-50 p-4 font-semibold text-green-900">Payment received, thank you. We&apos;ve emailed you the link to your account.</p>}
           {searchParams.packerror && <p className="mt-4 rounded bg-red-50 p-4 text-red-900">Please give your company name and a valid email.</p>}
           <div className="mt-5 grid gap-5 md:grid-cols-3">

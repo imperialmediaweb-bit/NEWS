@@ -10,16 +10,16 @@ export type AgencyPlan = { id: string; name: string; cents: number; quota: numbe
 
 export const AGENCY_PLANS: AgencyPlan[] = [
   {
-    id: "agency5", name: "Agency 5", cents: 9900, quota: 5, short: "5 releases a month on any of the 50 papers",
-    points: ["5 articles a month (press releases or sponsored stories)", "Each article is published on one newspaper you pick, in any of the 50 states", "You pay about $20 per article instead of $49"],
+    id: "agency5", name: "Agency 5", cents: 9900, quota: 5, short: "5 releases a month on any of the 49 papers",
+    points: ["5 articles a month (press releases or sponsored stories)", "Each article is published on one newspaper you pick, in any of the 49 states", "You pay about $20 per article instead of $49"],
   },
   {
-    id: "agency10", name: "Agency 10", cents: 16900, quota: 10, short: "10 releases a month on any of the 50 papers", popular: true,
-    points: ["10 articles a month (press releases or sponsored stories)", "Each article is published on one newspaper you pick, in any of the 50 states", "You pay about $17 per article instead of $49"],
+    id: "agency10", name: "Agency 10", cents: 16900, quota: 10, short: "10 releases a month on any of the 49 papers", popular: true,
+    points: ["10 articles a month (press releases or sponsored stories)", "Each article is published on one newspaper you pick, in any of the 49 states", "You pay about $17 per article instead of $49"],
   },
   {
-    id: "agency15", name: "Agency 15", cents: 22900, quota: 15, short: "15 releases a month on any of the 50 papers",
-    points: ["15 articles a month (press releases or sponsored stories)", "Each article is published on one newspaper you pick, in any of the 50 states", "You pay about $15 per article instead of $49"],
+    id: "agency15", name: "Agency 15", cents: 22900, quota: 15, short: "15 releases a month on any of the 49 papers",
+    points: ["15 articles a month (press releases or sponsored stories)", "Each article is published on one newspaper you pick, in any of the 49 states", "You pay about $15 per article instead of $49"],
   },
 ];
 
@@ -28,9 +28,9 @@ export const AGENCY_PLANS: AgencyPlan[] = [
  * through the same panel as the agencies. Not a subscription, no monthly count.
  */
 export const RELEASE_PACKS: AgencyPlan[] = [
-  { id: "pack3", name: "3 press releases", cents: 11900, quota: 3, pack: true, short: "3 press releases, used within 12 months", points: ["3 press releases on any of the 50 state papers", "Use them whenever you like within 12 months", "About $40 each instead of $49"] },
-  { id: "pack5", name: "5 press releases", cents: 17900, quota: 5, pack: true, popular: true, short: "5 press releases, used within 12 months", points: ["5 press releases on any of the 50 state papers", "Use them whenever you like within 12 months", "About $36 each instead of $49"] },
-  { id: "pack10", name: "10 press releases", cents: 29900, quota: 10, pack: true, short: "10 press releases, used within 12 months", points: ["10 press releases on any of the 50 state papers", "Use them whenever you like within 12 months", "About $30 each instead of $49"] },
+  { id: "pack3", name: "3 press releases", cents: 11900, quota: 3, pack: true, short: "3 press releases, used within 12 months", points: ["3 press releases on any of the 49 state papers", "Use them whenever you like within 12 months", "About $40 each instead of $49"] },
+  { id: "pack5", name: "5 press releases", cents: 17900, quota: 5, pack: true, popular: true, short: "5 press releases, used within 12 months", points: ["5 press releases on any of the 49 state papers", "Use them whenever you like within 12 months", "About $36 each instead of $49"] },
+  { id: "pack10", name: "10 press releases", cents: 29900, quota: 10, pack: true, short: "10 press releases, used within 12 months", points: ["10 press releases on any of the 49 state papers", "Use them whenever you like within 12 months", "About $30 each instead of $49"] },
 ];
 
 export const agencyPlan = (id: string) => AGENCY_PLANS.find((p) => p.id === id) || RELEASE_PACKS.find((p) => p.id === id);
@@ -134,7 +134,7 @@ export async function agencyNetworkOrder(paidOrderId: number): Promise<number | 
   const { rows: ord } = await pool.query(
     `INSERT INTO orders (client, email, client_url, package, price, currency, paid, title, material, notes, status, token, pace_per_run, pace_every_minutes, next_publish_at)
      VALUES ($1,$2,$3,$4,$5,'USD',TRUE,$6,$7,$8,'publishing',$9,10,30,now()) RETURNING id`,
-    [String(o.business || o.name).slice(0, 200), o.email, o.website || `https://${sites[o.site_slug]?.domain}`, "All 50 states (agency)", o.cents / 100, o.title, o.body,
+    [String(o.business || o.name).slice(0, 200), o.email, o.website || `https://${sites[o.site_slug]?.domain}`, "All 49 states (agency)", o.cents / 100, o.title, o.body,
      `Agency all-50 order, paid order #${o.id} (${o.source_info}); ${o.site_slug} publishes it itself`, crypto.randomBytes(16).toString("hex")]);
   const orderId = ord[0].id as number;
   await pool.query(`INSERT INTO order_placements (order_id, site_slug, url) VALUES ($1, $2, NULL) ON CONFLICT DO NOTHING`, [orderId, o.site_slug]);

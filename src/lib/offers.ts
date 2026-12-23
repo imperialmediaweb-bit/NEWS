@@ -44,15 +44,15 @@ export function prOffersHtml(site: SiteConfig) {
 <ul style="margin:0 0 10px;padding-left:20px">${[
     `<b>Press release, ${usd(one)}</b> in ${site.name} (<a href="${d}/press-release">publish now</a>)`,
     `<b>Sponsored article, ${usd(sp)}</b> in ${site.name} (<a href="${d}/sponsored-posts">publish now</a>)`,
-    `<b>Whole network, ${usd(net)}:</b> the same release on all 50 of our state news sites`,
+    `<b>Whole network, ${usd(net)}:</b> the same release on all 49 of our state news sites`,
   ].map(li).join("")}</ul>
-<p style="margin:0 0 4px"><b>Monthly plans for agencies</b> (any of the 50 papers, cancel anytime)</p>
+<p style="margin:0 0 4px"><b>Monthly plans for agencies</b> (any of the 49 papers, cancel anytime)</p>
 <ul style="margin:0 0 10px;padding-left:20px">${[
     "<b>Agency 5, $99/month:</b> 5 articles, about $20 each",
     "<b>Agency 10, $169/month:</b> 10 articles, about $17 each",
     "<b>Agency 15, $229/month:</b> 15 articles, about $15 each",
   ].map(li).join("")}</ul>
-<p style="margin:0 0 4px"><b>Packs</b> (paid once, used within 12 months, any of the 50 papers)</p>
+<p style="margin:0 0 4px"><b>Packs</b> (paid once, used within 12 months, any of the 49 papers)</p>
 <ul style="margin:0 0 10px;padding-left:20px">${[
     "<b>3 releases, $119</b>", "<b>5 releases, $179</b>", "<b>10 releases, $299</b>",
   ].map(li).join("")}</ul>

@@ -77,9 +77,9 @@ export async function POST(req: NextRequest) {
       mode: "payment", customer_email: ag.email,
       "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "usd",
       "line_items[0][price_data][unit_amount]": String(cents),
-      "line_items[0][price_data][product_data][name]": `All 50 states${premium ? " (casino, gaming or 18+)" : ""}: ${title}`.slice(0, 200),
+      "line_items[0][price_data][product_data][name]": `All 49 states${premium ? " (casino, gaming or 18+)" : ""}: ${title}`.slice(0, 200),
       "metadata[order_id]": String(id), "metadata[site]": paper.slug, "metadata[agency_all50]": "1",
-      success_url: `${panel}&sent=${encodeURIComponent("all 50 papers")}`, cancel_url: `${panel}&error=cancelled`,
+      success_url: `${panel}&sent=${encodeURIComponent("all 49 papers")}`, cancel_url: `${panel}&error=cancelled`,
     }).catch(() => null);
     if (!session?.url) return back("error=pay");
     await pool.query("UPDATE paid_orders SET stripe_session = $2 WHERE id = $1", [id, session.id]);

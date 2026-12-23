@@ -44,13 +44,13 @@ export function IndustryPressPage({ slug }: { slug: string }) {
       site={site}
       path={`/press-release/${slug}`}
       h1={`Press releases for ${ind.name.toLowerCase()} in ${site.state}`}
-      answer={`${site.state} ${ind.who} publish their news on ${site.name} for ${p}, one-time. The release goes live within one business day, exactly as written after a review, labelled "Press release", and stays online permanently with a link to your website. Free AI help writes it from your facts and checks it before you pay. All 50 state news sites at once: $149.`}
+      answer={`${site.state} ${ind.who} publish their news on ${site.name} for ${p}, one-time. The release goes live within one business day, exactly as written after a review, labelled "Press release", and stays online permanently with a link to your website. Free AI help writes it from your facts and checks it before you pay. All 49 state news sites at once: $149.`}
       storiesTitle={`Recent ${site.state} news on ${site.name}`}
       storiesPattern={ind.storiesPattern}
       source={`${site.name} · press releases`}
       offer={{ name: `Press release for ${ind.who} in ${site.state}`, cents: PRODUCTS.press_release.cents, audience: ind.who }}
       faqs={[
-        [`How much does a press release cost for ${ind.who} in ${site.state}?`, `${p} on ${site.name}, one-time, no subscription. Publishing on all 50 state news sites of the network costs $149.`],
+        [`How much does a press release cost for ${ind.who} in ${site.state}?`, `${p} on ${site.name}, one-time, no subscription. Publishing on all 49 state news sites of the network costs $149.`],
         [`How fast is it published?`, `Within one business day after payment, usually the same day. You get the link by email, then a delivery report.`],
         ...ind.faqs,
         [`Where can I publish a press release in ${site.state}?`, `On ${site.name} at ${site.domain}/press-release/${slug}: fill in the form, pay ${p} by card, and it goes live within one business day.`],
@@ -81,8 +81,8 @@ export function IndustryPressPage({ slug }: { slug: string }) {
         <div className="mt-6"><PaidForm product="press_release" price={p} siteName={site.name} accent={site.accent || "#b91c1c"} /></div>
 
         <a href="/all-50-states" className="mt-6 flex flex-col gap-1 border-2 border-gray-900 bg-white p-5 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between">
-          <span><b className="block text-[17px]">Locations in several states? Publish on all 50 state papers.</b><span className="text-[14.5px] text-gray-700">One release on every paper of the network, live within 24 hours.</span></span>
-          <span className="mt-2 shrink-0 bg-gray-900 px-4 py-2.5 text-[14px] font-black text-white sm:mt-0">All 50 states: $149 ›</span>
+          <span><b className="block text-[17px]">Locations in several states? Publish on all 49 state papers.</b><span className="text-[14.5px] text-gray-700">One release on every paper of the network, live within 24 hours.</span></span>
+          <span className="mt-2 shrink-0 bg-gray-900 px-4 py-2.5 text-[14px] font-black text-white sm:mt-0">All 49 states: $149 ›</span>
         </a>
         <nav aria-label="Other fields" className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
           <b>Press releases for:</b>
@@ -188,7 +188,7 @@ export async function IndustryCityPage({ slug, city }: { slug: string; city: str
       source={`${site.name} · press releases`}
       offer={{ name: `Press release for ${ind.who} in ${town}, ${site.stateAbbr}`, cents: PRODUCTS.press_release.cents, audience: `${ind.who} in ${town}` }}
       faqs={[
-        [`How much does a press release cost for ${ind.who} in ${town}?`, `${p} on ${site.name}, one-time. Packs of 3, 5 or 10 releases cost less per release, and one release on all 50 state news sites costs $149.`],
+        [`How much does a press release cost for ${ind.who} in ${town}?`, `${p} on ${site.name}, one-time. Packs of 3, 5 or 10 releases cost less per release, and one release on all 49 state news sites costs $149.`],
         [`How fast is it published?`, `Within one business day after payment, usually the same day. You get the link by email, a certificate of publication and a delivery report.`],
         [`Where can ${town} ${ind.who} publish local news?`, `On ${site.name} at ${site.domain}/press-release/${slug}/${city}: fill in the form, pay ${p} by card, and it goes live within one business day.`],
         ...ind.faqs,

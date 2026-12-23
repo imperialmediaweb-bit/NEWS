@@ -34,7 +34,7 @@ export default function AdvertisePage() {
     [`How much does it cost to advertise on ${site.name}?`, `A sponsored story is $49, a press release $49, a Business Spotlight in the ${site.state} business directory $49 for 12 months, and an obituary $25. Casino and 18+ venues pay $99. Featuring a sponsored story on the homepage for 7 days adds $100.`],
     [`How fast does my ad go live?`, `Within one business day after payment. Every order is reviewed by our staff; if we decline it, you get a full refund.`],
     [`Is sponsored content labelled?`, `Yes. Under U.S. FTC rules, paid stories and press releases are clearly labelled, and their links are marked as sponsored.`],
-    [`Can I advertise in all 50 states at once?`, `Yes. Through MediaChief, one article can be published on all 50 state papers of the network for $149.`],
+    [`Can I advertise in all 49 states at once?`, `Yes. Through MediaChief, one article can be published on all 49 state papers of the network for $149.`],
     [`What can't be advertised?`, `Cannabis, CBD or vaping, drugs, pills or supplements, crypto or investment offers, payday loans, adult content, weapons, tobacco and SEO link selling.`],
   ];
   const ld = [
@@ -142,7 +142,7 @@ export default function AdvertisePage() {
               </a>
             </div>
             <a href="/all-50-states" className="not-prose mb-4 block rounded-lg border-2 p-5 hover:bg-gray-50" style={{ borderColor: "var(--accent)" }}>
-              <div className="text-[13px] font-bold uppercase tracking-wide text-gray-500">National package · all 50 state papers</div>
+              <div className="text-[13px] font-bold uppercase tracking-wide text-gray-500">National package · all 49 state papers</div>
               <div className="mt-1 text-3xl font-black" style={{ color: "var(--accent)" }}>$149</div>
               <p className="mt-2 text-[14px] text-gray-700">One article or press release on every state news site of the network, live within 24 hours, with a report of all 50 links.</p>
             </a>

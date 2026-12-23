@@ -8,14 +8,14 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Your account", robots: { index: false, follow: false } };
 
 const ERRORS: Record<string, string> = {
-  quota: "No articles left: for a plan the count starts again on the 1st; for a pack, buy a new one. You can still publish on all 50 papers ($149, paid apart).",
+  quota: "No articles left: for a plan the count starts again on the 1st; for a pack, buy a new one. You can still publish on all 49 papers ($149, paid apart).",
   quota2: "Casino, betting and 18+ articles count as 2, and you don't have 2 left.",
   inactive: "This plan is not active. If you think this is a mistake, reply to your welcome email.",
   paper: "Please choose the newspaper.",
   text: "Please give the client's name, a headline (8+ characters) and the article text (a few sentences at least).",
   website: "The website must start with http:// or https://",
   photo: "The photo must be JPG, PNG or WebP, up to 8 MB.",
-  same: "You already sent this article. Each article of the plan must be a different release. To publish one article on all 50 papers, choose “All 50 papers”.",
+  same: "You already sent this article. Each article of the plan must be a different release. To publish one article on all 49 papers, choose “All 49 papers”.",
   license: "For casino, betting or 18+ articles, please confirm the operator is licensed in that state.",
   logo: "The logo must be JPG, PNG or WebP, up to 4 MB.",
   pay: "The payment page could not open. Please try again.",
@@ -75,7 +75,7 @@ export default async function AgencyPanel({ searchParams }: { searchParams: Reco
         </div>
       </div>
 
-      {searchParams.sent && <p className="mt-6 rounded bg-green-50 p-4 font-semibold text-green-900">Received. It goes live on {searchParams.sent} {searchParams.sent === "all 50 papers" ? "within 24 hours" : "in about 30 minutes"}, and we&apos;ll email you the link.</p>}
+      {searchParams.sent && <p className="mt-6 rounded bg-green-50 p-4 font-semibold text-green-900">Received. It goes live on {searchParams.sent} {searchParams.sent === "all 49 papers" ? "within 24 hours" : "in about 30 minutes"}, and we&apos;ll email you the link.</p>}
       {searchParams.saved && <p className="mt-6 rounded bg-green-50 p-4 font-semibold text-green-900">Settings saved.</p>}
       {err && <p className="mt-6 rounded bg-red-50 p-4 text-red-900">{err}</p>}
 
@@ -88,7 +88,7 @@ export default async function AgencyPanel({ searchParams }: { searchParams: Reco
             <fieldset className="space-y-2 text-[15px]">
               <legend className="text-[14px] font-semibold">Where</legend>
               <label className="flex items-start gap-2"><input type="radio" name="scope" value="one" defaultChecked={left > 0} disabled={left === 0} className="mt-1" /><span><b>One newspaper</b>, from your {pack ? "pack" : "plan"} ({left} left)</span></label>
-              <label className="flex items-start gap-2"><input type="radio" name="scope" value="all50" defaultChecked={left === 0} className="mt-1" /><span><b>All 50 newspapers</b>, the same article rewritten for each paper: $149, paid apart, not counted in your {pack ? "pack" : "plan"}</span></label>
+              <label className="flex items-start gap-2"><input type="radio" name="scope" value="all50" defaultChecked={left === 0} className="mt-1" /><span><b>All 49 newspapers</b>, the same article rewritten for each paper: $149, paid apart, not counted in your {pack ? "pack" : "plan"}</span></label>
             </fieldset>
             <label className="block text-[14px] font-semibold">Newspaper (for “All 50”, the first one it appears on)
               <select name="paper" required defaultValue={ag.site_slug && sites[ag.site_slug] ? ag.site_slug : site.slug} className={input}>
@@ -122,7 +122,7 @@ export default async function AgencyPanel({ searchParams }: { searchParams: Reco
                   return (
                     <tr key={a.id} className="border-b border-gray-200 align-top">
                       <td className="py-3 pr-3"><b>{a.url ? <a href={a.url} className="underline">{a.title}</a> : a.title}</b><br /><span className="text-gray-600">{a.client}{a.units === 2 ? " · counts as 2" : ""}</span></td>
-                      <td className="py-3 pr-3">{a.all50 ? <>All 50 papers<br /><span className="text-gray-600">{live} of 50 live</span></> : a.paper}</td>
+                      <td className="py-3 pr-3">{a.all50 ? <>All 49 papers<br /><span className="text-gray-600">{live} of 50 live</span></> : a.paper}</td>
                       <td className="py-3 pr-3"><span className={`px-2 py-0.5 text-[12.5px] font-bold ${cls}`}>{label}</span></td>
                       <td className="py-3 pr-3 whitespace-nowrap">{day(a.published_at || a.created_at)}</td>
                       <td className="py-3 whitespace-nowrap"><a href={pdf(`kind=report&o=${a.id}`)} className="font-semibold underline">Report</a> · <a href={pdf(`kind=article&o=${a.id}`)} className="font-semibold underline">Article</a></td>

@@ -31,7 +31,7 @@ export default async function Guide() {
       faqs={[
         [`How long should a press release be?`, `300 to 600 words. Editors in ${site.state} decide in the first two sentences whether a release is news.`],
         [`What is a dateline in a press release?`, `The city and state where the news happens, followed by the date, at the start of the first paragraph, for example "${town.toUpperCase()}, ${site.stateAbbr} (${new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })})".`],
-        [`Where can I publish a press release in ${site.state}?`, `${site.name} publishes press releases as written for ${d.price.release}, live within one business day, labelled as a press release. For all 50 states at once, the network package is $149.`],
+        [`Where can I publish a press release in ${site.state}?`, `${site.name} publishes press releases as written for ${d.price.release}, live within one business day, labelled as a press release. For all 49 states at once, the network package is $149.`],
         [`Should a press release include a photo?`, `Yes, if you own it: one landscape photo, at least 1200 pixels wide, with a caption that names the people in it.`],
       ]}
     >

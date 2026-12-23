@@ -255,8 +255,8 @@ export default function PaidForm({ product, price, siteName, accent }: { product
       )}
       {release && (
         <a href="/all-50-states" className="flex flex-col gap-1 border-2 border-gray-900 bg-white p-4 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between">
-          <span><b className="block text-[16px]">🇺🇸 National news? Publish it on all 50 state news sites instead.</b><span className="text-[14px] text-gray-700">One release on every state paper of the network, live within 24 hours, with a report of every link.</span></span>
-          <span className="mt-2 shrink-0 bg-gray-900 px-4 py-2 text-[14px] font-black text-white sm:mt-0">All 50 states: $149 ›</span>
+          <span><b className="block text-[16px]">🇺🇸 National news? Publish it on all 49 state news sites instead.</b><span className="text-[14px] text-gray-700">One release on every state paper of the network, live within 24 hours, with a report of every link.</span></span>
+          <span className="mt-2 shrink-0 bg-gray-900 px-4 py-2 text-[14px] font-black text-white sm:mt-0">All 49 states: $149 ›</span>
         </a>
       )}
 

@@ -119,7 +119,7 @@ export default function AdvertiseForm({ site }: { site: SiteConfig }) {
           <option>Display advertising</option>
           <option>Sponsored article</option>
           <option>Newsletter sponsorship</option>
-          <option>Network-wide campaign (all 50 states)</option>
+          <option>Network-wide campaign (all 49 states)</option>
         </select>
       </div>
 

@@ -23,7 +23,7 @@ export function generateMetadata(): Metadata {
   const site = getSiteFromHeaders();
   return {
     title: "Order a campaign",
-    description: `Publish your announcement across our network of local news sites covering all 50 states, including ${site.name}.`,
+    description: `Publish your announcement across our network of local news sites covering all 49 states, including ${site.name}.`,
     alternates: { canonical: `https://${site.domain}/order` },
   };
 }
