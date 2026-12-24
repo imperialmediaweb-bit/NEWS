@@ -1,5 +1,6 @@
 import DirectoryNav from "@/components/directory/DirectoryNav";
 import DotMap from "@/components/directory/DotMap";
+import { upcomingEvents, eventLd } from "@/lib/business-events";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteFromHeaders } from "@/lib/topic-page";
@@ -32,6 +33,7 @@ async function load(city: string) {
   ]);
   const photos = Object.fromEntries(leaders.slice(0, 12).map((l, i) => [l.category, catPhotos[i]?.url || null]));
   // real numbers for the "questions people ask" block and the city's trending list
+  const events = await upcomingEvents({ site: site.slug, citySlug: city }, 6).catch(() => []);
   const [{ rows: facts }, { rows: trending }] = await Promise.all([
     pool.query(`SELECT count(*) FILTER (WHERE hours ~* '24/7|24 hours|00:00-24:00')::int AS h24,
                        count(*) FILTER (WHERE created_at > now() - interval '30 days')::int AS fresh,
@@ -42,7 +44,7 @@ async function load(city: string) {
       WHERE s.slug = $1 AND b.city_slug = $2 AND pv.created_at > now() - interval '30 days' AND b.status = 'active'
       GROUP BY b.id ORDER BY views DESC LIMIT 4`, [site.slug, city]).catch(() => ({ rows: [] })),
   ]);
-  return { site, counts, total, top, leaders, verified: v[0]?.n || 0, cityName, photo: photo?.url || null, photos, facts: facts[0] as { h24: number; fresh: number; phones: number }, trending: trending as typeof top };
+  return { site, counts, total, top, leaders, verified: v[0]?.n || 0, cityName, photo: photo?.url || null, photos, facts: facts[0] as { h24: number; fresh: number; phones: number }, trending: trending as typeof top, events };
 }
 
 export async function generateMetadata({ params }: { params: { city: string } }): Promise<Metadata> {
@@ -59,7 +61,7 @@ export async function generateMetadata({ params }: { params: { city: string } })
 export default async function CityDirectory({ params }: { params: { city: string } }) {
   const d = await load(params.city);
   if (!d) notFound();
-  const { site, counts, total, top, leaders, verified, cityName, photo, photos, facts, trending } = d;
+  const { site, counts, total, top, leaders, verified, cityName, photo, photos, facts, trending, events } = d;
   const m = mockupOf(site.slug);
   const ink = m?.ink || "#14213d", acc = m?.acc || site.accent || "#b91c1c";
   return (
@@ -100,6 +102,20 @@ export default async function CityDirectory({ params }: { params: { city: string
             <h2 className="font-serif text-[26px] font-black md:text-[32px]">🔥 Trending in {cityName}</h2>
             <p className="mt-1 text-[15px] text-gray-600">The listings readers opened most this month.</p>
             <div className="mt-5 grid gap-5 md:grid-cols-2">{collapseChains(trending).map((b) => <BizCard key={b.id} b={b} acc={acc} />)}</div>
+          </section>
+        )}
+        {events.length > 0 && (
+          <section className="mx-auto max-w-[1160px] px-4 pb-12">
+            <h2 className="font-serif text-[26px] font-black md:text-[32px]">📅 Coming up in {cityName}</h2>
+            <p className="mt-1 text-[15px] text-gray-600">Openings, sales and events posted by local businesses.</p>
+            <div className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {events.map((e) => { const dt = new Date(e.starts_on + "T12:00:00Z"); return (
+                <a key={e.id} href={`/directory/listing/${e.slug}#events`} className="flex gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 transition hover:-translate-y-0.5">
+                  <div className="grid w-14 shrink-0 place-items-center rounded-xl py-2 text-white" style={{ background: acc }}><span className="text-[11px] font-black uppercase">{dt.toLocaleString("en-US", { month: "short", timeZone: "UTC" })}</span><span className="text-[22px] font-black leading-none">{dt.getUTCDate()}</span></div>
+                  <div className="min-w-0"><p className="text-[16px] font-black leading-snug">{e.title}</p><p className="text-[13.5px] text-gray-600">{e.name}{e.time_text ? ` · ${e.time_text}` : ""}</p></div>
+                </a>); })}
+            </div>
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(events.map((e) => eventLd(e, site.domain, site.state))) }} />
           </section>
         )}
         <section id="questions" className="mx-auto grid max-w-[1160px] scroll-mt-24 gap-6 px-4 pb-12 lg:grid-cols-[1fr_1fr]">

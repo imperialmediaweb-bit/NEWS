@@ -21,6 +21,7 @@ import ReviewForm from "@/components/directory/ReviewForm";
 import AskQuestion from "@/components/directory/AskQuestion";
 import { answeredQuestions } from "@/lib/business-qa";
 import { approvedPhotos } from "@/lib/customer-photos";
+import { upcomingEvents, eventLd } from "@/lib/business-events";
 import CustomerPhotoUpload from "@/components/directory/CustomerPhotoUpload";
 import WriteReview from "@/components/directory/WriteReview";
 import RemoveRequest from "@/components/directory/RemoveRequest";
@@ -179,7 +180,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
   const tel = b.phone ? `tel:${b.phone.replace(/[^\d+]/g, "")}` : null;
   const shareText = `${b.name} in ${b.city}: phone, hours and reviews ${url}`;
   // a newspaper feature: full-width bands, alternating paper and cream, one rhythm for all
-  const [qa, cphotos] = await Promise.all([answeredQuestions(b.id).catch(() => []), approvedPhotos(b.id).catch(() => [])]);
+  const [qa, cphotos, events] = await Promise.all([answeredQuestions(b.id).catch(() => []), approvedPhotos(b.id).catch(() => []), upcomingEvents({ businessId: b.id }, 5).catch(() => [])]);
   const band = "biz-band border-t border-black/[.07]";
   const wrap = "mx-auto max-w-[1200px] px-4 py-12 md:py-16";
   const h2 = "pf-display text-[30px] font-black leading-[1.08] tracking-tight md:text-[38px]";
@@ -535,6 +536,22 @@ export default async function BusinessPage({ params, searchParams }: { params: {
             </div>
           </div>
         </section>
+
+        {events.length > 0 && (
+          <section className={`${band} bg-white`} id="events" aria-labelledby="h-events">
+            <div className={wrap}>
+              <Head k="Coming up" id="h-events">Events at {b.name}</Head>
+              <div className="mt-6 grid gap-4 md:grid-cols-2">
+                {events.map((e) => { const d = new Date(e.starts_on + "T12:00:00Z"); return (
+                  <div key={e.id} className="flex gap-4 rounded-2xl bg-[#faf9f6] p-4 ring-1 ring-black/5">
+                    <div className="grid w-16 shrink-0 place-items-center rounded-xl py-2 text-white" style={{ background: acc }}><span className="text-[12px] font-black uppercase">{d.toLocaleString("en-US", { month: "short", timeZone: "UTC" })}</span><span className="text-[26px] font-black leading-none">{d.getUTCDate()}</span></div>
+                    <div><p className="text-[17px] font-black">{e.title}</p>{e.time_text && <p className="text-[14px] text-gray-600">{e.time_text}</p>}{e.description && <p className="mt-1 text-[15px] text-gray-700">{e.description}</p>}</div>
+                  </div>); })}
+              </div>
+            </div>
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(events.map((e) => eventLd(e, site.domain, site.state))) }} />
+          </section>
+        )}
 
         {/* 6a. photos from customers (approved only) */}
         <section className={`${band} bg-white`} id="customer-photos" aria-labelledby="h-cphotos">
