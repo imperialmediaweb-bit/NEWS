@@ -18,7 +18,8 @@ export default function AnalyticsTracker() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           path: pathname,
-          referrer: document.referrer || "",
+          // no referrer (assistants' in-app browsers often send none): keep the utm_source so AI visits are counted
+          referrer: document.referrer || (new URLSearchParams(location.search).get("utm_source") ? `utm:${new URLSearchParams(location.search).get("utm_source")}` : ""),
           title: document.title || "",
           wd: !!(navigator as Navigator & { webdriver?: boolean }).webdriver,
         }),
