@@ -12,6 +12,7 @@ import { generateContent } from "@/data/generate-content";
  */
 export const dynamic = "force-dynamic";
 const ORDER = "https://media-chief.com/order?package=national";
+const REGIONAL = "https://media-chief.com/order?package=regional";
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = siteFromHeaders();
@@ -48,7 +49,7 @@ export default function All50() {
           <h1 className="mt-2 text-[34px] font-black leading-[1.05] md:text-[56px]">Your news on all 49 U.S. state news sites</h1>
           <p className="mt-4 max-w-[760px] text-[18px] opacity-90">One article or press release, published on every state paper of the network, one in each state from {papers[0]?.name} to {papers[papers.length - 1]?.name}. Live within 24 hours, permanent, with a full report of every link.</p>
           <div className="mt-6 flex flex-wrap items-center gap-4">
-            <a href={ORDER} className="px-7 py-4 text-[17px] font-black uppercase tracking-wider" style={{ background: acc }}>Publish on all 50 · $149</a>
+            <a href={ORDER} className="px-7 py-4 text-[17px] font-black uppercase tracking-wider" style={{ background: acc }}>Publish on all 49 · $149</a>
             <span className="text-[15px] opacity-80">One-time payment · under $3 per state · full refund if declined</span>
           </div>
         </div>
@@ -57,7 +58,7 @@ export default function All50() {
         <div className="grid gap-4 md:grid-cols-3">
           {[
             ["49 states, one order", "The same release on every state news site of the network, so readers in every state can find it."],
-            ["Live in 24 hours", "Published within a day, with a report listing all 50 article links for your client or your records."],
+            ["Live in 24 hours", "Published within a day, with a report listing all 49 article links for your client or your records."],
             ["Permanent and labelled", "Stays online for good, labelled as a press release, with your photo or logo and a link to your website."],
           ].map(([t, d]) => (
             <div key={t} className="border-t-[5px] bg-white p-5 shadow-sm" style={{ borderColor: acc }}><b className="block text-[18px]">{t}</b><p className="mt-2 text-[15.5px] text-gray-700">{d}</p></div>
@@ -74,13 +75,14 @@ export default function All50() {
           </div>
         </section>
         <div className="mt-10 flex flex-col items-start justify-between gap-4 p-6 text-white sm:flex-row sm:items-center" style={{ background: ink }}>
-          <p className="text-[18px]"><b>Only need {site.state}?</b> Publish on {site.name} alone for $49.</p>
-          <div className="flex gap-3">
+          <p className="text-[18px]"><b>Not all 49?</b> Publish on {site.name} alone for $49, or on 10 papers of one region (Northeast, Midwest, South or West) for $94.</p>
+          <div className="flex flex-wrap gap-3">
             <a href="/press-release" className="border border-white/60 px-5 py-3 font-black">{site.state} only · $49</a>
-            <a href={ORDER} className="px-5 py-3 font-black" style={{ background: acc }}>All 50 · $149</a>
+            <a href={REGIONAL} className="border border-white/60 px-5 py-3 font-black">One region, 10 papers · $94</a>
+            <a href={ORDER} className="px-5 py-3 font-black" style={{ background: acc }}>All 49 · $149</a>
           </div>
         </div>
-        <p className="mt-6 text-[13px] text-gray-500">National orders are processed by MediaChief, the publisher of the network.</p>
+        <p className="mt-6 text-[13px] text-gray-500">National and regional orders are processed by MediaChief, the publisher of the network.</p>
       </main>
       <Footer site={site} about={generateContent(site).footerAbout} />
     </>

@@ -23,6 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const ROWS: [string, string, string][] = [
   ["This network, one state", "$49", "Published as a news-style article on one statewide news site, permanent, live usually within 30 minutes, up to 3 photos, URL report"],
+  ["This network, one region (10 papers)", "$94", "The release on 10 state news sites of one region: Northeast, Midwest, South or West, PDF report with all URLs"],
   ["This network, all 49 states", "$149", "The release on all 49 state news sites (one per state), each version rewritten, PDF report with all 49 URLs"],
   ["EIN Presswire", "$149 single (about $50–71 each in packs)", "Wire distribution to news feeds and partner sites"],
   ["PR Newswire", "$350–445 local, $805+ national, plus $195/year membership", "Cision wire distribution, newsroom feeds, AP and media databases"],

@@ -44,6 +44,7 @@ export function prOffersHtml(site: SiteConfig) {
 <ul style="margin:0 0 10px;padding-left:20px">${[
     `<b>Press release, ${usd(one)}</b> in ${site.name} (<a href="${d}/press-release">publish now</a>)`,
     `<b>Sponsored article, ${usd(sp)}</b> in ${site.name} (<a href="${d}/sponsored-posts">publish now</a>)`,
+    `<b>One region, $94:</b> the same release on 10 state news sites of one region (Northeast, Midwest, South or West)`,
     `<b>Whole network, ${usd(net)}:</b> the same release on all 49 of our state news sites`,
   ].map(li).join("")}</ul>
 <p style="margin:0 0 4px"><b>Monthly plans for agencies</b> (each article on all 49 papers, cancel anytime)</p>
