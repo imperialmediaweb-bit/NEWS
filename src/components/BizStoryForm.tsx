@@ -47,6 +47,11 @@ export default function BizStoryForm({ mode, price, acc, siteName, prefill, rewa
     f.set("title", mode === "owner_interview" ? `Meet the owner: ${owner} of ${biz} in ${city}` : `${biz} opens in ${city} on ${a.date || "opening day"}`);
     f.set("body", body);
     setBusy(true);
+    // where the buyer came from (first page of this visit and its referrer), as on the other order forms
+    try {
+      const first = JSON.parse(sessionStorage.getItem("dir_src") || "null") as { ref: string; page: string } | null;
+      f.set("src", JSON.stringify({ ref: first?.ref || document.referrer, landing: first?.page || location.href }).slice(0, 1500));
+    } catch { /* no storage */ }
     const r = await fetch("/api/paid/checkout", { method: "POST", body: f });
     const j = await r.json().catch(() => ({}));
     if (j.url) { window.location.href = j.url; return; }

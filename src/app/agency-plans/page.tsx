@@ -32,6 +32,9 @@ export default function AgencyPlans({ searchParams }: { searchParams: { paid?: s
       source={`${site.name} · agency plans`}
       offer={{ name: `${a.name} press release plan`, cents: a.cents, audience: "PR agencies" }}
       faqs={[
+        ["Which agencies use these plans?", "PR agencies placing client announcements, web design and SEO studios adding news coverage for their clients, and marketing agencies with local clients in several states. Agencies already ordering on the network include PR firms in Las Vegas and web studios working for contractors."],
+        ["How much does it cost per placement?", `${a.name} is ${usd(a.cents)} for 1 article on all 49 papers, about $2.60 a placement; ${d.name} is ${usd(d.cents)} for 8 articles, 392 placements, about $2 each.`],
+        ["How fast do clients get their links?", "Each article goes live on its first paper usually within 30 minutes, and on the other 48 papers within 24 hours, with a complete PDF report of the links."],
         ["Is it white label?", "Yes. Upload your logo in your panel: the publication report, the article PDF and the monthly report carry your name and logo only, ready to forward to your client. The newspapers' names stay in the links, since that is where the article is published."],
         ["Do you accept casino and betting releases?", "Yes, for operators licensed in the state, at double rate: a casino, betting or 18+ article counts as 2 articles of your plan ($299 on all 49 papers when bought apart), and carries the line \"21+. Gambling problem? Call 1-800-GAMBLER.\""],
         ["How do we send articles?", "After payment you get a private link to your agency page. That is your agency panel: you pick the newspaper from the list of 50, paste the text, add a photo and send it. It goes live in about 30 minutes and you get the link by email, with a certificate and a delivery report. The page shows how many articles you have left this month."],
@@ -50,6 +53,11 @@ export default function AgencyPlans({ searchParams }: { searchParams: { paid?: s
         <h2 className="text-[24px] font-black">Choose a plan</h2>
         <p className="mt-2 text-[15.5px]"><b>Every plan includes:</b> your own agency panel · white-label PDF reports with your logo · each article as a PDF to forward · a monthly report · extra articles on all 49 papers for $149 whenever you need them.</p>
         <a href="#network" className="mt-2 inline-block text-[15px] font-semibold underline">See the 49 newspapers in the network ↓</a>
+        <div className="mt-5 grid gap-3 text-[15px] sm:grid-cols-3">
+          {[["🏢", "PR agencies", "Client announcements, awards and launches, with a white-label report to forward."], ["🖥️", "Web design and SEO studios", "News coverage for the businesses you build sites for, on a real state news site."], ["📣", "Marketing agencies", "Local clients in several states, one panel, one monthly invoice."]].map(([i, t, x]) => (
+            <div key={t} className="rounded-2xl bg-white p-4 ring-1 ring-black/10"><b className="block text-[16px]"><span aria-hidden>{i} </span>{t}</b><span className="text-gray-700">{x}</span></div>
+          ))}
+        </div>
         <div className="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
           {AGENCY_PLANS.map((p) => (
             <form key={p.id} method="post" action="/api/agency/checkout" className="flex flex-col border-2 border-gray-900 bg-white p-5">

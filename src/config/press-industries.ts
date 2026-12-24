@@ -127,7 +127,7 @@ export function pressPageFor(category: string): string {
 /** Law firms keep their hand-made state page; this is their entry for the town pages. */
 export const LAW_FIRMS_INDUSTRY: Industry = {
   slug: "law-firms", name: "Law firms", who: "law firms and attorneys", icon: "⚖️",
-  topics: [["🏆", "Verdicts and settlements", "A case result the client agreed to make public, with the court and the year."], ["👩‍⚖️", "New attorneys and partners", "A lawyer joins the firm or is named partner."], ["🏢", "New offices and practice areas", "A new location or a new area of law."], ["🎖️", "Awards and rankings", "Super Lawyers, Best Lawyers, bar association honors."]],
+  topics: [["🏆", "Verdicts and settlements", "A case result the client agreed to make public, with the court and the year."], ["👩‍⚖️", "New attorneys and partners", "A lawyer joins the firm or is named partner."], ["🏢", "New offices and practice areas", "A new location or a new area of law."], ["🎖️", "Awards and rankings", "Super Lawyers, Best Lawyers, bar association honors."], ["📄", "Lawsuits filed", "A complaint the firm filed, written as allegations, with the court."]],
   rule: "Attorney advertising rules apply: the release is labelled \"Attorney Advertising\" and \"Prior results do not guarantee a similar outcome\" when it mentions case results.",
   faqs: [["Can a law firm announce a verdict or settlement?", "Yes, if the client agreed to make it public. Say the court and the year, and avoid promises about future results."], ["Can a firm announce a lawsuit it filed?", "Yes, written as allegations: what the complaint says, the court, and that the claims have not been proven."]],
   storiesPattern: "\\m(court|lawsuit|attorney|judge|law firm|legal)\\M",
