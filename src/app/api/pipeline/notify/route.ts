@@ -52,7 +52,14 @@ export async function POST(req: NextRequest) {
        LIMIT 500`
     );
 
-    if (articles.length === 0) {
+    // Directory listings added or changed by their owners in the same window (new, claimed,
+    // edited): Bing, and through it ChatGPT search, hears of them right away.
+    const { rows: listings } = await pool.query(
+      `SELECT b.slug, b.site_slug FROM businesses b
+        WHERE b.status = 'active' AND b.claimed = true AND b.updated_at > NOW() - INTERVAL '3 hours'
+        LIMIT 500`).catch(() => ({ rows: [] as { slug: string; site_slug: string }[] }));
+    const { sites: siteMap } = await import("@/config/sites");
+    if (articles.length === 0 && listings.length === 0) {
       await logRunEnd(runId, 0, 0, Date.now() - startTime);
       return NextResponse.json({ message: "No new articles to notify", count: 0 });
     }
@@ -66,6 +73,12 @@ export async function POST(req: NextRequest) {
         urlsByDomain.set(domain, []);
       }
       urlsByDomain.get(domain)!.push(url);
+    }
+    for (const l of listings) {
+      const domain = siteMap[l.site_slug]?.domain;
+      if (!domain) continue;
+      if (!urlsByDomain.has(domain)) urlsByDomain.set(domain, []);
+      urlsByDomain.get(domain)!.push(`https://${domain}/directory/listing/${l.slug}`);
     }
 
     let totalNotified = 0;
