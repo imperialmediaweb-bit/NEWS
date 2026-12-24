@@ -25,6 +25,7 @@ export default function ObituarySubmitPage({ searchParams }: { searchParams: { p
         <p className="mt-3 text-[17px] text-gray-700">
           Honor a loved one with an obituary on {site.name} for {price}, with a photo. It stays on the site permanently and can be shared with family and friends.
         </p>
+        <p className="mt-2 text-[15px]"><a href="/compare/obituary-cost" className="underline">How much does an obituary cost in {site.state}? Newspaper prices compared ›</a></p>
         {searchParams.paid && <p className="mt-6 rounded bg-green-50 p-4 font-semibold text-green-900">Payment received, thank you. We will publish the obituary within one business day.</p>}
         {searchParams.cancelled && <p className="mt-6 rounded bg-yellow-50 p-4 text-yellow-900">Payment was cancelled; nothing was charged.</p>}
         <div className="mt-8"><PaidForm product="obituary" price={price} siteName={site.name} accent={site.accent || "#b91c1c"} /></div>

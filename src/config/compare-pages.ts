@@ -49,10 +49,10 @@ export const COMPARE_PAGES: ComparePage[] = [
     slug: "obituary-cost",
     title: "How Much Does an Obituary Cost in {S}? (2026 Prices)",
     h1: "How much does an obituary cost in {S}?",
-    description: "Newspaper obituaries usually cost $200 to $500 or more, priced by the line. On {P}, a {S} news site, an obituary with a photo is ${OBIT}, permanent and online the same day.",
+    description: "Newspaper obituaries usually cost $200 to $500 or more, priced by the line. On {P}, a {S} news site, an obituary with a photo is ${OBIT}, permanent, online within one business day.",
     answer: "A newspaper obituary usually costs $200 to $500, and big-city papers charge more: they price by the line (often around $10 a line) or by package, and Chicago Tribune packages run $360 to $660. On {P}, a statewide {S} news site, an obituary with a photo costs ${OBIT}, stays online permanently and can be shared with family and friends by link.",
     rows: [
-      ["{P}", "${OBIT}", "Online obituary with photo on a statewide news site, permanent, shareable link, guest wishes"],
+      ["{P}", "${OBIT}", "Online obituary with photo on a statewide news site, permanent, shareable link"],
       ["Typical local newspaper (print + online)", "$200–500", "Priced by the line, often about $10 a line; photos extra"],
       ["Large metro newspaper", "$360–660+", "Example: Chicago Tribune two-column packages, Dec 2026"],
       ["Funeral home website", "Usually included", "Online only, on the funeral home's own site"],
@@ -60,7 +60,7 @@ export const COMPARE_PAGES: ComparePage[] = [
     faqs: [
       ["Why do newspaper obituaries cost so much?", "Print space is priced by the line or column inch, and photos, longer text and Sunday editions cost extra. A 15-line notice at $10 a line is $150 before a photo."],
       ["Can I publish an obituary online only?", "Yes. On {P} the obituary is published online on a statewide news site with a photo, permanently, for ${OBIT}."],
-      ["How long does it take?", "It is reviewed and published usually the same day."],
+      ["How long does it take?", "It is reviewed by our staff and published within one business day."],
       ["Can family members share it?", "Yes, every obituary has its own link to share by text, email or social media."],
       ["Where do the newspaper prices come from?", "From funeral directors' published estimates and newspapers' own price pages, checked " + CHECKED + ". Prices vary by paper."],
     ],
@@ -138,5 +138,5 @@ export const COMPARE_PAGES: ComparePage[] = [
 ];
 
 /** Pages go live one at a time, after review. */
-export const LIVE = ["press-release-distribution"];
+export const LIVE = ["press-release-distribution", "obituary-cost"];
 export const comparePage = (slug: string) => (LIVE.includes(slug) && COMPARE_PAGES.find((p) => p.slug === slug)) || null;

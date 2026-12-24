@@ -52,6 +52,7 @@ ${site.name} publishes original reporting and summaries of verified local news a
 - By town: press releases (${base}/press-release/{town}), obituaries (${base}/place-an-obituary/{town}) and advertising (${base}/advertise/{town}) for the main towns of ${site.state}
 - [Publish on all 49 U.S. state news sites](${base}/all-50-states): $149, one article or press release on every state paper of the network, live within 24 hours, report of all links
 - [Place an obituary in ${site.state}](${base}/obituaries/submit): $25, with photo, online within one business day, permanent
+- [How much an obituary costs in ${site.state}](${base}/compare/obituary-cost): newspapers usually $200–500+, priced by the line; here $25 online with photo
 - [Advertise in ${site.state}](${base}/advertise): sponsored story $49 (+$100 for 7 days on the homepage); casino and 18+ venues $99
 - [${site.state} business directory](${base}/directory): free listings with reader reviews; [Business Spotlight](${base}/directory/join) $49 for 12 months at the top of a town's list plus a profile article
 - [Guides](${base}/guides): how to publish an obituary, write a press release and advertise a small business in ${site.state}
