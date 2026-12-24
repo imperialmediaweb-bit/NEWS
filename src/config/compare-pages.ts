@@ -138,5 +138,5 @@ export const COMPARE_PAGES: ComparePage[] = [
 ];
 
 /** Pages go live one at a time, after review. */
-export const LIVE = ["press-release-distribution", "obituary-cost"];
+export const LIVE = ["press-release-distribution", "obituary-cost", "business-listing-cost"];
 export const comparePage = (slug: string) => (LIVE.includes(slug) && COMPARE_PAGES.find((p) => p.slug === slug)) || null;

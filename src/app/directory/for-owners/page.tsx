@@ -67,7 +67,7 @@ export default async function ForOwners() {
         <div className="mt-4 grid gap-4 md:grid-cols-2">{["deal", "photos"].map((id) => <Card key={id} id={id} />)}</div>
         <div className="mt-12"><OwnerIdeas acc={acc} /></div>
         <p className="mt-12 text-[14.5px] text-gray-600">Already listed? Everything above is also in your <a href="/directory/owner" className="font-bold underline">owner account</a>. Questions? Reply to any email from us.</p>
-        <div className="mx-auto max-w-5xl px-4"><GuideTestimonials siteSlug={site.slug} /></div>
+        <div className="mx-auto max-w-5xl px-4"><GuideTestimonials siteSlug={site.slug} /><p className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[15px]"><a href="/get-recommended-by-chatgpt" className="underline">How to get found on ChatGPT ›</a><a href="/compare/business-listing-cost" className="underline">Free listing vs Yelp: what it costs ›</a></p></div>
       </main>
       <Footer site={site} about={content.footerAbout} />
     </div>
