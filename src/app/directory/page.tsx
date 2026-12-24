@@ -1,4 +1,5 @@
 import DirectoryNav from "@/components/directory/DirectoryNav";
+import DotMap from "@/components/directory/DotMap";
 import type { Metadata } from "next";
 import ProfileFx from "@/components/directory/ProfileFx";
 import Ic from "@/components/directory/Ic";
@@ -32,7 +33,16 @@ export default async function DirectoryHub({ searchParams }: { searchParams: { q
   const site = siteFromHeaders();
   await dirSchema();
   const [counts, cities, featured] = await Promise.all([categoryCounts(site.slug), topCities(site.slug, 36), listBusinesses(site.slug, { limit: 6 })]);
-  const q = (searchParams.q || "").trim().slice(0, 80), where = (searchParams.where || "").trim().slice(0, 60);
+  let q = (searchParams.q || "").trim().slice(0, 80), where = (searchParams.where || "").trim().slice(0, 60);
+  // plain-language search, no AI: "plumber in austin near me" -> plumber + town Austin
+  if (q) {
+    q = q.replace(/\b(near me|nearby|close to me|best|cheap|good|top rated|open now|please|i need( a| an)?|looking for( a| an)?)\b/gi, " ").replace(/\s+/g, " ").trim();
+    if (!where) {
+      const town = [...cities].sort((a, b) => b.city.length - a.city.length).find((c) => new RegExp(`\\b${c.city.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(q));
+      if (town) { where = town.city; q = q.replace(new RegExp(`\\b(in |near |around )?${town.city}\\b`, "i"), " ").replace(/\s+/g, " ").trim(); }
+    }
+    q = q.replace(/\b(in|near|around)$/i, "").trim() || q;
+  }
   let results: Awaited<ReturnType<typeof listBusinesses>> = [];
   if (q) {
     const args: unknown[] = [site.slug, `%${q.toLowerCase()}%`];
@@ -51,6 +61,18 @@ export default async function DirectoryHub({ searchParams }: { searchParams: { q
   // businesses added by their owners in the last 30 days
   const { rows: fresh } = q ? { rows: [] } : await pool.query<{ name: string; slug: string; city: string; category: string }>(
     `SELECT name, slug, city, category FROM businesses WHERE site_slug = $1 AND status = 'active' AND source = 'owner' AND created_at > now() - interval '30 days' ORDER BY created_at DESC LIMIT 8`, [site.slug]).catch(() => ({ rows: [] }));
+  const [{ rows: trending }, { rows: topRated }] = q ? [{ rows: [] }, { rows: [] }] as never : await Promise.all([
+    // most-viewed listings this week (real visits)
+    pool.query(`SELECT b.*, count(*)::int AS views FROM page_views pv JOIN sites s ON s.id = pv.site_id
+       JOIN businesses b ON b.site_slug = s.slug AND pv.path = '/directory/listing/' || b.slug
+      WHERE s.slug = $1 AND pv.created_at > now() - interval '7 days' AND b.status = 'active'
+      GROUP BY b.id ORDER BY views DESC LIMIT 6`, [site.slug]).catch(() => ({ rows: [] })),
+    // best average from reviews written in the last 30 days
+    pool.query(`SELECT b.*, round(avg(r.rating)::numeric, 1) AS recent_avg, count(*)::int AS recent_n FROM business_reviews r JOIN businesses b ON b.id = r.business_id
+      WHERE b.site_slug = $1 AND b.status = 'active' AND NOT r.hidden AND r.verified AND r.created_at > now() - interval '30 days'
+      GROUP BY b.id ORDER BY avg(r.rating) DESC, count(*) DESC LIMIT 6`, [site.slug]).catch(() => ({ rows: [] })),
+  ]);
+  const c0 = cities[0];
   const chips = ["plumbers", "restaurants", "dentists", "roofers", "auto-repair", "lawyers"].map((c) => DIR_CATEGORIES.find((x) => x.slug === c)).filter(Boolean) as typeof DIR_CATEGORIES;
   const H2 = ({ children }: { children: React.ReactNode }) => <h2 className="pf-display flex items-center gap-3 text-[26px] font-black md:text-[30px]" style={{ color: ink }}><span className="h-7 w-[5px] rounded" style={{ background: acc }} />{children}</h2>;
   return (
@@ -60,20 +82,25 @@ export default async function DirectoryHub({ searchParams }: { searchParams: { q
       <DirectoryNav site={site} home />
       <section className="relative overflow-hidden text-white" style={{ background: ink }}>
         <div aria-hidden className="absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full opacity-25 blur-3xl" style={{ background: acc }} />
-        <div className="relative mx-auto max-w-[1150px] px-4 py-12 md:py-16">
-          <p className="text-[13px] font-black uppercase tracking-[.22em] opacity-80">{site.name} · Business Guide</p>
-          <h1 className="pf-display mt-3 max-w-[820px] text-[38px] font-black leading-[1.03] md:text-[64px]">Find local businesses in {site.state}</h1>
-          <p className="mt-4 max-w-[720px] text-[17.5px] opacity-90">{total > 0 ? `${total.toLocaleString("en-US")} businesses in ${cities.length >= 36 ? "hundreds of" : cities.length} ${site.state} towns` : `${site.state} businesses`}: phone numbers, hours, an honest score and reviews from real readers.</p>
-          <form action="/directory" className="mt-7 flex max-w-[860px] flex-col gap-2 rounded-2xl bg-white p-2 shadow-[0_24px_60px_-20px_rgba(0,0,0,.6)] sm:flex-row">
-            <input name="q" defaultValue={q} placeholder="What do you need? Plumber, pizza, dentist…" className="min-w-0 flex-1 rounded-xl px-4 py-3.5 text-[16px] text-gray-900 outline-none" aria-label="What are you looking for?" />
-            <input name="where" defaultValue={where} placeholder="Which town?" className="rounded-xl border-t border-gray-200 px-4 py-3.5 text-[16px] text-gray-900 outline-none sm:w-[220px] sm:border-l sm:border-t-0" aria-label="Where?" />
-            <button className="pf-btn rounded-xl px-7 py-3.5 text-[16px] font-black text-white" style={{ background: acc }}>Search</button>
-          </form>
-          <div className="mt-5 flex flex-wrap items-center gap-2 text-[14px]">
-            <span className="opacity-75">Popular:</span>
-            {chips.map((c) => <a key={c.slug} href={`/directory/category/${c.slug}`} className="rounded-full bg-white/10 px-3.5 py-1.5 font-bold ring-1 ring-white/25 hover:bg-white/20">{c.name}</a>)}
+        <div className="relative mx-auto grid max-w-[1150px] items-center gap-8 px-4 py-10 md:py-14 lg:grid-cols-[1.15fr_.85fr]">
+          <div>
+            <p className="text-[13px] font-black uppercase tracking-[.22em] opacity-80">{site.name} · Business Guide</p>
+            <h1 className="pf-display mt-3 text-[38px] font-black leading-[1.03] md:text-[60px]">Find anyone in {site.state}.</h1>
+            <p className="mt-3 max-w-[620px] text-[17.5px] opacity-90">{total > 0 ? `${total.toLocaleString("en-US")} businesses in ${cities.length >= 36 ? "hundreds of" : cities.length} ${site.state} towns` : `${site.state} businesses`}, with phone numbers, hours, an honest score and reviews from real readers. Type it the way you&apos;d say it.</p>
+            <form action="/directory" className="mt-6 flex flex-col gap-2 rounded-2xl bg-white p-2 shadow-[0_24px_60px_-20px_rgba(0,0,0,.6)] sm:flex-row">
+              <input name="q" defaultValue={searchParams.q || ""} placeholder={`Plumber in ${c0?.city || "my town"}, pizza, dentist…`} className="min-w-0 flex-1 rounded-xl px-4 py-3.5 text-[16px] text-gray-900 outline-none" aria-label="What are you looking for?" />
+              <input name="where" defaultValue={searchParams.where || ""} placeholder="Town (optional)" className="rounded-xl border-t border-gray-200 px-4 py-3.5 text-[16px] text-gray-900 outline-none sm:w-[170px] sm:border-l sm:border-t-0" aria-label="Where?" />
+              <button className="pf-btn rounded-xl px-7 py-3.5 text-[16px] font-black text-white" style={{ background: acc }}>Search</button>
+            </form>
+            <div className="mt-4 flex flex-wrap gap-2 text-[14px]">
+              {c0 && <a href={`/directory/${c0.city_slug}/open-now`} className="rounded-full bg-white/10 px-3.5 py-1.5 font-bold ring-1 ring-white/25 hover:bg-white/20"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-400" />Open now</a>}
+              <a href="#top-rated" className="rounded-full bg-white/10 px-3.5 py-1.5 font-bold ring-1 ring-white/25 hover:bg-white/20">★ Top rated</a>
+              {c0 && <a href={`/directory/${c0.city_slug}/plumbers#quotes`} className="rounded-full bg-white/10 px-3.5 py-1.5 font-bold ring-1 ring-white/25 hover:bg-white/20">Get 3 free quotes</a>}
+              <a href="/directory/deals" className="rounded-full bg-white/10 px-3.5 py-1.5 font-bold ring-1 ring-white/25 hover:bg-white/20">🏷️ Deals</a>
+              {chips.slice(0, 4).map((c) => <a key={c.slug} href={`/directory/category/${c.slug}`} className="rounded-full px-3 py-1.5 font-semibold opacity-85 hover:bg-white/10">{c.name}</a>)}
+            </div>
           </div>
-          <div className="mt-6 flex flex-wrap gap-3"><a href="/directory/join" className="inline-block rounded-full border border-white/50 px-5 py-2.5 text-[14px] font-bold hover:bg-white/10">Own a business? Add or claim it free ›</a><a href="/directory/deals" className="inline-block rounded-full border border-white/50 px-5 py-2.5 text-[14px] font-bold hover:bg-white/10">Local deals ›</a></div>
+          <div className="hidden lg:block"><DotMap site={site.slug} towns={cities} acc={acc} /></div>
         </div>
       </section>
       <div className="bg-[#f6f5f1]">
@@ -82,6 +109,28 @@ export default async function DirectoryHub({ searchParams }: { searchParams: { q
           <section className="mb-12">
             <H2>{results.length} result{results.length === 1 ? "" : "s"} for “{q}”{where ? ` in ${where}` : ""}</H2>
             <div className="mt-5 grid gap-5 md:grid-cols-2">{collapseChains(results).map((b) => <BizCard key={b.id} b={b} acc={acc} showCity tz={tz} />)}</div>
+          </section>
+        )}
+        {!q && c0 && (
+          <section className="mb-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {([
+              [`/directory/${c0.city_slug}/plumbers#quotes`, "📝", "Get 3 free quotes", "Describe the job once; up to 3 local businesses reply."],
+              [`/directory/${c0.city_slug}/open-now`, "🟢", "Open right now", `What's open this minute in ${c0.city} and other towns.`],
+              ["#top-rated", "⭐", "Top rated this month", "The best scores from reviews written in the last 30 days."],
+              ["#new", "✨", "New in town", "Businesses their owners added in the last 30 days."],
+            ] as const).map(([href, ic, t, d]) => (
+              <a key={t} data-spot href={href} className="group flex items-start gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 hover:ring-black/20">
+                <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[20px]" style={{ background: `${acc}14` }}>{ic}</span>
+                <span><b className="pf-display block text-[18px] leading-tight">{t} <span className="opacity-40 transition group-hover:translate-x-0.5">›</span></b><span className="mt-0.5 block text-[13.5px] text-gray-600">{d}</span></span>
+              </a>
+            ))}
+          </section>
+        )}
+        {!q && trending.length > 0 && (
+          <section className="mb-12" data-fx="reveal">
+            <H2>🔥 Trending in {site.state} this week</H2>
+            <p className="mt-1 text-[15px] text-gray-600">The listings readers opened most in the last 7 days.</p>
+            <div className="mt-5 grid gap-5 md:grid-cols-2">{collapseChains(trending as never[]).map((b: never) => <BizCard key={(b as { id: number }).id} b={b} acc={acc} showCity tz={tz} />)}</div>
           </section>
         )}
         {!q && cities.length > 0 && (
@@ -123,8 +172,15 @@ export default async function DirectoryHub({ searchParams }: { searchParams: { q
             <div className="mt-4 flex flex-wrap gap-2">{cities.map((c) => <a key={c.city_slug} href={`/directory/${c.city_slug}`} className="rounded-full border border-gray-300 bg-white px-3.5 py-1.5 text-[14px] font-semibold hover:border-gray-900">{c.city} <span className="text-gray-500">{c.n.toLocaleString("en-US")}</span></a>)}</div>
           </section>
         )}
+        {!q && topRated.length > 0 && (
+          <section id="top-rated" className="mb-12 scroll-mt-24" data-fx="reveal">
+            <H2>⭐ Top rated this month</H2>
+            <p className="mt-1 text-[15px] text-gray-600">From reviews written in the last 30 days by readers who confirmed their email.</p>
+            <div className="mt-5 grid gap-5 md:grid-cols-2">{collapseChains(topRated as never[]).map((b: never) => <BizCard key={(b as { id: number }).id} b={b} acc={acc} showCity tz={tz} />)}</div>
+          </section>
+        )}
         {fresh.length > 0 && (
-          <section className="mb-12" data-fx="reveal">
+          <section id="new" className="mb-12 scroll-mt-24" data-fx="reveal">
             <H2>New this month</H2>
             <p className="mt-1 text-[15px] text-gray-600">Businesses added by their owners in the last 30 days.</p>
             <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
