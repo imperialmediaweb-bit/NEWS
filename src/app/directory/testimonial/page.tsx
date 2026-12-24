@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import pool from "@/lib/db";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { testimonialSig } from "@/lib/guide-testimonials";
+import VoiceTextarea from "@/components/VoiceTextarea";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
@@ -32,7 +33,7 @@ export default async function TestimonialPage({ searchParams }: { searchParams: 
               <label className="block text-[14px] font-semibold">How would you rate the guide?
                 <select name="rating" defaultValue="" className={input}><option value="">No rating</option>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{"★".repeat(n)} ({n})</option>)}</select>
               </label>
-              <label className="block text-[14px] font-semibold">Your experience<textarea name="body" required minLength={20} maxLength={800} rows={5} className={input} /></label>
+              <label className="block text-[14px] font-semibold">Your experience <span className="font-normal text-gray-500">(type, or tap the microphone and just talk)</span><VoiceTextarea name="body" minLength={20} maxLength={800} rows={5} className={input} /></label>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-[14px] font-semibold">Your name<input name="name" required maxLength={80} className={input} /></label>
                 <label className="block text-[14px] font-semibold">Your role (optional)<input name="role" maxLength={80} placeholder="Owner" className={input} /></label>
