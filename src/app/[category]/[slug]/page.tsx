@@ -250,9 +250,13 @@ const getArticleData = cache(async (siteSlug: string, articleSlug: string, domai
 
     // business stories: an offer to companies with news of their own (press release, $49)
     const prState = sites[siteSlug]?.state || "";
-    const prBox = !isSponsored && /business/i.test(String(article.category || ""))
-      ? `\n<aside class="pr-offer"><b>Have company news in ${esc(prState)}?</b> Publish your press release on ${esc(sites[siteSlug]?.name || "")}, live within one business day. <a href="/press-release">Publish a press release ›</a></aside>`
-      : "";
+    // every news story (many readers arrive from ChatGPT and other assistants): one short line for
+    // businesses and organizations with news of their own; the wording follows the section
+    const prName = esc(sites[siteSlug]?.name || "");
+    const prBox = isSponsored ? ""
+      : /business/i.test(String(article.category || ""))
+        ? `\n<aside class="pr-offer"><b>Have company news in ${esc(prState)}?</b> Publish your press release on ${prName}, live usually within 30 minutes: $49, or $149 on all 49 state news sites. <a href="/press-release">Publish a press release ›</a></aside>`
+        : `\n<aside class="pr-offer"><b>Have news from your business or organization in ${esc(prState)}?</b> Share it with ${prName} readers: a press release or sponsored story is $49, live usually within 30 minutes. <a href="/press-release">Publish your news ›</a></aside>`;
 
     // one useful link into the town's business guide (not on paid placements)
     const dirBox = isSponsored ? "" : await directoryLinkBox(siteSlug, place, String(article.title || ""), String(article.content || ""), placeLabel).catch(() => "");
@@ -409,6 +413,8 @@ export default async function ArticlePage({
     publisher: {
       "@type": "NewsMediaOrganization",
       name: site.name,
+      url: `https://${site.domain}`,
+      publishingPrinciples: `https://${site.domain}/editorial-policy`,
       logo: {
         "@type": "ImageObject",
         url: `https://${site.domain}/api/favicon?site=${site.slug}`,

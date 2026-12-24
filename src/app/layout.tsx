@@ -123,9 +123,17 @@ export default function RootLayout({
       url: `https://${site.domain}/api/favicon?site=${site.slug}`,
     },
     sameAs: [],
+    // trust pages search engines and AI assistants read to judge a news source
+    publishingPrinciples: `https://${site.domain}/editorial-policy`,
+    ethicsPolicy: `https://${site.domain}/ethics`,
+    correctionsPolicy: `https://${site.domain}/corrections`,
+    actionableFeedbackPolicy: `https://${site.domain}/contact`,
+    masthead: `https://${site.domain}/team`,
+    areaServed: { "@type": "State", name: site.state },
     parentOrganization: {
       "@type": "Organization",
       name: "MediaChief",
+      url: "https://media-chief.com",
       description: "A network of 49 state news publications covering local news across the United States.",
     },
     address: {

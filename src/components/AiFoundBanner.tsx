@@ -26,6 +26,7 @@ export default function AiFoundBanner({ kind, acc, ink, claimHref }: { kind: "li
           : <>You came here from <b>{ai}</b>. What you publish here goes on the same pages {ai} reads and cites.</>}
       </p>
       {kind === "listing" && claimHref && <a href={claimHref} className="rounded-full bg-white px-4 py-2 text-[14px] font-black" style={{ color: ink }}>Claim it free ›</a>}
+      {kind === "listing" && !claimHref && <a href="/directory/for-owners" className="rounded-full bg-white px-4 py-2 text-[14px] font-black" style={{ color: ink }}>Own a business? Get found like this ›</a>}
     </div>
   );
 }
