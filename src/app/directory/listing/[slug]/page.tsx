@@ -20,6 +20,8 @@ import { BizCard, Crumbs, OsmCredit, Stars } from "@/components/directory/parts"
 import ReviewForm from "@/components/directory/ReviewForm";
 import AskQuestion from "@/components/directory/AskQuestion";
 import { answeredQuestions } from "@/lib/business-qa";
+import { approvedPhotos } from "@/lib/customer-photos";
+import CustomerPhotoUpload from "@/components/directory/CustomerPhotoUpload";
 import WriteReview from "@/components/directory/WriteReview";
 import RemoveRequest from "@/components/directory/RemoveRequest";
 import AskBiz from "@/components/directory/AskBiz";
@@ -177,7 +179,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
   const tel = b.phone ? `tel:${b.phone.replace(/[^\d+]/g, "")}` : null;
   const shareText = `${b.name} in ${b.city}: phone, hours and reviews ${url}`;
   // a newspaper feature: full-width bands, alternating paper and cream, one rhythm for all
-  const qa = await answeredQuestions(b.id).catch(() => []);
+  const [qa, cphotos] = await Promise.all([answeredQuestions(b.id).catch(() => []), approvedPhotos(b.id).catch(() => [])]);
   const band = "biz-band border-t border-black/[.07]";
   const wrap = "mx-auto max-w-[1200px] px-4 py-12 md:py-16";
   const h2 = "pf-display text-[30px] font-black leading-[1.08] tracking-tight md:text-[38px]";
@@ -531,6 +533,24 @@ export default async function BusinessPage({ params, searchParams }: { params: {
                 </div>
               </aside>
             </div>
+          </div>
+        </section>
+
+        {/* 6a. photos from customers (approved only) */}
+        <section className={`${band} bg-white`} id="customer-photos" aria-labelledby="h-cphotos">
+          <div className={wrap}>
+            <Head k="From customers" id="h-cphotos">Photos of {b.name}</Head>
+            {cphotos.length > 0 && (
+              <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                {cphotos.map((p) => (
+                  <figure key={p.id} className="overflow-hidden rounded-2xl bg-gray-100 ring-1 ring-black/5">
+                    <img src={p.url} alt={p.caption || `Photo of ${b.name}`} loading="lazy" className="aspect-square w-full object-cover" />
+                    <figcaption className="px-3 py-2 text-[13px] text-gray-600">{p.caption ? `${p.caption} · ` : ""}by {p.author}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
+            <div className="mt-5">{cphotos.length === 0 && <p className="mb-3 text-[15.5px] text-gray-600">Been here? Share a photo; it appears once the business approves it.</p>}<CustomerPhotoUpload businessId={b.id} name={b.name} acc={acc} /></div>
           </div>
         </section>
 
