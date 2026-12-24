@@ -30,6 +30,8 @@ export async function GET(req: NextRequest) {
   const reports = await sendMonthlyReports().catch(() => 0);
   // follow-ups to free owners: off until NEWSLETTER_POSTAL_ADDRESS is set
   const followups = await sendOwnerDrip().catch(() => 0);
+  // one reminder for orders filled in but not paid (1-48 h old)
+  await (await import("@/lib/abandoned-orders")).remindAbandoned().catch(() => 0);
   // "this month in your field": at most monthly, only when something happened
   const monthly = await sendOwnerMonthly().catch(() => 0);
   // invitations to imported businesses: INVITES_PER_DAY a day (default 5)

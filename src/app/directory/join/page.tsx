@@ -1,3 +1,4 @@
+import GuideTestimonials from "@/components/GuideTestimonials";
 import type { Metadata } from "next";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { citiesOf } from "@/lib/local-data";
@@ -33,6 +34,7 @@ export default async function JoinDirectory({ searchParams }: { searchParams: { 
         {searchParams.paid && <p className="mt-6 bg-green-50 p-5 text-[16px] font-semibold text-green-800">Thank you! Your payment went through. Your listing is upgraded now, and your Spotlight article goes live within 24 hours. We&apos;ll email you the link.</p>}
         {searchParams.cancelled && <p className="mt-6 bg-amber-50 p-4 font-semibold text-amber-800">Payment cancelled. Nothing was charged.</p>}
         {!searchParams.paid && <JoinForm siteName={site.name} state={site.state} cities={citiesOf(site.state).map(([n]) => n)} initial={initial || (pre as typeof initial)} prices={{ spotlight: usd(PRODUCTS.spotlight.cents), home: usd(PRODUCTS.spotlight_home.cents) }} />}
+        <GuideTestimonials siteSlug={site.slug} />
       </main>
       <Footer site={site} about={generateContent(site).footerAbout} />
     </>

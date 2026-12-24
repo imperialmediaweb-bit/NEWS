@@ -89,7 +89,9 @@ export async function POST(req: NextRequest) {
         html: `<p>${mode === "claim" ? "Claim request" : "New free listing"} on ${site.name}: <b>${d.name}</b>, ${d.city}, from ${owner} &lt;${email}&gt;.</p><p><a href="${ADMIN_URL}/admin/directory">Approve or reject</a></p>`,
       }).catch(() => null);
     }
-    return NextResponse.json({ ok: true, review: true });
+    // right after listing: a short review of how it went (about the guide, shown only with consent)
+    const { testimonialSig } = await import("@/lib/guide-testimonials");
+    return NextResponse.json({ ok: true, review: true, testimonial: `/directory/testimonial?b=${businessId}&s=${testimonialSig(businessId)}` });
   }
 
   if (!process.env.STRIPE_SECRET_KEY) return NextResponse.json({ error: "Payments are not set up yet." }, { status: 503 });

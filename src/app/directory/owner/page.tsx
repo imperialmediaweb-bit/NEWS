@@ -14,6 +14,7 @@ import { rcPhase, voteLink, rcDate, RC_YEAR, RC_CLOSES, RC_RESULTS } from "@/lib
 import pool from "@/lib/db";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { ownerBusinesses, ownerStats } from "@/lib/directory-owner";
+import { testimonialSig } from "@/lib/guide-testimonials";
 import { rank, isSpotlight, ownerPosition } from "@/lib/directory";
 import { pressPageFor } from "@/config/press-industries";
 import { catBySlug } from "@/lib/directory-categories";
@@ -150,6 +151,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
               <h2 className="text-[26px] font-black"><a href={`/directory/listing/${b.slug}`} className="hover:underline">{b.name}</a></h2>
               <p className="text-[14px] text-gray-500">{cat?.icon} {cat?.name} · {b.city}{isSpotlight(b as never) ? " · ★ Business Spotlight" : ""}</p>
               <p className="mt-4 bg-white p-4 text-[15px] shadow-sm">✅ Your page is live on {site.name} and optimized to be found: it carries the structured data Google and AI assistants read (your hours, address, services and reviews), it is in our sitemaps, and it is open to ChatGPT, Claude, Gemini, Perplexity and Copilot. The same way you found us, your customers can find you.</p>
+              <a href={`/directory/testimonial?b=${b.id}&s=${testimonialSig(Number(b.id))}`} className="mt-4 block rounded-lg bg-amber-50 p-4 text-[15px] ring-1 ring-amber-200 hover:bg-amber-100"><b>★ How has the guide been for you?</b> <span className="text-gray-700">Leave a short review of your experience with {site.name}. Optional ›</span></a>
               <LogoUpload token={searchParams.t!} businessId={b.id as number} current={(b as unknown as { logo_url?: string | null }).logo_url || null} acc={acc} />
               <GrowPanel siteName={site.name} slug={String(b.slug)} city={String(b.city)} catName={cat?.name || "businesses"} acc={acc} ink={ink}
                 standing={standing ? { position: standing.position, total: standing.total } : null} views={Number((stats as Record<string, number>)?.view || 0)}

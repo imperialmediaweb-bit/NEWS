@@ -1,3 +1,4 @@
+import GuideTestimonials from "@/components/GuideTestimonials";
 import type { Metadata } from "next";
 import ProfileFx from "@/components/directory/ProfileFx";
 import { siteFromHeaders } from "@/lib/topic-page";
@@ -21,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function ForOwners() {
+export default async function ForOwners() {
   const site = siteFromHeaders();
   const m = mockupOf(site.slug);
   const acc = m?.acc || "#b91c1c", ink = m?.ink || "#14213d";
@@ -66,6 +67,7 @@ export default function ForOwners() {
         <div className="mt-4 grid gap-4 md:grid-cols-2">{["deal", "photos"].map((id) => <Card key={id} id={id} />)}</div>
         <div className="mt-12"><OwnerIdeas acc={acc} /></div>
         <p className="mt-12 text-[14.5px] text-gray-600">Already listed? Everything above is also in your <a href="/directory/owner" className="font-bold underline">owner account</a>. Questions? Reply to any email from us.</p>
+        <div className="mx-auto max-w-5xl px-4"><GuideTestimonials siteSlug={site.slug} /></div>
       </main>
       <Footer site={site} about={content.footerAbout} />
     </div>

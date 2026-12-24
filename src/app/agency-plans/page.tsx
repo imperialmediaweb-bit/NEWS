@@ -1,3 +1,4 @@
+import PublishedWithUs from "@/components/PublishedWithUs";
 import type { Metadata } from "next";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { SpecialPage } from "@/lib/special-page";
@@ -71,9 +72,10 @@ export default function AgencyPlans({ searchParams }: { searchParams: { paid?: s
             </form>
           ))}
         </div>
+        <PublishedWithUs title="Recently published for agencies and brands" />
         <div id="network" className="mt-8 scroll-mt-24">
           <h2 className="text-[22px] font-black">The 49 state news sites you can choose from</h2>
-          <p className="mt-1 text-[15px] text-gray-700">After payment you pick one from this list for each article, on your agency page.</p>
+          <p className="mt-1 text-[15px] text-gray-700">Every article of a plan is published on all of these papers, each version rewritten for its state.</p>
           <ul className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-[15px] sm:grid-cols-2 md:grid-cols-3">
             {Object.values(sites).sort((x, y) => x.state.localeCompare(y.state)).map((x) => (
               <li key={x.slug}><b>{x.state}</b>: <a href={`https://${x.domain}`} className="underline">{x.name}</a> <span className="text-gray-500">({x.domain})</span></li>

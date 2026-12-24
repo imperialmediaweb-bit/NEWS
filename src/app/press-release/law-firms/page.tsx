@@ -1,3 +1,4 @@
+import PublishedWithUs from "@/components/PublishedWithUs";
 import type { Metadata } from "next";
 import { siteFromHeaders, slugOf } from "@/lib/topic-page";
 import { citiesOf } from "@/lib/local-data";
@@ -79,6 +80,7 @@ export default function LawFirmPressRelease() {
           <span className="mt-2 inline-block text-[14.5px] font-bold underline">Read the release ›</span>
         </a>
 
+        <PublishedWithUs title="Law firms that published with us" pattern={"\\m(attorney|law firm|lawyer|lawsuit|legal)"} />
         <ul className="mt-6 space-y-1.5 text-[16px]">
           <li>✅ Published permanently on {site.name}, the {site.state} news site</li>
           <li>✅ Link to your firm&apos;s website, your logo or photo</li>

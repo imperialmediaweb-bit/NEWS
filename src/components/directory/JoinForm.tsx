@@ -27,6 +27,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
   const [tier, setTier] = useState<"free" | "spotlight" | "spotlight_home">("spotlight");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [reviewHref, setReviewHref] = useState<string | null>(null);
   const [joined, setJoined] = useState(false);
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
 
@@ -66,7 +67,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
     const r = await fetch("/api/directory/submit", { method: "POST", body: data }).then(async (x) => ({ ok: x.ok, j: await x.json() })).catch(() => null);
     if (r?.ok && r.j.url) { window.location.href = r.j.url; return; }
     setBusy(false);
-    if (r?.ok && r.j.review) { setMsg({ ok: true, text: `Thank you! ${siteName} will check your listing within one business day and email you when it's live.` }); setJoined(true); return; }
+    if (r?.ok && r.j.review) { setMsg({ ok: true, text: `Thank you! ${siteName} will check your listing within one business day and email you when it's live.` }); setJoined(true); if (r.j.testimonial) setReviewHref(r.j.testimonial); return; }
     setMsg({ ok: false, text: r?.j?.error || "Something went wrong. Nothing was charged." });
   }
 
@@ -163,6 +164,12 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
           <span>I own or manage this business, the details are true, and I understand {tier === "free" ? "the listing is checked before it goes live" : `Spotlight is a one-time payment of ${tier === "spotlight" ? prices.spotlight : prices.home}, the article is labelled as sponsored and goes live within 24 hours unless ${siteName} declines it (full refund)`}. I agree to the <a href="/directory/terms" target="_blank" className="underline">directory terms</a>.</span>
         </label>
         {msg && <p className={`mt-4 p-3 text-[14.5px] font-semibold ${msg.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"}`}>{msg.text}</p>}
+        {joined && reviewHref && (
+          <a href={reviewHref} className="mt-4 block border-2 border-gray-900 bg-amber-50 p-4 text-[15px] hover:bg-amber-100">
+            <b className="block text-[17px]">★ How was listing with us?</b>
+            <span className="text-gray-700">Two sentences about your experience help other {state} owners. Optional, takes a minute ›</span>
+          </a>
+        )}
         {joined && (
           <div className="mt-4 border-2 border-gray-900 bg-white p-4 text-[14.5px]">
             <p className="text-[17px] font-bold">Next: your own website, already built for you</p>
