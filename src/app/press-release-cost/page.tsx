@@ -62,6 +62,7 @@ export default function PressReleaseCost() {
             </tbody>
           </table>
         </div>
+        <p className="mt-4 text-[16px]"><a href="/compare/press-release-distribution" className="font-bold underline">All press release distribution services compared: PR Newswire, Business Wire, PRWeb, EIN Presswire, PRLog ›</a></p>
         <p className="mt-3 text-[13.5px] opacity-80">Competitor prices are their published list prices, December 2026. Prices change; check their sites.</p>
         <p className="mt-6 text-[16px]"><a href="/press-release" className="font-semibold underline">Publish a press release, {usd(PRODUCTS.press_release.cents)}</a> · <a href="/all-50-states" className="font-semibold underline">All 49 states, $149</a> · <a href="/agency-plans" className="underline">Agency plans</a></p>
       </section>

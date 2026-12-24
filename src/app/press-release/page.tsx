@@ -67,6 +67,7 @@ export default function PressReleasePage({ searchParams }: { searchParams: { pai
         </a>
         <a href="/press-release/law-firms" className="mt-4 block text-[15.5px] font-bold underline">⚖️ Law firm? See press releases for attorneys ›</a>
         <IndustryLinks />
+        <p className="mt-4 text-[15.5px]"><a href="/compare/press-release-distribution" className="underline">How we compare with PR Newswire, Business Wire, PRWeb and EIN Presswire ›</a></p>
         <PublishedWithUs title="Published with us: recent press releases" />
         <nav aria-label="By town" className="mt-6 flex flex-wrap gap-2">
           {citiesOf(site.state).map(([n]) => <a key={n} href={`/press-release/${slugOf(n)}`} className="border border-gray-300 bg-white px-3 py-1.5 text-[14px] font-semibold hover:border-gray-900">Press release in {n}</a>)}
