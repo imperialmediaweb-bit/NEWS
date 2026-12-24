@@ -102,7 +102,7 @@ export default async function CityCategory({ params, searchParams }: { params: {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <ProfileFx />
       <Header site={site} />
-      <DirectoryNav site={site} />
+      <DirectoryNav site={site} quote="#quotes" />
       <PhotoHero photo={photo?.url} ink={ink} acc={acc} kicker={`Updated ${month()}`}
         crumbs={<Crumbs domain={site.domain} items={[["Directory", "/directory"], [cityName!, `/directory/${params.city}`], [cat.name, `/directory/${params.city}/${cat.slug}`]]} />}
         title={<>{cat.name} in {cityName}</>}
