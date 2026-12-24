@@ -18,6 +18,8 @@ import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
 import { BizCard, Crumbs, OsmCredit, Stars } from "@/components/directory/parts";
 import ReviewForm from "@/components/directory/ReviewForm";
+import AskQuestion from "@/components/directory/AskQuestion";
+import { answeredQuestions } from "@/lib/business-qa";
 import WriteReview from "@/components/directory/WriteReview";
 import RemoveRequest from "@/components/directory/RemoveRequest";
 import AskBiz from "@/components/directory/AskBiz";
@@ -175,6 +177,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
   const tel = b.phone ? `tel:${b.phone.replace(/[^\d+]/g, "")}` : null;
   const shareText = `${b.name} in ${b.city}: phone, hours and reviews ${url}`;
   // a newspaper feature: full-width bands, alternating paper and cream, one rhythm for all
+  const qa = await answeredQuestions(b.id).catch(() => []);
   const band = "biz-band border-t border-black/[.07]";
   const wrap = "mx-auto max-w-[1200px] px-4 py-12 md:py-16";
   const h2 = "pf-display text-[30px] font-black leading-[1.08] tracking-tight md:text-[38px]";
@@ -529,6 +532,32 @@ export default async function BusinessPage({ params, searchParams }: { params: {
               </aside>
             </div>
           </div>
+        </section>
+
+        {/* 6b. public questions and answers (shown only once the owner answers) */}
+        <section className={`${band} bg-[#faf9f6]`} id="questions" aria-labelledby="h-qa">
+          <div className={wrap}>
+            <div className="grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+              <div>
+                <Head k="Questions & answers" id="h-qa">Ask {b.name}</Head>
+                {qa.length ? (
+                  <dl className="mt-6 divide-y divide-black/10 rounded-2xl bg-white px-5 shadow-sm ring-1 ring-black/5">
+                    {qa.map((x) => (
+                      <div key={x.id} className="py-4">
+                        <dt className="text-[16px] font-bold">Q: {x.question} <span className="text-[13px] font-normal text-gray-500">· asked by {x.asker}</span></dt>
+                        <dd className="mt-1.5 text-[15.5px] text-gray-800"><b style={{ color: acc }}>Owner:</b> {x.answer}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : <p className="mt-4 text-[15.5px] text-gray-600">No questions yet. Ask about hours, prices, payment or anything else; the owner&apos;s answer is published here.</p>}
+              </div>
+              <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
+                <p className="mb-3 text-[16px] font-black">Have a question?</p>
+                <AskQuestion businessId={b.id} name={b.name} acc={acc} hasOwner={!!(b as unknown as { owner_email?: string | null }).owner_email} />
+              </div>
+            </div>
+          </div>
+          {qa.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: qa.map((x) => ({ "@type": "Question", name: x.question, acceptedAnswer: { "@type": "Answer", text: x.answer } })) }) }} />}
         </section>
 
         {/* 7. ask AI · message */}
