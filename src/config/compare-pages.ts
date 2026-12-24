@@ -22,9 +22,9 @@ export const COMPARE_PAGES: ComparePage[] = [
     description: "PR Newswire, Business Wire, EIN Presswire, PRWeb, GlobeNewswire, Newswire.com, eReleases and PRLog compared on price and what you get, next to {P} ($49, or $149 on 49 state news sites).",
     answer: "Press release distribution costs from free to over $1,000 a release. Business Wire starts at $475 for 400 words on a local circuit, PRWeb at $120, EIN Presswire at $149, Newswire.com at $399, and PR Newswire and GlobeNewswire quote each buyer. On {P}, a {S} news site, a release is published as an article for $49, on 10 papers of one region for $94, or on all 49 state news sites for $149, usually live within 30 minutes.",
     rows: [
-      ["{P} (this network), one state", "$49", "A real article on a statewide news site: own permanent page, direct link to your website, up to 3 photos, announced to search engines, live usually in 30 minutes"],
+      ["{P} (this network), one state", "$49", "A real article on a statewide news site: own permanent page, direct link to your website, up to 3 photos, 3 days in the paper's top banner, announced to search engines, live usually in 30 minutes"],
       ["This network, one region (10 papers)", "$94", "Same release on 10 state news sites of one region, PDF report of the links"],
-      ["This network, all 49 states", "$149", "Same release on all 49 state news sites, each version rewritten, PDF report"],
+      ["This network, all 49 states", "$149", "Same release on all 49 state news sites, each version rewritten, 7 days in each paper's top banner, PDF report"],
       ["PRLog", "Free with ads, or $29–99", "Posted on PRLog's own site, optional upgrades"],
       ["PRWeb (Cision)", "$120–480", "Online distribution tiers, SEO-focused"],
       ["EIN Presswire", "$149 single, about $67 each in a 15-pack", "Wire distribution to news feeds and partner sites"],

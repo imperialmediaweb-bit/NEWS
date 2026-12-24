@@ -109,6 +109,8 @@ export async function orderPdf(
     "client's site are marked rel=\"sponsored\", as search engines require of paid placements.",
     "The addresses above are permanent. We make no promise of traffic, rankings or customers.",
   ];
+  // releases on 40+ papers also rotate in each paper's top banner for 7 days after publishing
+  if (placements.length >= 40) note.splice(2, 0, "Each article was also shown for 7 days in the top banner of its paper, in rotation with other paid stories.");
   doc.getPages().forEach((pg, idx, all) => {
     note.forEach((line, i) =>
       pg.drawText(clip(line, 118), { x: MARGIN, y: 54 - i * 9, size: 7, font: regular, color: grey })
