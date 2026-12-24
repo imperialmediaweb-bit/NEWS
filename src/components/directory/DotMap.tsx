@@ -26,13 +26,21 @@ export default async function DotMap({ site, towns, acc }: { site: string; towns
     `SELECT city_slug, avg(lat) lat, avg(lon) lon FROM businesses WHERE site_slug = $1 AND status = 'active' AND lat IS NOT NULL AND city_slug = ANY($2::text[]) GROUP BY city_slug`,
     [site, towns.map((t) => t.city_slug)]).catch(() => ({ rows: [] as { city_slug: string; lat: number; lon: number }[] }));
   const pos = new Map(tp.map((t) => [t.city_slug, xy(Number(t.lat), Number(t.lon))]));
+  // label the biggest towns, skipping any that would sit on top of one already labelled
+  const placed: { t: { city: string; city_slug: string }; x: number; y: number }[] = [];
+  for (const t of towns.slice(0, 8)) {
+    const p = pos.get(t.city_slug); if (!p) continue;
+    if (placed.some((o) => Math.abs(o.x - p[0]) < 70 && Math.abs(o.y - p[1]) < 22)) continue;
+    placed.push({ t, x: p[0], y: p[1] });
+    if (placed.length === 6) break;
+  }
   return (
     <figure className="relative w-full">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Map of listed businesses">
         <defs><radialGradient id="dmglow"><stop offset="0" stopColor={acc} stopOpacity=".9" /><stop offset="1" stopColor={acc} stopOpacity="0" /></radialGradient></defs>
         {pts.map((p, i) => { const [x, y] = xy(p.lat, p.lon); return p.star ? null : <circle key={i} cx={x.toFixed(1)} cy={y.toFixed(1)} r="1.6" fill="#fff" opacity=".55" />; })}
         {pts.filter((p) => p.star).map((p, i) => { const [x, y] = xy(p.lat, p.lon); return <g key={"s" + i}><circle cx={x} cy={y} r="9" fill="url(#dmglow)" /><circle cx={x} cy={y} r="2.6" fill={acc} stroke="#fff" strokeWidth="1" /></g>; })}
-        {towns.slice(0, 6).map((t) => { const p = pos.get(t.city_slug); if (!p) return null; const [x, y] = p; const right = x < W * 0.7;
+        {placed.map(({ t, x, y }) => { const right = x < W * 0.7;
           return (
             <a key={t.city_slug} href={`/directory/${t.city_slug}`}>
               <circle cx={x} cy={y} r="5" fill={acc} stroke="#fff" strokeWidth="2" />
