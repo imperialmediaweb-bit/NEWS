@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: { topic: string } }
   const p = comparePage(params.topic);
   if (!p) return { robots: { index: false } };
   const { site, f } = filler();
-  return { title: `${f(p.title)} | ${site.name}`, description: f(p.description), alternates: { canonical: `https://${site.domain}/compare/${p.slug}` } };
+  return { title: f(p.title), description: f(p.description), alternates: { canonical: `https://${site.domain}/compare/${p.slug}` } };
 }
 
 export default function Compare({ params }: { params: { topic: string } }) {
