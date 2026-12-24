@@ -7,11 +7,11 @@ import pool from "@/lib/db";
  * color; the biggest towns are labelled and link to their guide. $0, no JS.
  */
 type Pt = { lat: number; lon: number; star: boolean };
-export default async function DotMap({ site, towns, acc }: { site: string; towns: { city: string; city_slug: string }[]; acc: string }) {
+export default async function DotMap({ site, towns, acc, city }: { site: string; towns: { city: string; city_slug: string }[]; acc: string; city?: string }) {
   const { rows } = await pool.query<Pt>(
     `SELECT lat, lon, (tier <> 'free' AND (tier_until IS NULL OR tier_until > now())) AS star FROM businesses
-      WHERE site_slug = $1 AND status = 'active' AND lat IS NOT NULL AND lon IS NOT NULL ORDER BY md5(id::text) LIMIT 2500`, [site]).catch(() => ({ rows: [] as Pt[] }));
-  if (rows.length < 50) return null;
+      WHERE site_slug = $1 AND status = 'active' AND lat IS NOT NULL AND lon IS NOT NULL AND ($2::text IS NULL OR city_slug = $2) ORDER BY md5(id::text) LIMIT 2500`, [site, city || null]).catch(() => ({ rows: [] as Pt[] }));
+  if (rows.length < (city ? 12 : 50)) return null;
   // trim outliers (bad coordinates) to the 1st–99th percentile box
   const q = (a: number[], p: number) => a.sort((x, y) => x - y)[Math.floor((a.length - 1) * p)];
   const lats = rows.map((r) => r.lat), lons = rows.map((r) => r.lon);
@@ -38,7 +38,7 @@ export default async function DotMap({ site, towns, acc }: { site: string; towns
     <figure className="relative w-full">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Map of listed businesses">
         <defs><radialGradient id="dmglow"><stop offset="0" stopColor={acc} stopOpacity=".9" /><stop offset="1" stopColor={acc} stopOpacity="0" /></radialGradient></defs>
-        {pts.map((p, i) => { const [x, y] = xy(p.lat, p.lon); return p.star ? null : <circle key={i} cx={x.toFixed(1)} cy={y.toFixed(1)} r="1.6" fill="#fff" opacity=".55" />; })}
+        {pts.map((p, i) => { const [x, y] = xy(p.lat, p.lon); return p.star ? null : <circle key={i} cx={x.toFixed(1)} cy={y.toFixed(1)} r={city ? "3" : "1.6"} fill="#fff" opacity={city ? ".7" : ".55"} />; })}
         {pts.filter((p) => p.star).map((p, i) => { const [x, y] = xy(p.lat, p.lon); return <g key={"s" + i}><circle cx={x} cy={y} r="9" fill="url(#dmglow)" /><circle cx={x} cy={y} r="2.6" fill={acc} stroke="#fff" strokeWidth="1" /></g>; })}
         {placed.map(({ t, x, y }) => { const right = x < W * 0.7;
           return (
