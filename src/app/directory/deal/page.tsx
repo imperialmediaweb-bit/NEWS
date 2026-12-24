@@ -1,3 +1,4 @@
+import DirectoryNav from "@/components/directory/DirectoryNav";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteFromHeaders } from "@/lib/topic-page";
@@ -19,6 +20,7 @@ export default async function DealPage({ searchParams }: { searchParams: { b?: s
   return (
     <>
       <Header site={site} />
+      <DirectoryNav site={site} />
       <main className="mx-auto max-w-[760px] px-4 py-10">
         <p className="text-[13px] font-black uppercase tracking-[.2em] text-gray-500">{b.name} · {b.city}</p>
         <h1 className="mt-1 text-[32px] font-black leading-tight md:text-[42px]">Post a deal or coupon</h1>

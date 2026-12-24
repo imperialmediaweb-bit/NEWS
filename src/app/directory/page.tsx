@@ -1,3 +1,4 @@
+import DirectoryNav from "@/components/directory/DirectoryNav";
 import type { Metadata } from "next";
 import ProfileFx from "@/components/directory/ProfileFx";
 import Ic from "@/components/directory/Ic";
@@ -56,6 +57,7 @@ export default async function DirectoryHub({ searchParams }: { searchParams: { q
     <>
       <ProfileFx />
       <Header site={site} />
+      <DirectoryNav site={site} />
       <section className="relative overflow-hidden text-white" style={{ background: ink }}>
         <div aria-hidden className="absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full opacity-25 blur-3xl" style={{ background: acc }} />
         <div className="relative mx-auto max-w-[1150px] px-4 py-12 md:py-16">

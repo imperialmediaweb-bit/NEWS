@@ -1,3 +1,4 @@
+import DirectoryNav from "@/components/directory/DirectoryNav";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteFromHeaders } from "@/lib/topic-page";
@@ -66,6 +67,7 @@ export default async function EsPage({ params }: { params: { slug: string } }) {
   return (
     <div lang="es" className="min-h-screen bg-[#f6f5f2]">
       <Header site={site} />
+      <DirectoryNav site={site} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       <main className="mx-auto max-w-[860px] px-4 py-8">
         <p className="text-[14px]"><a href={en} className="font-bold underline" hrefLang="en">🇺🇸 Read in English</a></p>

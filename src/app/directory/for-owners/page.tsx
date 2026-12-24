@@ -1,3 +1,4 @@
+import DirectoryNav from "@/components/directory/DirectoryNav";
 import GuideTestimonials from "@/components/GuideTestimonials";
 import type { Metadata } from "next";
 import ProfileFx from "@/components/directory/ProfileFx";
@@ -44,6 +45,7 @@ export default async function ForOwners() {
   return (
     <div className="min-h-screen bg-[#f6f5f2]">
       <Header site={site} />
+      <DirectoryNav site={site} />
       <AiReadyStrip acc={aiMock(site.slug)?.acc || "#b91c1c"} ink={aiMock(site.slug)?.ink || "#14213d"} siteName={site.name} />
       <ProfileFx />
       <section className="text-white" style={{ background: `linear-gradient(120deg, ${ink}, ${ink}ee 60%, ${acc})` }}>

@@ -1,3 +1,4 @@
+import DirectoryNav from "@/components/directory/DirectoryNav";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import pool from "@/lib/db";
@@ -65,6 +66,7 @@ export default async function OpenNow({ params, searchParams }: { params: { city
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }) }} />
       <Header site={site} />
+      <DirectoryNav site={site} />
       <PhotoHero photo={photo?.url} ink={ink} acc={acc} kicker={clock}
         crumbs={<Crumbs domain={site.domain} items={[["Directory", "/directory"], [town, `/directory/${params.city}`], ["Open now", `/directory/${params.city}/open-now`]]} />}
         title={<>Open now in {town}</>}

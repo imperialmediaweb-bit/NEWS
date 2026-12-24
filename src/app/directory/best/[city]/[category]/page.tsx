@@ -1,3 +1,4 @@
+import DirectoryNav from "@/components/directory/DirectoryNav";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteFromHeaders } from "@/lib/topic-page";
@@ -66,6 +67,7 @@ export default async function Best({ params }: { params: { city: string; categor
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([ld, faq]) }} />
       <Header site={site} />
+      <DirectoryNav site={site} />
       <PhotoHero photo={photo?.url} ink={ink} acc={acc} kicker={real ? `${month()} ranking` : `Updated ${month()}`}
         crumbs={<Crumbs domain={site.domain} items={[["Directory", "/directory"], [town, `/directory/${params.city}`], [cat.name, `/directory/${params.city}/${cat.slug}`], ["Best", `/directory/best/${params.city}/${cat.slug}`]]} />}
         title={real ? <>The {list.length} best {cat.name.toLowerCase()} in {town}</> : <>{list.length} {cat.name.toLowerCase()} in {town}</>}

@@ -1,3 +1,4 @@
+import DirectoryNav from "@/components/directory/DirectoryNav";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteFromHeaders } from "@/lib/topic-page";
@@ -36,6 +37,7 @@ export default async function StateCategory({ params }: { params: { cat: string 
   return (
     <>
       <Header site={site} />
+      <DirectoryNav site={site} />
       <section className="text-white" style={{ background: ink }}>
         <div className="mx-auto max-w-[1100px] px-4 py-9 md:py-12">
           <Crumbs domain={site.domain} items={[["Directory", "/directory"], [cat.name, `/directory/category/${cat.slug}`]]} />

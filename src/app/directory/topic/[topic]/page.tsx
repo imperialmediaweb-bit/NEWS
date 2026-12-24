@@ -1,3 +1,4 @@
+import DirectoryNav from "@/components/directory/DirectoryNav";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import pool from "@/lib/db";
@@ -68,6 +69,7 @@ export default async function TopicPage({ params }: { params: { topic: string } 
   return (
     <div className="min-h-screen bg-[#f6f5f2]">
       <Header site={site} />
+      <DirectoryNav site={site} />
       <ProfileFx />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       <section className="text-white" style={{ background: `linear-gradient(120deg, ${ink}, ${ink}ee 60%, ${acc})` }}>

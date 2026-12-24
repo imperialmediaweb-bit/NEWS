@@ -1,3 +1,4 @@
+import DirectoryNav from "@/components/directory/DirectoryNav";
 import { mdStrip } from "@/lib/markdown-lite";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -187,6 +188,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
       <BizTracker slug={b.slug} />
       <ProfileFx />
       <Header site={site} />
+      <DirectoryNav site={site} />
       <main className="pb-20 lg:pb-0">
         {/* 1. the front page of the business */}
         <section className="biz-hero relative overflow-hidden text-white" style={{ background: ink }}>

@@ -1,3 +1,4 @@
+import DirectoryNav from "@/components/directory/DirectoryNav";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteFromHeaders } from "@/lib/topic-page";
@@ -52,6 +53,7 @@ export default async function CityDirectory({ params }: { params: { city: string
   return (
     <>
       <Header site={site} />
+      <DirectoryNav site={site} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([
         { "@context": "https://schema.org", "@type": "CollectionPage", name: `${cityName} Business Guide`, url: `https://${site.domain}/directory/${params.city}`, about: { "@type": "City", name: cityName, containedInPlace: { "@type": "State", name: site.state } },
           hasPart: leaders.slice(0, 12).map((l) => ({ "@type": "ItemList", name: `Best ${DIR_CATEGORIES.find((c) => c.slug === l.category)?.name.toLowerCase() || l.category} in ${cityName}`, url: `https://${site.domain}/directory/best/${params.city}/${l.category}`,

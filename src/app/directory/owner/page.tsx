@@ -1,3 +1,4 @@
+import DirectoryNav from "@/components/directory/DirectoryNav";
 import type { Metadata } from "next";
 import StickerKit from "@/components/directory/StickerKit";
 import { rewardOf } from "@/lib/sticker-reward";
@@ -59,6 +60,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
     return (
       <>
         <Header site={site} />
+      <DirectoryNav site={site} />
         <main className="mx-auto max-w-[620px] px-4 py-14">
           <h1 className="text-[32px] font-black">Your business dashboard</h1>
           <p className="mt-2 text-[16.5px] text-gray-700">Manage your listing, answer customers and grow your business. Reply to reviews with one click. Enter the email you used to claim your listing and we&apos;ll send you a sign-in link.</p>
@@ -102,6 +104,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
   return (
     <>
       <Header site={site} />
+      <DirectoryNav site={site} />
       <section className="text-white" style={{ background: ink }}>
         <div className="mx-auto max-w-[1000px] px-4 py-9">
           <p className="text-[13px] font-black uppercase tracking-[.2em] opacity-80">Your account</p>

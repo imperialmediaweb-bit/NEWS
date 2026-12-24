@@ -1,3 +1,4 @@
+import DirectoryNav from "@/components/directory/DirectoryNav";
 import type { Metadata } from "next";
 import pool from "@/lib/db";
 import { siteFromHeaders } from "@/lib/topic-page";
@@ -20,6 +21,7 @@ export default async function TestimonialPage({ searchParams }: { searchParams: 
   return (
     <>
       <Header site={site} />
+      <DirectoryNav site={site} />
       <main className="mx-auto max-w-[640px] px-4 py-10">
         {!biz ? <><h1 className="text-[28px] font-black">Link not valid</h1><p className="mt-3">Please open the link from our email.</p></>
         : searchParams.sent ? <><h1 className="text-[28px] font-black">Thank you!</h1><p className="mt-3 text-[17px]">We read every answer. If you allowed it, it may appear on {site.name} after a quick check.</p></>

@@ -1,3 +1,4 @@
+import DirectoryNav from "@/components/directory/DirectoryNav";
 import type { Metadata } from "next";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { liveDeals } from "@/lib/directory";
@@ -23,6 +24,7 @@ export default async function Deals() {
   return (
     <>
       <Header site={site} />
+      <DirectoryNav site={site} />
       <section className="text-white" style={{ background: ink }}>
         <div className="mx-auto max-w-[1100px] px-4 py-10">
           <h1 className="text-[34px] font-black md:text-[50px]">🏷 {site.state} deals &amp; coupons</h1>

@@ -1,3 +1,4 @@
+import DirectoryNav from "@/components/directory/DirectoryNav";
 import GuideTestimonials from "@/components/GuideTestimonials";
 import type { Metadata } from "next";
 import { siteFromHeaders } from "@/lib/topic-page";
@@ -27,6 +28,7 @@ export default async function JoinDirectory({ searchParams }: { searchParams: { 
   return (
     <>
       <Header site={site} />
+      <DirectoryNav site={site} />
       <AiReadyStrip acc={aiMock(site.slug)?.acc || "#b91c1c"} ink={aiMock(site.slug)?.ink || "#14213d"} siteName={site.name} />
       <main className="mx-auto max-w-[920px] px-4 py-10">
         <h1 className="text-[32px] font-black leading-tight md:text-[46px]">{b ? `Claim ${b.name}` : `Put your business on ${site.name}`}</h1>

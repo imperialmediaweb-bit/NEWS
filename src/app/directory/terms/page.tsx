@@ -1,3 +1,4 @@
+import DirectoryNav from "@/components/directory/DirectoryNav";
 import type { Metadata } from "next";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { PRODUCTS } from "@/lib/paid";
@@ -19,6 +20,7 @@ export default function DirectoryTerms() {
   return (
     <>
       <Header site={site} />
+      <DirectoryNav site={site} />
       <main className="mx-auto max-w-[820px] px-4 py-10">
         <h1 className="text-[32px] font-black leading-tight md:text-[44px]">Business directory: terms and data sources</h1>
         <p className="mt-2 text-[14px] text-gray-500">Applies to the {site.name} business directory at {site.domain}/directory. Last updated {new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" })}.</p>

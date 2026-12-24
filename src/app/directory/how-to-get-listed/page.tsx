@@ -1,3 +1,4 @@
+import DirectoryNav from "@/components/directory/DirectoryNav";
 import type { Metadata } from "next";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { mockupOf } from "@/config/design-cfg";
@@ -51,6 +52,7 @@ export default function HowToGetListed() {
   return (
     <div className="min-h-screen bg-[#f6f5f2]">
       <Header site={site} />
+      <DirectoryNav site={site} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       <main className="mx-auto max-w-[820px] px-4 py-10">
         <p className="text-[13px] font-black uppercase tracking-[.18em]" style={{ color: acc }}>{site.name} Business Guide</p>
