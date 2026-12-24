@@ -6,19 +6,29 @@ import pool from "@/lib/db";
  * After payment the agency gets a private link to its submit page: it picks the paper from the
  * 50, sends the release, and it goes live by itself like any paid release (counted per month).
  */
-export type AgencyPlan = { id: string; name: string; cents: number; quota: number; short: string; points: string[]; popular?: boolean; pack?: boolean };
+export type AgencyPlan = { id: string; name: string; cents: number; quota: number; short: string; points: string[]; popular?: boolean; pack?: boolean;
+  /** each article of the plan goes on all 49 papers (the media-chief.com plans); quota counts articles */
+  network?: boolean;
+  /** no longer sold: kept so agencies already on it keep working */
+  hidden?: boolean };
 
 export const AGENCY_PLANS: AgencyPlan[] = [
+  // same plans and prices as media-chief.com/packages: N articles a month, each on all 49 papers
+  ...([["bronze", "Bronze", 12900, 1], ["silver", "Silver", 23900, 2], ["gold", "Gold", 44900, 4], ["platinum", "Platinum", 79900, 8]] as const).map(([id, name, cents, n]) => ({
+    id, name, cents, quota: n, network: true, popular: id === "gold",
+    short: `${n} article${n > 1 ? "s" : ""} × 49 newspapers per month`,
+    points: [`${n} article${n > 1 ? "s" : ""} a month, each published on all 49 state newspapers (${n * 49} placements)`, "Each version rewritten for its state, so no duplicate content", "Links delivered within 24 hours, complete PDF report", "Casino, betting and 18+ articles count as 2 (licensed operators only)"],
+  })),
   {
-    id: "agency5", name: "Agency 5", cents: 9900, quota: 5, short: "5 releases a month on any of the 49 papers",
+    id: "agency5", hidden: true, name: "Agency 5", cents: 9900, quota: 5, short: "5 releases a month on any of the 49 papers",
     points: ["5 articles a month (press releases or sponsored stories)", "Each article is published on one newspaper you pick, in any of the 49 states", "You pay about $20 per article instead of $49"],
   },
   {
-    id: "agency10", name: "Agency 10", cents: 16900, quota: 10, short: "10 releases a month on any of the 49 papers", popular: true,
+    id: "agency10", hidden: true, name: "Agency 10", cents: 16900, quota: 10, short: "10 releases a month on any of the 49 papers",
     points: ["10 articles a month (press releases or sponsored stories)", "Each article is published on one newspaper you pick, in any of the 49 states", "You pay about $17 per article instead of $49"],
   },
   {
-    id: "agency15", name: "Agency 15", cents: 22900, quota: 15, short: "15 releases a month on any of the 49 papers",
+    id: "agency15", hidden: true, name: "Agency 15", cents: 22900, quota: 15, short: "15 releases a month on any of the 49 papers",
     points: ["15 articles a month (press releases or sponsored stories)", "Each article is published on one newspaper you pick, in any of the 49 states", "You pay about $15 per article instead of $49"],
   },
 ];
@@ -32,6 +42,9 @@ export const RELEASE_PACKS: AgencyPlan[] = [
   { id: "pack5", name: "5 press releases", cents: 17900, quota: 5, pack: true, popular: true, short: "5 press releases, used within 12 months", points: ["5 press releases on any of the 49 state papers", "Use them whenever you like within 12 months", "About $36 each instead of $49"] },
   { id: "pack10", name: "10 press releases", cents: 29900, quota: 10, pack: true, short: "10 press releases, used within 12 months", points: ["10 press releases on any of the 49 state papers", "Use them whenever you like within 12 months", "About $30 each instead of $49"] },
 ];
+
+/** plans on sale (the agency page); agencyPlan() still finds the old ones */
+export const AGENCY_PLANS_ON_SALE = (): AgencyPlan[] => AGENCY_PLANS.filter((p) => !p.hidden);
 
 export const agencyPlan = (id: string) => AGENCY_PLANS.find((p) => p.id === id) || RELEASE_PACKS.find((p) => p.id === id);
 
@@ -75,7 +88,7 @@ export async function agencyFromLink(a: string | null | undefined, t: string | n
 /** Articles used this calendar month (UTC); casino, betting and 18+ articles count as 2. All-50 orders are paid apart. */
 export async function agencyUsed(id: number, pack = false): Promise<number> {
   const { rows } = await pool.query<{ n: number }>(
-    `SELECT COALESCE(SUM(COALESCE(units, 1)), 0)::int n FROM paid_orders WHERE source_info = $1 AND ($2 OR created_at >= date_trunc('month', now()))`, [`agency:${id}`, pack]).catch(() => ({ rows: [{ n: 0 }] }));
+    `SELECT COALESCE(SUM(COALESCE(units, 1)), 0)::int n FROM paid_orders WHERE source_info IN ($1, $1 || ':all50') AND status <> 'awaiting_payment' AND ($2 OR created_at >= date_trunc('month', now()))`, [`agency:${id}`, pack]).catch(() => ({ rows: [{ n: 0 }] }));
   return rows[0]?.n || 0;
 }
 

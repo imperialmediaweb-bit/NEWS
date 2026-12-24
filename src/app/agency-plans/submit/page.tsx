@@ -85,11 +85,15 @@ export default async function AgencyPanel({ searchParams }: { searchParams: Reco
           <form method="post" action="/api/agency/submit" encType="multipart/form-data" className="mt-4 space-y-4 border-2 border-gray-900 bg-white p-5">
             <input type="hidden" name="a" value={ag.id} />
             <input type="hidden" name="t" value={searchParams.t} />
+            {plan?.network ? (
+              <p className="text-[15px]"><input type="hidden" name="scope" value="all50" /><b>All 49 newspapers</b>, the article rewritten for each state, included in your plan ({left} of {quota} left this month).</p>
+            ) : (
             <fieldset className="space-y-2 text-[15px]">
               <legend className="text-[14px] font-semibold">Where</legend>
               <label className="flex items-start gap-2"><input type="radio" name="scope" value="one" defaultChecked={left > 0} disabled={left === 0} className="mt-1" /><span><b>One newspaper</b>, from your {pack ? "pack" : "plan"} ({left} left)</span></label>
               <label className="flex items-start gap-2"><input type="radio" name="scope" value="all50" defaultChecked={left === 0} className="mt-1" /><span><b>All 49 newspapers</b>, the same article rewritten for each paper: $149, paid apart, not counted in your {pack ? "pack" : "plan"}</span></label>
             </fieldset>
+            )}
             <label className="block text-[14px] font-semibold">Newspaper (for “All 50”, the first one it appears on)
               <select name="paper" required defaultValue={ag.site_slug && sites[ag.site_slug] ? ag.site_slug : site.slug} className={input}>
                 {papers.map((p) => <option key={p.slug} value={p.slug}>{p.state}: {p.name}</option>)}

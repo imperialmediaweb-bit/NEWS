@@ -5,7 +5,7 @@ import { ensureAgencyTable, agencyLink, agencyPlan } from "@/lib/agency-plans";
 
 /**
  * Agencies by hand (one paying by invoice, or a test): list them, or
- * ?create=1&email=&agency=&plan=agency5|agency10|agency15&site=  → its panel link;
+ * ?create=1&email=&agency=&plan=bronze|silver|gold|platinum (old: agency5|agency10|agency15)&site=  → its panel link;
  * ?id=&status=active|canceled to switch one on or off. Bearer CRON_SECRET.
  */
 export const dynamic = "force-dynamic";

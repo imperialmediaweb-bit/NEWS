@@ -142,7 +142,7 @@ export default function Footer({ site }: FooterProps) {
           <a href="/press-release" className="font-bold hover:underline">Publish a Press Release</a>
           <a href="/meet-the-owner" className="hover:underline">Meet the Owner · $79</a>
           <a href="/grand-opening" className="hover:underline">Announce a Grand Opening · $39</a>
-          <a href="/agency-plans" className="font-bold hover:underline">For PR Agencies · from $99/mo</a>
+          <a href="/agency-plans" className="font-bold hover:underline">For PR Agencies · from $129/mo</a>
           <a href="/guides/advertise-small-business" className="hover:underline">Advertise a Small Business</a>
           <a href="/guides/get-your-business-in-the-news" className="hover:underline">Get Your Business in the News</a>
           <a href="/guides/how-to-write-a-press-release" className="hover:underline">How to Write a Press Release</a>

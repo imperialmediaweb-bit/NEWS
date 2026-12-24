@@ -4,8 +4,10 @@ import pool from "@/lib/db";
 import { sites, getSiteByDomain } from "@/config/sites";
 import { ensurePaidTable, bannedReason, isPremium, stripe } from "@/lib/paid";
 import { r2Put, r2Ready, r2Url } from "@/lib/r2";
-import { agencyFromLink, agencyPlan, ensureAgencyTable, GAMBLING_LINE } from "@/lib/agency-plans";
+import { agencyFromLink, agencyPlan, ensureAgencyTable, GAMBLING_LINE, agencyNetworkOrder } from "@/lib/agency-plans";
 import { NETWORK_CENTS } from "@/lib/upgrade-offer";
+/** casino, betting or 18+ on all 49 papers: $299, as on media-chief.com */
+const NETWORK_PREMIUM_CENTS = Number(process.env.PRICE_NETWORK_PREMIUM_CENTS || 29900);
 
 /**
  * An agency sends one article from its private page: checked against its monthly count and the
@@ -25,7 +27,8 @@ export async function POST(req: NextRequest) {
   if (!ag) return NextResponse.redirect(`https://${here?.domain || host}/agency-plans`, 303);
   const plan = agencyPlan(ag.plan);
   if (ag.status !== "active" || !plan) return back("error=inactive");
-  const all50 = form.get("scope") === "all50";
+  // network plans (Bronze...Platinum): every article goes on all 49 papers, included in the plan
+  const all50 = !!plan.network || form.get("scope") === "all50";
 
   const paper = sites[clean(form.get("paper"), 100)];
   const title = clean(form.get("title"), 160);
@@ -49,7 +52,7 @@ export async function POST(req: NextRequest) {
   // the responsible-gambling line only on gambling articles (not on a nightclub or an 18+ show)
   if (premium && /\b(casinos?|sportsbooks?|betting|poker|slot machines?|gaming|bingo)\b/i.test(`${title} ${body}`) && !body.includes("1-800-GAMBLER")) body = `${body}\n\n${GAMBLING_LINE}`;
   const units = premium ? 2 : 1;
-  if (!all50 && ag.used + units > plan.quota) return back(premium ? "error=quota2" : "error=quota");
+  if ((plan.network || !all50) && ag.used + units > plan.quota) return back(premium ? "error=quota2" : "error=quota");
 
   let photoUrl: string | null = null;
   const photo = form.get("photo");
@@ -64,9 +67,17 @@ export async function POST(req: NextRequest) {
 
   await ensurePaidTable();
   await ensureAgencyTable();
+  if (plan.network) {
+    const { rows } = await pool.query(
+      `INSERT INTO paid_orders (site_slug, product, title, body, business, website, name, email, photo_url, cents, units, status, paid_at, auto_publish_at, report_at, source_info)
+       VALUES ($1,'press_release',$2,$3,$4,$5,$6,$7,$8,0,$9,'paid',now(),now() + interval '30 minutes',now() + interval '24 hours',$10) RETURNING id`,
+      [paper.slug, title, body, client, website || null, ag.agency, ag.email, photoUrl, units, `agency:${ag.id}:all50`]);
+    await agencyNetworkOrder(rows[0].id as number);
+    return back(`sent=${encodeURIComponent("all 49 papers")}`);
+  }
   if (all50) {
     // one article on all 50 papers: paid apart ($149, double for casino/18+), not counted in the plan
-    const cents = NETWORK_CENTS * (premium ? 2 : 1);
+    const cents = premium ? NETWORK_PREMIUM_CENTS : NETWORK_CENTS;
     const { rows } = await pool.query(
       `INSERT INTO paid_orders (site_slug, product, title, body, business, website, name, email, photo_url, cents, units, source_info)
        VALUES ($1,'press_release',$2,$3,$4,$5,$6,$7,$8,$9,0,$10) RETURNING id`,

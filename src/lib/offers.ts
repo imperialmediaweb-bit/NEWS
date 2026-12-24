@@ -46,11 +46,12 @@ export function prOffersHtml(site: SiteConfig) {
     `<b>Sponsored article, ${usd(sp)}</b> in ${site.name} (<a href="${d}/sponsored-posts">publish now</a>)`,
     `<b>Whole network, ${usd(net)}:</b> the same release on all 49 of our state news sites`,
   ].map(li).join("")}</ul>
-<p style="margin:0 0 4px"><b>Monthly plans for agencies</b> (any of the 49 papers, cancel anytime)</p>
+<p style="margin:0 0 4px"><b>Monthly plans for agencies</b> (each article on all 49 papers, cancel anytime)</p>
 <ul style="margin:0 0 10px;padding-left:20px">${[
-    "<b>Agency 5, $99/month:</b> 5 articles, about $20 each",
-    "<b>Agency 10, $169/month:</b> 10 articles, about $17 each",
-    "<b>Agency 15, $229/month:</b> 15 articles, about $15 each",
+    "<b>Bronze, $129/month:</b> 1 article × 49 newspapers",
+    "<b>Silver, $239/month:</b> 2 articles × 49 newspapers",
+    "<b>Gold, $449/month:</b> 4 articles × 49 newspapers",
+    "<b>Platinum, $799/month:</b> 8 articles × 49 newspapers",
   ].map(li).join("")}</ul>
 <p style="margin:0 0 4px"><b>Packs</b> (paid once, used within 12 months, any of the 49 papers)</p>
 <ul style="margin:0 0 10px;padding-left:20px">${[
