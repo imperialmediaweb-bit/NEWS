@@ -57,6 +57,12 @@ export async function POST(req: NextRequest) {
       if (!html.includes(r.from)) missed.push(r.from); else html = html.split(r.from).join(r.to ?? "");
     }
     if (missed.length) return NextResponse.json({ error: "not found in the article", missed }, { status: 400 });
+    // clientEdit can also replace the whole text and the title (a paid profile published wrong, fixed at once)
+    if (body.clientEdit === true && typeof body.content === "string" && body.content.trim().length > 200) html = body.content;
+    if (body.clientEdit === true && typeof body.title === "string" && body.title.trim().length >= 10) {
+      await pool.query(`UPDATE articles SET title = $2 WHERE id = $1`, [f[0].id, body.title.trim().slice(0, 200)]);
+      f[0].title = body.title.trim().slice(0, 200);
+    }
     const fixed = mdFixHtml(html, f[0].title);
     // the summary from the release itself, without the paid-content notices or the company box
     const own = fixed.replace(/<aside[\s\S]*?<\/aside>/g, "").replace(/<p>(?:(?!<\/p>)[\s\S])*?(Attorney Advertising|published as submitted)[\s\S]*?<\/p>/g, "");
