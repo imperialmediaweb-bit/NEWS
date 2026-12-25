@@ -6,6 +6,8 @@ import { catBySlug } from "@/lib/directory-categories";
 import { pressPageFor } from "@/config/press-industries";
 import { Resend } from "resend";
 import { isBotSubmitter } from "@/lib/bot-submitter";
+import { PRODUCTS } from "@/lib/paid";
+import { plaqueTier, TIER_LABEL } from "@/lib/plaque";
 
 /**
  * One follow-up email, 3 days after an owner listed or claimed their business
@@ -16,7 +18,7 @@ import { isBotSubmitter } from "@/lib/bot-submitter";
  * Marketing email under CAN-SPAM: needs NEWSLETTER_POSTAL_ADDRESS (a real
  * postal address in the footer); without it nothing is sent.
  */
-const STEPS = [3] as const;
+const STEPS = [3, 10] as const;
 
 let ready: Promise<unknown> | null = null;
 function schema() {
@@ -45,6 +47,7 @@ export async function sendOwnerDrip(limit = 40): Promise<number> {
       FROM businesses b JOIN business_claims c ON c.business_id = b.id AND c.status = 'applied'
      WHERE b.claimed AND b.owner_email IS NOT NULL AND NOT b.marketing_optout
        AND NOT EXISTS (SELECT 1 FROM business_sites s WHERE s.business_id = b.id AND s.status IN ('active', 'past_due'))
+       AND NOT EXISTS (SELECT 1 FROM paid_orders po WHERE po.business_id = b.id AND po.status NOT IN ('awaiting_payment','cancelled','refunded'))
      GROUP BY b.id
     HAVING now() - MIN(c.created_at) BETWEEN interval '3 days' AND interval '20 days'
      LIMIT $1`, [limit]).catch(() => ({ rows: [] as Row[] }));
@@ -72,20 +75,32 @@ async function sendStep(b: Row, step: number, postal: string): Promise<boolean> 
   const btn = (label: string) => `<p style="margin:22px 0"><a href="${dash}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">${label}</a></p>`;
   const cat = catBySlug(b.category)?.name || "businesses";
   let subject = "", body = "";
-  void step;
   const press = `https://${site.domain}${pressPageFor(b.category)}`;
   const item = (icon: string, title: string, text: string) => `<tr><td style="padding:8px 10px 8px 0;font-size:20px;vertical-align:top">${icon}</td><td style="padding:8px 0;font-size:15px"><b>${title}</b><br><span style="color:#444">${text}</span></td></tr>`;
-  subject = `${b.name} on ${site.name}: what you can do next`;
-  body = `<p>Hello,</p><p>${e(b.name)} is listed in the ${e(site.state)} Business Guide on ${e(site.name)}. Everything below is optional and waits for you in your dashboard, whenever it suits you:</p>
+  const usd = (c: number) => `$${(c / 100).toFixed(0)}`;
+  if (step === 3) {
+    // day 3: free things only (a coupon, a complete page)
+    const { rows: [c] } = await pool.query<{ pct: number }>(
+      `SELECT (100 * ((length(coalesce(description,'')) >= 120)::int + (photo_url IS NOT NULL)::int + (logo_url IS NOT NULL)::int + (hours IS NOT NULL)::int
+               + (website IS NOT NULL AND phone IS NOT NULL)::int) / 5)::int AS pct FROM businesses WHERE id = $1`, [b.id]).catch(() => ({ rows: [{ pct: 0 }] }));
+    const pct = c?.pct ?? 0;
+    subject = `A free coupon for ${b.name} on ${site.name}`;
+    body = `<p>Hello,</p><p>${e(b.name)} is listed in the ${e(site.state)} Business Guide on ${e(site.name)}. Two free things that bring customers in:</p>
 <table role="presentation" cellpadding="0" cellspacing="0">
-${item("✏️", "Your page, free", "Add services, photos, hours and a description; reply to reviews.")}
-${item("🌐", "Your website, already built", "A private preview is ready. Publish it if you like it: $9 the first month, then $29/month, with one article a month about you in the paper.")}
-${item("📣", "News about your business", `An opening, a new service, an award: published in ${e(site.name)} for $49, with free writing help. <a href="${press}">Write it</a>.`)}
-${item("🎙️", "Meet the Owner", `Your story in ${e(site.name)}, in your own words, with your photo: $79. <a href="https://${site.domain}/meet-the-owner?b=${encodeURIComponent(b.slug)}">Tell it</a>.`)}
-${item("🎉", "Just opened?", `Announce your grand opening in ${e(site.name)}: date, address, opening offer. $39. <a href="https://${site.domain}/grand-opening?b=${encodeURIComponent(b.slug)}">Announce it</a>.`)}
-${item("⭐", "First in your town", `Business Spotlight puts ${e(b.name)} at the top of ${e(cat.toLowerCase())} in ${e(b.city)} for 12 months: $49.`)}
-${item("🇺🇸", "All of America", `Your news on all 49 state news sites: <a href="https://${site.domain}/all-50-states">$149</a>.`)}
-</table>${btn("Open my dashboard")}<p style="color:#444;font-size:14px">This is the only reminder we send. Questions? Just reply to this email.</p>`;
+${item("🎟️", "Put up a coupon, free", `A discount or a small gift for first-time customers. It shows on your page and in the guide's Coupons &amp; deals, with a ready-made code. Takes a minute.`)}
+${item("✏️", `Your page is ${pct}% complete`, pct >= 100 ? "Nicely done: everything is filled in." : "Add photos, your logo, opening hours and a few lines about you. Complete pages get more calls.")}
+</table>${btn("Add my free coupon")}<p style="color:#444;font-size:14px">Questions? Just reply to this email.</p>`;
+  } else {
+    // day 10: one paid offer
+    const tier = await plaqueTier(b.site_slug, { id: b.id, city_slug: b.city_slug, category: b.category }).catch(() => null);
+    const sp = usd(PRODUCTS.spotlight.cents), pk = usd(PRODUCTS.spotlight_bundle.cents);
+    subject = `Put ${b.name} first in ${b.city}`;
+    body = `<p>Hello,</p><p>When people in ${e(b.city)} look for ${e(cat.toLowerCase())} on ${e(site.name)}, the businesses with <b>Business Spotlight</b> come first.</p>
+<table role="presentation" cellpadding="0" cellspacing="0">
+${item("⭐", `Business Spotlight: ${sp}, once`, `${e(b.name)} at the top of ${e(cat.toLowerCase())} in ${e(b.city)} for 12 months, a profile article about you in the paper, a ★ Featured badge and 7 days of banners in the guide. No renewal.`)}
+${item("🏆", `Complete package: ${pk}`, `Spotlight, 7 days on the ${e(site.name)} homepage, the Readers' Choice award plaque and a coupon with your own code.${tier ? ` ${e(b.name)} is a Readers' Choice ${e(TIER_LABEL[tier])} this year.` : ""}`)}
+</table>${btn("See my options")}<p style="color:#444;font-size:14px">This is the last reminder we send. Questions? Just reply to this email.</p>`;
+  }
   const footer = `<p style="margin-top:28px;font-size:12px;color:#666">${site.name} · ${e(postal)}<br>You get this because you listed ${e(b.name)} in the ${site.name} business directory. <a href="${unsub}">Unsubscribe</a></p>`;
   const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
     from: `${site.name} <contact@alabama-express.com>`, to: b.owner_email, replyTo: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
