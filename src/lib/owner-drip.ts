@@ -3,7 +3,6 @@ import pool from "@/lib/db";
 import { sites } from "@/config/sites";
 import { newOwnerToken } from "@/lib/directory-owner";
 import { catBySlug } from "@/lib/directory-categories";
-import { pressPageFor } from "@/config/press-industries";
 import { Resend } from "resend";
 import { isBotSubmitter } from "@/lib/bot-submitter";
 import { PRODUCTS } from "@/lib/paid";
@@ -75,7 +74,6 @@ async function sendStep(b: Row, step: number, postal: string): Promise<boolean> 
   const btn = (label: string) => `<p style="margin:22px 0"><a href="${dash}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">${label}</a></p>`;
   const cat = catBySlug(b.category)?.name || "businesses";
   let subject = "", body = "";
-  const press = `https://${site.domain}${pressPageFor(b.category)}`;
   const item = (icon: string, title: string, text: string) => `<tr><td style="padding:8px 10px 8px 0;font-size:20px;vertical-align:top">${icon}</td><td style="padding:8px 0;font-size:15px"><b>${title}</b><br><span style="color:#444">${text}</span></td></tr>`;
   const usd = (c: number) => `$${(c / 100).toFixed(0)}`;
   if (step === 3) {
