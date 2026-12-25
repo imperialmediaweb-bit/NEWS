@@ -136,6 +136,10 @@ export default function PrivacyPage() {
               <li><strong>Sovrn:</strong> Some booking links pass through Sovrn when you click them. Sovrn records the click and may place cookies on your device. Read the <a href="https://www.sovrn.com/privacy-policy/policy-center/" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)", textDecoration: "underline" }}>Sovrn Privacy Center</a> or <a href="https://privacy.sovrn.com/opt-out" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)", textDecoration: "underline" }}>opt out</a>.</li>
             </ul>
             <p>The store or travel site you reach may set its own cookies to record that you came from us.</p>
+            <h2 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 900, borderBottom: "2px solid var(--accent)", paddingBottom: "0.5rem" }}>
+              4c. Photo Guide
+            </h2>
+            <p>The photo guide on our city guide pages sends the photo you take to an AI provider (Groq, Google or OpenAI) to describe it. We do not store the photo. Your location, if you allow it, is used only on your phone.</p>
             </>}
 
             <h2 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 900, borderBottom: "2px solid var(--accent)", paddingBottom: "0.5rem" }}>

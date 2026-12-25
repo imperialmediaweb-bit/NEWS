@@ -33,7 +33,11 @@ export type TopicPage = {
   /** words in a question or a headline that point to this page */
   match: string; faqs: Array<[string, string]>; sources: Array<[string, string]>;
 };
+/** A landmark with a story we checked. lat/lon null = found by photo only, because it moves or can't be placed exactly. */
+export type Landmark = { id: string; name: string; at: string; lat: number | null; lon: number | null; look: string; story: string; source: [string, string]; coin: string };
 export type CityGuide = {
+  /** stops of the walking guide and coin hunt; look = what the photo helper should recognize */
+  landmarks?: Landmark[]; landmarksChecked?: string;
   pages?: TopicPage[];
   /** garages for the airport parking calculator: name, price per 24 hours, note; taxi = flat fare one way */
   parking?: { garages: Array<[string, number, string]>; taxi: number; url: string };

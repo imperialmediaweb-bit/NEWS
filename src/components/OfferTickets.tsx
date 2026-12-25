@@ -14,7 +14,7 @@ function endsText(ends: string, now: number) {
 }
 
 /** Scratch with a finger or the mouse; a plain tap, Enter or Space uncovers it at once. Everybody gets the same offer, so nothing here is a prize. */
-function Scratch({ amount, seller, onDone }: { amount: string; seller: string; onDone: () => void }) {
+export function Scratch({ amount, seller, onDone }: { amount: string; seller: string; onDone: () => void }) {
   const cv = useRef<HTMLCanvasElement>(null), last = useRef<[number, number] | null>(null), moved = useRef(0), done = useRef(false);
   useEffect(() => {
     const c = cv.current, x = c?.getContext("2d"); if (!c || !x) return;

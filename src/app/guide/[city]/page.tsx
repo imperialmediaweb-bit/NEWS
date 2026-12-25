@@ -9,6 +9,7 @@ import AskCity from "@/components/city-guide/AskCity";
 import Places from "@/components/city-guide/Places";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { mockupOf, shade } from "@/config/design-cfg";
+import { rightNow } from "@/lib/city-guides/now";
 import { guideFor, partnerLinks, priceOf, usd, mapUrl, guideTopics } from "@/lib/city-guides";
 import PartnerOffers from "@/components/PartnerOffers";
 import { guideSponsor, guideBanners } from "@/lib/guide-ads";
@@ -63,6 +64,7 @@ export default async function CityGuidePage({ params }: { params: { city: string
     soft(liveDeals(site.slug, { city: g.slug, limit: 6 })), soft(listBusinesses(site.slug, { city: g.slug, category: "hotels", limit: 8 })),
     soft(listBusinesses(site.slug, { city: g.slug, category: "restaurants", limit: 8 })), soft(getTagArticles(site.slug, g.name)), soft(guideSponsor(site.slug, g.slug)), soft(guideBanners(site.slug, g.slug, 2)),
   ]);
+  const picks = rightNow(g, `${fc?.[0]?.short || ""}`, fc?.[0]?.temp);
   const now = fc?.[0], next = fc?.[1], port = air?.[0], reg = gas?.grades?.[0];
   const local = (alerts || []).filter((a) => a.area.includes(g.county));
   const partners = partnerLinks(g.name, g.state), tours = partners.filter((p) => p.kind === "tours"), stay = partners.filter((p) => p.kind === "stay");
@@ -110,11 +112,20 @@ export default async function CityGuidePage({ params }: { params: { city: string
             {now && <div className="cg-med"><Icon n="weather" /><p><b>{now.temp}°{now.unit}</b>{now.name}: {now.short}.{next && ` ${next.name}: ${next.temp}°, ${next.short.toLowerCase()}.`}</p></div>}
             {port && <div className="cg-med"><Icon n="airport" /><p><b>{port.delays.length ? "Airport delays" : "No airport delays"}</b>{port.delays.length ? port.delays.map((d) => `${d.kind}: ${d.reason}`).join("; ") : `The FAA lists none for ${port.code} right now.`}</p></div>}
             {g.events[0] && <div className="cg-med"><Icon n="events" /><p><b>{g.events[0][0]}</b><a href={g.events[0][3]} target="_blank" rel="noopener">{g.events[0][1]}</a>. {g.events[0][2]}</p></div>}
+            {picks.map((x) => <div key={x.name} className="cg-med"><Icon n="trip" /><p><b>Good right now</b><a href={`#${x.id}`}>{x.name}</a>. {x.why}</p></div>)}
             {reg && <div className="cg-med"><Icon n="trip" /><p><b>${reg.price.toFixed(2)} a gallon</b>Average for regular gas in {gas!.area}, week of {gas!.week}.</p></div>}
           </div>
           <DirBannerView site={site.slug} city={g.slug} acc={acc} className="mt-8" />
         </section>
 
+        {g.landmarks && (
+          <section className="cg-wrap">
+            <div className="cg-snap">
+              <div><h2>What am I looking at?</h2><p>Take a photo of a building, a statue, a dish or a bird. The guide tells you what it is and reads the story out loud. {g.landmarks.length} places in town also hide a pirate coin.</p></div>
+              <a className="cg-big" href={`/guide/${g.slug}/explore`}>Open the photo guide</a>
+            </div>
+          </section>
+        )}
         {!!guideTopics(g).length && (
           <nav className="cg-wrap cg-topics" aria-label={`${g.name} pages`} style={{ paddingTop: 40 }}>
             {guideTopics(g).map((t) => <a key={t.slug} href={`/guide/${g.slug}/${t.slug}`}><b>{t.label}</b>{t.about.replace(/^./, (x) => x.toUpperCase())}</a>)}

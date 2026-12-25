@@ -8,6 +8,11 @@ export const publishedGuides = (siteSlug: string) => GUIDES.filter((g) => g.site
 
 /** Sub-pages a guide has facts for, each built on one thing people search. */
 export const guideTopics = (g: CityGuide) => [
+  ...(g.landmarks ? [
+    { slug: "explore", menu: "Photo guide", label: `${g.name} photo guide and coin hunt`, about: "take a photo to learn what you see, hear the story as you walk, collect 12 coins" },
+    { slug: "cruise-day", menu: "Cruise day", label: `A few hours in ${g.name} before or after a cruise`, about: "a plan that fits your hours and gets you back on time" },
+    { slug: "trip-cost", menu: "Trip cost", label: `What a ${g.name} trip costs`, about: "tickets, parking or taxi and food added up from checked prices" },
+  ] : []),
   ...(g.calendar ? [{ slug: "today", menu: "Today", label: `Things to do in ${g.name} today`, about: "what is on today and tonight, the weather and what is open right now" }] : []),
   ...(g.calendar ? [{ slug: "this-weekend", menu: "This weekend", label: `Things to do in ${g.name} this weekend`, about: "events by day from the official calendar, weather and what is open" }] : []),
   ...(g.free ? [{ slug: "free", menu: "Free", label: `Free things to do in ${g.name}`, about: "free places, free days and what is not free" }] : []),

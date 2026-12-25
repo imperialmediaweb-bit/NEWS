@@ -413,7 +413,7 @@ export function middleware(req: NextRequest) {
   // Permissions policy — disable unnecessary browser features
   response.headers.set(
     "Permissions-Policy",
-    "camera=(), microphone=(self), geolocation=(), payment=()"
+    /^\/guide\/[^/]+\/explore$/.test(pathname) ? "camera=(self), microphone=(self), geolocation=(self), payment=()" : "camera=(), microphone=(self), geolocation=(), payment=()"
   );
 
   // Strict Transport Security (HTTPS only)
