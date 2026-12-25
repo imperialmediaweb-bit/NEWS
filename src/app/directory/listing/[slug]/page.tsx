@@ -557,11 +557,11 @@ export default async function BusinessPage({ params, searchParams }: { params: {
           </section>
         )}
 
-        {/* 6a. photos from customers (approved only) */}
-        <section className={`${band} bg-white`} id="customer-photos" aria-labelledby="h-cphotos">
-          <div className={wrap}>
-            <Head k="From customers" id="h-cphotos">Photos of {b.name}</Head>
-            {cphotos.length > 0 && (
+        {/* 6a. photos from customers (approved only); a slim strip while there are none */}
+        {cphotos.length > 0 ? (
+          <section className={`${band} bg-white`} id="customer-photos" aria-labelledby="h-cphotos">
+            <div className={wrap}>
+              <Head k="From customers" id="h-cphotos">Photos of {b.name}</Head>
               <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {cphotos.map((p) => (
                   <figure key={p.id} className="overflow-hidden rounded-2xl bg-gray-100 ring-1 ring-black/5">
@@ -570,10 +570,20 @@ export default async function BusinessPage({ params, searchParams }: { params: {
                   </figure>
                 ))}
               </div>
-            )}
-            <div className="mt-5">{cphotos.length === 0 && <p className="mb-3 text-[15.5px] text-gray-600">Been here? Share a photo; it appears once the business approves it.</p>}<CustomerPhotoUpload businessId={b.id} name={b.name} acc={acc} /></div>
-          </div>
-        </section>
+              <div className="mt-5"><CustomerPhotoUpload businessId={b.id} name={b.name} acc={acc} /></div>
+            </div>
+          </section>
+        ) : (
+          <section className="biz-band border-t border-black/[.07] bg-white" id="customer-photos">
+            <div className="mx-auto flex max-w-[1200px] flex-col gap-4 px-4 py-7 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-4">
+                <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-[22px]" style={{ background: `${acc}14` }}>📷</span>
+                <div><p className="text-[17px] font-black">Been to {b.name}?</p><p className="text-[14.5px] text-gray-600">Share a photo; it appears here once the business approves it.</p></div>
+              </div>
+              <CustomerPhotoUpload businessId={b.id} name={b.name} acc={acc} />
+            </div>
+          </section>
+        )}
 
         {/* 6b. public questions and answers (shown only once the owner answers) */}
         <section className={`${band} bg-[#faf9f6]`} id="questions" aria-labelledby="h-qa">
