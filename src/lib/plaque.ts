@@ -24,8 +24,8 @@ export async function plaqueTier(site: string, b: { id: number; city_slug: strin
 /** The plaque products this business has paid for: 'badge' (digital), 'print' (print plaque + badge). */
 export async function plaquePaid(businessId: number): Promise<{ badge: boolean; print: boolean }> {
   const { rows } = await pool.query<{ product: string }>(
-    `SELECT DISTINCT product FROM paid_orders WHERE business_id = $1 AND product IN ('plaque_badge','plaque_print') AND status NOT IN ('awaiting_payment','cancelled','refunded')`, [businessId]
+    `SELECT DISTINCT product FROM paid_orders WHERE business_id = $1 AND product IN ('plaque_badge','plaque_print','spotlight_bundle') AND status NOT IN ('awaiting_payment','cancelled','refunded')`, [businessId]
   ).catch(() => ({ rows: [] as { product: string }[] }));
-  const print = rows.some((r) => r.product === "plaque_print");
+  const print = rows.some((r) => r.product === "plaque_print" || r.product === "spotlight_bundle");
   return { print, badge: print || rows.some((r) => r.product === "plaque_badge") };
 }

@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
   if (clean(f.get("company_url"), 10)) return NextResponse.json({ ok: true }); // honeypot
   const mode = clean(f.get("mode"), 10) === "claim" ? "claim" : "new";
   const tier = clean(f.get("tier"), 20);
-  if (!["free", "spotlight", "spotlight_home"].includes(tier)) return NextResponse.json({ error: "Choose a plan." }, { status: 400 });
+  if (!["free", "spotlight", "spotlight_home", "spotlight_bundle"].includes(tier)) return NextResponse.json({ error: "Choose a plan." }, { status: 400 });
   const d: Record<string, string> = {};
   for (const k of EDITABLE) if (k !== "photo_url") d[k] = clean(f.get(k), k === "description" ? 900 : 300);
   d.website = url(d.website); d.facebook = url(d.facebook); d.instagram = url(d.instagram);
@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
   const article = clean(f.get("article"), 6000) || d.description;
   if (article.length < 120) return NextResponse.json({ error: "The Spotlight article needs a few sentences. Use \"Write it for me\" or write it yourself." }, { status: 400 });
   await ensurePaidTable();
-  const p = PRODUCTS[tier as "spotlight" | "spotlight_home"];
+  const p = PRODUCTS[tier as "spotlight" | "spotlight_home" | "spotlight_bundle"];
   const { rows: o } = await pool.query(
     `INSERT INTO paid_orders (site_slug, product, title, body, business, website, name, email, photo_url, cents, city, phone, business_id)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,

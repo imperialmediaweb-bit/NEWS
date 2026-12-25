@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   const { rows } = await pool.query(
     `SELECT * FROM (
        SELECT title, business, photo_url, article_slug FROM paid_orders
-        WHERE site_slug = $1 AND product IN ('featured', 'spotlight_home') AND status = 'published' AND published_at > now() - interval '7 days'
+        WHERE site_slug = $1 AND product IN ('featured', 'spotlight_home', 'spotlight_bundle') AND status = 'published' AND published_at > now() - interval '7 days'
        UNION ALL
        SELECT title, business, photo_url, article_slug FROM paid_orders
         WHERE site_slug = $1 AND product = 'press_release' AND status = 'published' AND article_slug IS NOT NULL

@@ -47,6 +47,16 @@ export async function POST(req: NextRequest) {
     }).catch(() => null);
     return NextResponse.json({ url: `/directory/deal?b=${biz.slug}&sent=1` });
   }
+  // Complete package: one coupon with their own code is included; the email used to buy the package unlocks it, no charge
+  const { rows: pack } = await pool.query(
+    `SELECT o.id FROM paid_orders o WHERE o.business_id = $1 AND o.product = 'spotlight_bundle' AND o.status NOT IN ('awaiting_payment','cancelled','refunded')
+        AND lower(o.email) = lower($2) AND NOT EXISTS (SELECT 1 FROM business_deals d WHERE d.order_id = o.id) ORDER BY o.id LIMIT 1`, [biz.id, email]
+  ).catch(() => ({ rows: [] as { id: number }[] }));
+  if (pack[0]) {
+    await pool.query(`INSERT INTO business_deals (business_id, site_slug, title, details, code, expires_at, order_id, status) VALUES ($1,$2,$3,$4,$5, current_date + $6::int, $7, 'live')`,
+      [biz.id, site.slug, title, details || null, code || null, days, pack[0].id]);
+    return NextResponse.json({ url: `/directory/listing/${biz.slug}?deal=1` });
+  }
   if (!process.env.STRIPE_SECRET_KEY) return NextResponse.json({ error: "Payments are not set up yet." }, { status: 503 });
   await ensurePaidTable();
   const p = PRODUCTS.deal;

@@ -51,7 +51,7 @@ async function writeOne(b: Row): Promise<boolean> {
   const now = new Date();
   const month = MONTHS[now.getUTCMonth()];
   const cat = catBySlug(b.category)?.name || b.category;
-  const { rows: past } = await pool.query(`SELECT title FROM paid_orders WHERE business_id = $1 AND product IN ('monthly_article', 'spotlight', 'spotlight_home') ORDER BY created_at DESC LIMIT 12`, [b.business_id]);
+  const { rows: past } = await pool.query(`SELECT title FROM paid_orders WHERE business_id = $1 AND product IN ('monthly_article', 'spotlight', 'spotlight_home', 'spotlight_bundle') ORDER BY created_at DESC LIMIT 12`, [b.business_id]);
   const services = (b.services || []).map((s) => [s.name, s.price, s.description].filter(Boolean).join(" · ")).filter(Boolean).slice(0, 12);
   const facts = [
     `Business: ${b.name}`, `Field: ${cat}`, `City: ${b.city}, ${site.state}`,

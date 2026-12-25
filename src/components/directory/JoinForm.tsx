@@ -15,7 +15,7 @@ const KEYS = ["name", "category", "city", "address", "zip", "phone", "website", 
  *     Spotlight, the profile article. The owner checks everything.
  *  3. Choose Free, Spotlight ($49) or Spotlight + Homepage ($149), then pay.
  */
-export default function JoinForm({ siteName, state, cities, initial, prices }: { siteName: string; state: string; cities: string[]; initial: (Fields & { slug: string }) | null; prices: { spotlight: string; home: string } }) {
+export default function JoinForm({ siteName, state, cities, initial, prices }: { siteName: string; state: string; cities: string[]; initial: (Fields & { slug: string }) | null; prices: { bundle?: string; save?: string; spotlight: string; home: string } }) {
   const [f, setF] = useState<Fields>(() => Object.fromEntries(KEYS.map((k) => [k, initial?.[k] || ""])));
   const [claimSlug, setClaimSlug] = useState<string | null>(initial?.slug || null);
   const [matches, setMatches] = useState<Match[] | null>(null);
@@ -24,7 +24,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
   const [notes, setNotes] = useState("");
   const [title, setTitle] = useState("");
   const [article, setArticle] = useState("");
-  const [tier, setTier] = useState<"free" | "spotlight" | "spotlight_home">("spotlight");
+  const [tier, setTier] = useState<"free" | "spotlight" | "spotlight_home" | "spotlight_bundle">("spotlight");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [reviewHref, setReviewHref] = useState<string | null>(null);
@@ -79,6 +79,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
     { id: "free" as const, name: "Free listing", price: "$0", points: ["Name, category, town, phone, website", "Reader reviews", "Checked by our staff"] },
     { id: "spotlight" as const, name: "Business Spotlight", price: prices.spotlight, points: ["Top of your town's list for 12 months", "Profile article about your business in the paper", "Photo, website link, ★ Featured badge", "Badge for your own website"], best: true },
     { id: "spotlight_home" as const, name: "Spotlight + Homepage", price: prices.home, points: ["Everything in Spotlight", `7 days on the ${siteName} homepage`] },
+    ...(prices.bundle ? [{ id: "spotlight_bundle" as const, name: "Complete package", price: prices.bundle, points: ["Spotlight + 7 days on the homepage", "Readers' Choice award plaque + badge", "A coupon with your own code (30 days)", `Save ${prices.save}`] }] : []),
   ];
 
   return (
@@ -132,7 +133,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
 
       <section className="mt-8 border-t border-gray-200 pt-8">
         <h2 className="text-[20px] font-black">3. Choose your plan</h2>
-        <div className="mt-4 grid gap-3 md:grid-cols-3">
+        <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {plans.map((p) => (
             <button type="button" key={p.id} onClick={() => setTier(p.id)} aria-pressed={tier === p.id} className={`relative border-2 p-4 text-left transition ${tier === p.id ? "border-gray-900 bg-gray-50 shadow-md" : "border-gray-200 hover:border-gray-400"}`}>
               {p.best && <span className="absolute -top-3 left-3 bg-amber-400 px-2 py-0.5 text-[11px] font-black uppercase">Most popular</span>}
@@ -161,7 +162,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
         <input name="company_url" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
         <label className="mt-4 flex items-start gap-2 text-[14px]">
           <input type="checkbox" name="consent" required className="mt-1" />
-          <span>I own or manage this business, the details are true, and I understand {tier === "free" ? "the listing is checked before it goes live" : `Spotlight is a one-time payment of ${tier === "spotlight" ? prices.spotlight : prices.home}, the article is labelled as sponsored and goes live within 24 hours unless ${siteName} declines it (full refund)`}. I agree to the <a href="/directory/terms" target="_blank" className="underline">directory terms</a>.</span>
+          <span>I own or manage this business, the details are true, and I understand {tier === "free" ? "the listing is checked before it goes live" : `Spotlight is a one-time payment of ${tier === "spotlight" ? prices.spotlight : tier === "spotlight_bundle" ? prices.bundle : prices.home}, the article is labelled as sponsored and goes live within 24 hours unless ${siteName} declines it (full refund)`}. I agree to the <a href="/directory/terms" target="_blank" className="underline">directory terms</a>.</span>
         </label>
         {msg && <p className={`mt-4 p-3 text-[14.5px] font-semibold ${msg.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"}`}>{msg.text}</p>}
         {joined && reviewHref && (

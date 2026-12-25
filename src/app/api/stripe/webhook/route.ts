@@ -200,7 +200,7 @@ export async function POST(req: NextRequest) {
   // a paid news brief goes live within the hour (the editor can still decline it in /admin/paid)
   if (o && o.product === "news_brief") await pool.query("UPDATE paid_orders SET auto_publish_at = now() + interval '1 hour' WHERE id = $1", [o.id]);
   // Business Spotlight: the listing upgrades now, the profile article goes live in 24 hours unless declined
-  if (o && (o.product === "spotlight" || o.product === "spotlight_home") && o.business_id) {
+  if (o && (o.product === "spotlight" || o.product === "spotlight_home" || o.product === "spotlight_bundle") && o.business_id) {
     await pool.query("UPDATE paid_orders SET auto_publish_at = now() + interval '24 hours' WHERE id = $1", [o.id]);
     // the owner's fields from the form (a paid Spotlight counts as proof of ownership)
     const claimId = Number(event.data.object.metadata?.claim_id);
@@ -224,7 +224,7 @@ export async function POST(req: NextRequest) {
         from: `${site?.name || "Express"} <contact@alabama-express.com>`,
         to: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
         subject: `[PAID $${(o.cents / 100).toFixed(2)}${o.product === "listing" ? "/month" : ""}] ${PRODUCTS[o.product as Product]?.name}: ${o.title}`.slice(0, 180),
-        html: o.product === "spotlight" || o.product === "spotlight_home"
+        html: o.product === "spotlight" || o.product === "spotlight_home" || o.product === "spotlight_bundle"
           ? `<p>New Business Spotlight on ${site?.name}: <b>${o.business || o.title}</b> (${o.name} &lt;${o.email}&gt;).</p><p>The listing is upgraded now. The profile article <b>goes live automatically in 24 hours</b>. To stop it, open <a href="https://${site?.domain}/admin/paid">admin / paid</a> and press "Decline &amp; refund".</p>`
           : `<p>New paid ${o.product} on ${site?.name} from ${o.name} &lt;${o.email}&gt;: <b>${String(o.title || "").replace(/</g, "&lt;")}</b>.</p><p>It <b>goes live automatically in 30 minutes</b> and the customer gets the link by email. To stop it, open <a href="https://${site?.domain}/admin/paid">admin / paid</a> and press "Decline &amp; refund".</p>`,
       })

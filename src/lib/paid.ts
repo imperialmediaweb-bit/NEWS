@@ -21,6 +21,7 @@ export const PRODUCTS = {
   press_release: { name: "Press release", cents: Number(process.env.PRICE_PRESS_RELEASE_CENTS || 4900) },
   spotlight: { name: "Business Spotlight (12 months)", cents: Number(process.env.PRICE_SPOTLIGHT_CENTS || 4900) },
   spotlight_home: { name: "Business Spotlight + 7 days on the homepage", cents: Number(process.env.PRICE_SPOTLIGHT_HOME_CENTS || 14900) },
+  spotlight_bundle: { name: "Complete package: Spotlight + homepage + award plaque + coupon", cents: Number(process.env.PRICE_SPOTLIGHT_BUNDLE_CENTS || 19900) },
   owner_interview: { name: "Meet the Owner interview", cents: Number(process.env.PRICE_OWNER_INTERVIEW_CENTS || 7900) },
   grand_opening: { name: "Grand Opening announcement", cents: Number(process.env.PRICE_GRAND_OPENING_CENTS || 3900) },
   featured: { name: "Featured sponsored story (7 days on the homepage)", cents: Number(process.env.PRICE_SPONSORED_CENTS || 4900) + Number(process.env.PRICE_FEATURE_ADDON_CENTS || 10000) },

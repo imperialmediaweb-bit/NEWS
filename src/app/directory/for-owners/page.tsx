@@ -75,7 +75,7 @@ export default async function ForOwners() {
           <a href="/directory/join" className="pf-btn mt-6 inline-block rounded-full px-6 py-3 text-[15px] font-black text-white" style={{ background: acc }}>Add my business free ›</a>
         </div>
         <H2>Get found first</H2>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">{["spotlight", "spotlight_home"].map((id) => <Card key={id} id={id} />)}</div>
+        <div className="mt-4 grid gap-4 md:grid-cols-3">{["spotlight", "spotlight_home", "spotlight_bundle"].map((id) => <Card key={id} id={id} />)}</div>
         <H2>Monthly plans</H2>
         <div className="mt-4 grid gap-4 md:grid-cols-3">{["pro_ai", "pro", "ai"].map((id) => <Card key={id} id={id} />)}</div>
         <H2>In the news</H2>
