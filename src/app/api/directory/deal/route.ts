@@ -3,14 +3,18 @@ import pool from "@/lib/db";
 import { getSiteByDomain } from "@/config/sites";
 import { getBusiness, dirSchema } from "@/lib/directory";
 import { ensurePaidTable, PRODUCTS, stripe, bannedReason } from "@/lib/paid";
+import { Resend } from "resend";
+import { sendCustomer, customerEmail } from "@/lib/customer-email";
+import { isExpressCode } from "@/lib/deal-express";
+import { dealSig } from "@/lib/deal-sig";
 
-/** A business posts a deal or coupon ($19, up to 30 days): saved, then Stripe Checkout; live on payment. */
+/** A business posts a deal or coupon ($19, up to 30 days): saved, then Stripe Checkout; live on payment.
+ *  Express codes are free for the confirmed owner (email confirm link, 14 days, one at a time). */
 export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   const host = (req.headers.get("host") || "").split(":")[0].replace(/^www\./, "");
   const site = getSiteByDomain(host);
   if (!site) return NextResponse.json({ error: "Unknown site" }, { status: 400 });
-  if (!process.env.STRIPE_SECRET_KEY) return NextResponse.json({ error: "Payments are not set up yet." }, { status: 503 });
   const b = (await req.json().catch(() => ({}))) as Record<string, string>;
   if (b.website) return NextResponse.json({ ok: true }); // honeypot
   const s = (k: string, n: number) => String(b[k] || "").trim().slice(0, n);
@@ -23,7 +27,28 @@ export async function POST(req: NextRequest) {
   if (!biz) return NextResponse.json({ error: "Business not found." }, { status: 404 });
   const banned = bannedReason(title, details, biz.name);
   if (banned) return NextResponse.json({ error: `We can't publish deals related to ${banned}. Nothing was charged.` }, { status: 400 });
-  await dirSchema(); await ensurePaidTable();
+  await dirSchema();
+  // Free Express coupon: our code (EXPRESS10/15/25 or the site-name code), confirmed owner only, 14 days, one at a time.
+  if (isExpressCode(code, site.name)) {
+    const owner = (biz as { owner_email?: string | null }).owner_email;
+    if (!owner) return NextResponse.json({ error: "Free Express coupons are for confirmed owners. Claim your listing first (free), then post it." }, { status: 400 });
+    if (owner.toLowerCase() !== email.toLowerCase()) return NextResponse.json({ error: "Use the email on your listing: we send the confirmation link there." }, { status: 400 });
+    const { rows: act } = await pool.query(`SELECT 1 FROM business_deals WHERE business_id = $1 AND order_id IS NULL AND status IN ('live','pending_confirm') AND expires_at >= current_date LIMIT 1`, [biz.id]);
+    if (act.length) return NextResponse.json({ error: "You already have a free Express coupon running. Post a paid deal for a second offer or your own code." }, { status: 400 });
+    const { rows: d } = await pool.query(`INSERT INTO business_deals (business_id, site_slug, title, details, code, expires_at, status) VALUES ($1,$2,$3,$4,$5, current_date + $6::int, 'pending_confirm') RETURNING id`, [biz.id, site.slug, title, details || null, code.toUpperCase(), Math.min(days, 14)]);
+    const id = d[0].id as number;
+    if (!process.env.RESEND_API_KEY) return NextResponse.json({ error: "Email is not set up yet." }, { status: 503 });
+    const e = (x: string) => x.replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]!);
+    await sendCustomer(new Resend(process.env.RESEND_API_KEY), site.name, {
+      to: owner, subject: `Confirm your ${site.name} coupon for ${biz.name}`,
+      html: customerEmail({ site: site.name, domain: site.domain, accent: site.accent, title: "Confirm your free coupon",
+        intro: `<p>You asked to post this coupon on ${e(site.name)}:</p><p style="font-size:18px"><b>${e(title)}</b> · code <b>${e(code.toUpperCase())}</b></p><p>Click to publish it. It runs ${Math.min(days, 14)} days, shows on your listing and the deals page, and comes with a printable coupon for your counter.</p>`,
+        button: { label: "Publish my coupon ›", href: `https://${site.domain}/api/directory/deal-confirm?id=${id}&s=${dealSig(id)}` } }),
+    }).catch(() => null);
+    return NextResponse.json({ url: `/directory/deal?b=${biz.slug}&sent=1` });
+  }
+  if (!process.env.STRIPE_SECRET_KEY) return NextResponse.json({ error: "Payments are not set up yet." }, { status: 503 });
+  await ensurePaidTable();
   const p = PRODUCTS.deal;
   const { rows: o } = await pool.query(
     `INSERT INTO paid_orders (site_slug, product, title, body, business, website, name, email, cents, city, business_id) VALUES ($1,'deal',$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,

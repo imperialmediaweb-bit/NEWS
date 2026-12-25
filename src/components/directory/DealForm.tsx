@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { expressCodes, isExpressCode } from "@/lib/deal-express";
 
 export default function DealForm({ slug, price, siteName, accent }: { slug: string; price: string; siteName: string; accent: string }) {
   const [f, setF] = useState<Record<string, string>>({ days: "14" });
@@ -19,9 +20,9 @@ export default function DealForm({ slug, price, siteName, accent }: { slug: stri
       <label className="text-[14px] font-bold md:col-span-2">The deal, in a few words<input value={f.title || ""} onChange={set("title")} maxLength={90} required className={input} placeholder="20% off any oil change" /></label>
       <label className="text-[14px] font-bold md:col-span-2">Details <span className="font-normal text-gray-500">(conditions, how to redeem)</span><textarea value={f.details || ""} onChange={set("details")} maxLength={400} rows={3} className={input} placeholder="Show this page at the counter. Not valid with other offers." /></label>
       <div className="md:col-span-2">
-        <p className="text-[14px] font-bold">Quick pick: an {siteName} coupon code</p>
+        <p className="text-[14px] font-bold">Free with an {siteName} code <span className="font-normal text-gray-500">(for confirmed owners, 14 days)</span></p>
         <div className="mt-2 flex flex-wrap gap-2">
-          {[["EXPRESS10", "10% off"], ["EXPRESS15", "15% off"], ["EXPRESS25", "25% off"], [siteName.toUpperCase().replace(/[^A-Z]/g, ""), "Free extra"]].map(([c, t]) => (
+          {expressCodes(siteName).map((c, i) => [c, ["10% off", "15% off", "25% off", "Free extra"][i]]).map(([c, t]) => (
             <button key={c} type="button" onClick={() => setF((x) => ({ ...x, code: c, title: x.title || (t === "Free extra" ? `A free extra with code ${c}` : `${t} with code ${c}`) }))} className={`rounded-full border px-3.5 py-1.5 font-mono text-[13.5px] font-black ${f.code === c ? "text-white" : "bg-white"}`} style={f.code === c ? { background: accent, borderColor: accent } : { borderColor: accent, color: accent }}>{c}</button>
           ))}
         </div>
@@ -43,7 +44,7 @@ export default function DealForm({ slug, price, siteName, accent }: { slug: stri
       </div>
       <label className="flex items-start gap-2 text-[13.5px] text-gray-700 md:col-span-2"><input type="checkbox" checked={f.consent === "on"} onChange={(e) => setF((x) => ({ ...x, consent: e.target.checked ? "on" : "" }))} required className="mt-1" /><span>The offer is real and I will honor it. {siteName} may remove deals that are misleading (with a refund).</span></label>
       {err && <p className="bg-red-50 p-3 text-[14px] font-semibold text-red-800 md:col-span-2">{err}</p>}
-      <button disabled={busy} className="px-6 py-4 text-[16px] font-black uppercase tracking-wider text-white disabled:opacity-60 md:col-span-2" style={{ background: accent }}>{busy ? "Opening secure checkout…" : `Post my deal · ${price}`}</button>
+      <button disabled={busy} className="px-6 py-4 text-[16px] font-black uppercase tracking-wider text-white disabled:opacity-60 md:col-span-2" style={{ background: accent }}>{busy ? "One moment…" : isExpressCode(f.code || "", siteName) ? "Post my free Express coupon" : `Post my deal · ${price}`}</button>
     </form>
   );
 }

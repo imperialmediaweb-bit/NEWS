@@ -33,15 +33,19 @@ export default async function Coupon({ params, searchParams }: { params: { id: s
 
   const card = (small: boolean) => (
     <div className={`coupon relative overflow-hidden rounded-2xl border-[3px] border-dashed bg-white ${small ? "p-5" : "p-8 md:p-10"}`} style={{ borderColor: ink }}>
-      <div className="flex items-center justify-between gap-3 border-b pb-3" style={{ borderColor: `${ink}22` }}>
-        <p className={`font-black uppercase tracking-[.18em] ${small ? "text-[10px]" : "text-[12px]"}`} style={{ color: ink }}>{site.name} · Coupon</p>
-        {express && <span className={`rounded-full px-2.5 py-0.5 font-black uppercase tracking-wider text-white ${small ? "text-[9px]" : "text-[11px]"}`} style={{ background: acc }}>Express code</span>}
+      <div className="flex items-center justify-between gap-3 border-b pb-2.5" style={{ borderColor: `${ink}1f` }}>
+        <span className="flex items-center gap-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/logos/${site.slug}.svg`} alt={site.name} className={small ? "h-[22px] w-auto" : "h-[30px] w-auto"} />
+          <span className={`font-bold uppercase tracking-[.16em] text-gray-500 ${small ? "text-[8px]" : "text-[10px]"}`}>Business Directory</span>
+        </span>
+        {express && <span className={`rounded-full px-2.5 py-0.5 font-black uppercase tracking-wider text-white ${small ? "text-[9px]" : "text-[11px]"}`} style={{ background: acc }}>Coupon</span>}
       </div>
       <div className={`flex gap-5 ${small ? "mt-3" : "mt-6"}`}>
         <div className="min-w-0 flex-1">
-          <p className={`pf-display font-black leading-[1.05] ${small ? "text-[24px]" : "text-[44px] md:text-[54px]"}`} style={{ color: ink }}>{d.title}</p>
-          <p className={`mt-2 font-bold text-gray-900 ${small ? "text-[13px]" : "text-[20px]"}`}>{d.biz_name}</p>
+          <p className={`pf-display font-black leading-[1.05] text-gray-950 ${small ? "text-[22px]" : "text-[42px] md:text-[50px]"}`}>{d.biz_name}</p>
           <p className={`text-gray-600 ${small ? "text-[11px]" : "text-[15px]"}`}>{[d.address, d.city].filter(Boolean).join(", ")}{d.phone ? ` · ${d.phone}` : ""}</p>
+          <p className={`font-black leading-tight ${small ? "mt-2 text-[17px]" : "mt-5 text-[28px]"}`} style={{ color: acc }}>{d.title}</p>
           {d.details && <p className={`mt-2 text-gray-700 ${small ? "line-clamp-2 text-[11px]" : "text-[15.5px]"}`}>{d.details}</p>}
         </div>
         <div className="shrink-0 text-center">
@@ -54,7 +58,7 @@ export default async function Coupon({ params, searchParams }: { params: { id: s
         {d.code ? <div><p className={`font-black uppercase tracking-[.16em] text-gray-500 ${small ? "text-[9px]" : "text-[11px]"}`}>Show or say code</p><p className={`mt-1 inline-block rounded-lg border-2 px-3 font-mono font-black tracking-[.12em] ${small ? "py-0.5 text-[18px]" : "py-1.5 text-[30px]"}`} style={{ borderColor: acc, color: acc }}>{d.code}</p></div> : <p className={`font-bold ${small ? "text-[12px]" : "text-[16px]"}`}>Show this coupon at {d.biz_name}</p>}
         <p className={`font-bold text-gray-800 ${small ? "text-[11px]" : "text-[15px]"}`}>Valid until {until}</p>
       </div>
-      <p className={`text-gray-400 ${small ? "mt-2 text-[8px]" : "mt-4 text-[10.5px]"}`}>Offer set by the business, which honors it on its own terms. One per customer unless the business says otherwise. Found on {site.domain}.</p>
+      <p className={`text-gray-400 ${small ? "mt-2 text-[8px]" : "mt-4 text-[10.5px]"}`}>Offer set by the business, which honors it on its own terms. One per customer unless the business says otherwise. Found in the {site.name} Business Directory · {site.domain}</p>
     </div>
   );
 
