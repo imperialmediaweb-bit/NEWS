@@ -2,6 +2,7 @@ import DirectoryNav from "@/components/directory/DirectoryNav";
 import type { Metadata } from "next";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { liveDeals } from "@/lib/directory";
+import { PRODUCTS } from "@/lib/paid";
 import { catBySlug } from "@/lib/directory-categories";
 import { mockupOf } from "@/config/design-cfg";
 import Header from "@/components/Header";
@@ -19,6 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Deals() {
   const site = siteFromHeaders();
   const deals = await liveDeals(site.slug).catch(() => []);
+  const price = `$${(PRODUCTS.deal.cents / 100).toFixed(0)}`;
   const m = mockupOf(site.slug);
   const ink = m?.ink || "#14213d", acc = m?.acc || site.accent || "#b91c1c";
   return (
@@ -45,13 +47,14 @@ export default async function Deals() {
               {deals.map((d) => (
                 <article key={d.id} className="relative flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_8px_24px_-12px_rgba(0,0,0,.18)] ring-1 ring-black/5 transition hover:-translate-y-0.5">
                   <div className="flex items-center justify-between px-5 py-3 text-white" style={{ background: acc }}>
-                    <span className="text-[12px] font-black uppercase tracking-[.16em]">{catBySlug(d.category)?.icon} {d.city}</span>
+                    <span className="text-[12px] font-black uppercase tracking-[.16em]">{catBySlug(d.category)?.icon} {d.city}{d.code && /EXPRESS/i.test(d.code) ? " · Express code" : ""}</span>
                     <span className="text-[12px] font-bold opacity-90">until {new Date(d.expires_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
                   </div>
                   <div className="flex flex-1 flex-col p-5">
                     <h2 className="pf-display text-[23px] font-black leading-tight">{d.title}</h2>
                     <a href={`/directory/listing/${d.biz_slug}`} className="mt-1 text-[15px] font-bold text-gray-700 hover:underline">{d.biz_name} ›</a>
                     {d.details && <p className="mt-3 text-[15px] leading-relaxed text-gray-700">{d.details}</p>}
+                    <a href={`/directory/coupon/${d.id}`} className="mt-4 self-start rounded-full px-4 py-2 text-[13.5px] font-black ring-1 ring-gray-300 hover:ring-gray-900">🖨 Print coupon</a>
                     {d.code && <div className="mt-auto pt-4"><p className="text-[11px] font-black uppercase tracking-[.16em] text-gray-400">Code</p><p className="mt-1 inline-block rounded-lg border-2 border-dashed px-4 py-1.5 font-mono text-[18px] font-black tracking-wider" style={{ borderColor: acc, color: acc }}>{d.code}</p></div>}
                   </div>
                   <span aria-hidden className="absolute left-0 top-[46px] h-4 w-2 -translate-x-1/2 rounded-full bg-[#f6f5f1]" />
@@ -71,11 +74,11 @@ export default async function Deals() {
                 </div>
               </div>
               <div className="rounded-2xl p-6 text-white" style={{ background: ink }}>
-                <p className="pf-display text-[22px] font-black">Own a business? Post a deal free</p>
+                <p className="pf-display text-[22px] font-black">Own a business? Post a deal</p>
                 <ol className="mt-3 space-y-2 text-[15px] text-white/85">
                   <li><b className="text-white">1.</b> Add or claim your listing (2 minutes, free).</li>
-                  <li><b className="text-white">2.</b> Open your owner page and write the offer.</li>
-                  <li><b className="text-white">3.</b> It shows here, on your listing and in your town&apos;s guide.</li>
+                  <li><b className="text-white">2.</b> Open your owner page and write the offer ({price}, up to 30 days).</li>
+                  <li><b className="text-white">3.</b> It shows here and on your listing, with a printable coupon for your counter.</li>
                 </ol>
                 <a href="/directory/join" className="mt-5 inline-block rounded-full bg-white px-5 py-2.5 text-[14.5px] font-black text-gray-900">Post my deal ›</a>
               </div>

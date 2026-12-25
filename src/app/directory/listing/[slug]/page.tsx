@@ -364,6 +364,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
                       <p className="mt-1 text-[21px] font-black">{d.title}</p>
                       {d.details && <p className="mt-1 text-[15px] text-gray-700">{d.details}</p>}
                       {d.code && <p className="mt-2 inline-block rounded border-2 border-dashed px-3 py-1 font-mono text-[16px] font-bold" style={{ borderColor: acc }}>{d.code}</p>}
+                      <p className="mt-3"><a href={`/directory/coupon/${d.id}`} className="inline-block rounded-full px-4 py-2 text-[13.5px] font-black ring-1 ring-gray-300 hover:ring-gray-900">🖨 Print coupon</a></p>
                     </div>
                   ))}
                 </div>

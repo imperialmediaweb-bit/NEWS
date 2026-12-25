@@ -18,6 +18,15 @@ export default function DealForm({ slug, price, siteName, accent }: { slug: stri
     <form onSubmit={submit} className="mt-6 grid gap-4 bg-white p-6 shadow-sm md:grid-cols-2">
       <label className="text-[14px] font-bold md:col-span-2">The deal, in a few words<input value={f.title || ""} onChange={set("title")} maxLength={90} required className={input} placeholder="20% off any oil change" /></label>
       <label className="text-[14px] font-bold md:col-span-2">Details <span className="font-normal text-gray-500">(conditions, how to redeem)</span><textarea value={f.details || ""} onChange={set("details")} maxLength={400} rows={3} className={input} placeholder="Show this page at the counter. Not valid with other offers." /></label>
+      <div className="md:col-span-2">
+        <p className="text-[14px] font-bold">Quick pick: an {siteName} coupon code</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {[["EXPRESS10", "10% off"], ["EXPRESS15", "15% off"], ["EXPRESS25", "25% off"], [siteName.toUpperCase().replace(/[^A-Z]/g, ""), "Free extra"]].map(([c, t]) => (
+            <button key={c} type="button" onClick={() => setF((x) => ({ ...x, code: c, title: x.title || (t === "Free extra" ? `A free extra with code ${c}` : `${t} with code ${c}`) }))} className={`rounded-full border px-3.5 py-1.5 font-mono text-[13.5px] font-black ${f.code === c ? "text-white" : "bg-white"}`} style={f.code === c ? { background: accent, borderColor: accent } : { borderColor: accent, color: accent }}>{c}</button>
+          ))}
+        </div>
+        <p className="mt-1 text-[12.5px] text-gray-500">Customers show or say the code. Every deal also gets a printable coupon with a QR code to your page.</p>
+      </div>
       <label className="text-[14px] font-bold">Coupon code <span className="font-normal text-gray-500">(optional)</span><input value={f.code || ""} onChange={set("code")} maxLength={30} className={input} placeholder="SAVE20" /></label>
       <label className="text-[14px] font-bold">Runs for
         <select value={f.days} onChange={set("days")} className={input}>{[7, 14, 21, 30].map((d) => <option key={d} value={d}>{d} days</option>)}</select>
