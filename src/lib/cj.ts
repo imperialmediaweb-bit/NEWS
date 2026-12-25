@@ -70,6 +70,8 @@ async function importPid(pid: string, token: string) {
     const q = new URLSearchParams({ "website-id": pid, "advertiser-ids": "joined", "link-type": "Text Link", "records-per-page": String(PER_PAGE), "page-number": String(page) });
     const res = await fetch(`${API}?${q}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal: AbortSignal.timeout(30000) });
     const body = await res.text();
+    // a normal answer while every application is still pending
+    if (res.status === 400 && /No Joined Advertisers/i.test(body)) { complete = true; break; }
     if (!res.ok) throw new Error(`CJ ${res.status}: ${clean(body).split(token).join("***").slice(0, 200)}`);
     const r = parseLinks(body);
     total = r.total; read += r.count;

@@ -8,7 +8,7 @@ export default async function PartnerOffers(p: { site: string; state: string; ci
   const { offers, links, total } = await partnerOffers(p).catch(() => ({ offers: [], links: [], total: 0 }));
   if (!offers.length && !links.length) return null;
   const box = (
-    <section aria-label="Partner offers" className="po">
+    <section aria-label="Partner offers" className="po noskim">
       <h3>Codes and offers for {p.city}</h3>
       <p className="po-note"><b>Affiliate links.</b> If you book through them we may earn a commission, at no extra cost to you.</p>
       <OfferTickets offers={offers.map(toCard)} links={links.map((l) => ({ id: l.id, seller: l.advertiser, url: l.url }))} city={p.citySlug} page={p.page} finder={total + links.length >= 3 && /^(guide-deals|things-to-do)$/.test(p.page)} />

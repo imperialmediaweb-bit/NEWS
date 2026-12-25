@@ -244,3 +244,4 @@ a.cg-ad:hover i{background:var(--deep)}
 .cg-table:has(td[data-l]) td:before{content:attr(data-l) ": ";font-weight:700}
 .cg-table:has(td[data-l]),.cg-table:has(td[data-l]) tbody,.cg-table:has(td[data-l]) caption{display:block}
 }
+.cg-aff{padding:8px 20px;text-align:center;font-size:14.5px;line-height:1.4;background:#fff;color:var(--text)}

@@ -44,6 +44,7 @@ export default async function GuideAdsPage({ params, searchParams }: { params: {
         <div className="cg-brand"><a href={`/guide/${g.slug}`} style={{ textDecoration: "none" }}><b>{g.name} Express Guide</b></a><span className="cg-by">by <a href="/">{site.name}</a></span></div>
         <nav className="cg-menu" aria-label="Guide"><a href={`/guide/${g.slug}`}>Back to the guide</a></nav>
       </div></header>
+      {site.slug === "florida-express" && <p className="cg-aff">Some links in this guide are affiliate links. We may earn a commission if you buy or book.</p>}
       <main className="cg-wrap" style={{ paddingBottom: 72 }}>
         {order ? (
           <section style={{ maxWidth: 720 }}>

@@ -161,6 +161,7 @@ export default async function GuideTopicPage({ params }: { params: { city: strin
           <a href={`${path}#plan`}>Plan my trip</a>
         </nav>
       </div></header>
+      {site.slug === "florida-express" && <p className="cg-aff">Some links in this guide are affiliate links. We may earn a commission if you buy or book.</p>}
       <main>
         <div className="cg-sub">
           {/* eslint-disable-next-line @next/next/no-img-element */}

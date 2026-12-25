@@ -423,15 +423,17 @@ export function middleware(req: NextRequest) {
   );
 
   // Content Security Policy — allow images from Pexels/Unsplash/Pixabay (hotlinking)
+  // the affiliate script of the city guide, on the one site that uses it
+  const skim = /^(www\.)?florida-expres\.com$/.test((req.headers.get("host") || "").split(":")[0]) && /^\/guide(\/|$)/.test(req.nextUrl.pathname) ? " https://*.skimresources.com" : "";
   response.headers.set(
     "Content-Security-Policy",
     [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://partner.googleadservices.com https://tpc.googlesyndication.com https://*.doubleclick.net https://adservice.google.com https://static.cloudflareinsights.com",
+      `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://partner.googleadservices.com https://tpc.googlesyndication.com https://*.doubleclick.net https://adservice.google.com https://static.cloudflareinsights.com${skim}`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
       "img-src 'self' data: https: http:",
-      "connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://*.google-analytics.com https://*.analytics.google.com https://region1.google-analytics.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://cloudflareinsights.com",
+      `connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://*.google-analytics.com https://*.analytics.google.com https://region1.google-analytics.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://cloudflareinsights.com${skim}`,
       "frame-src 'self' https://www.openstreetmap.org https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.doubleclick.net https://*.googlesyndication.com",
       embeddable ? "frame-ancestors *" : "frame-ancestors 'self'",
       "base-uri 'self'",

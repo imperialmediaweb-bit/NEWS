@@ -89,6 +89,7 @@ export default async function CityGuidePage({ params }: { params: { city: string
           </nav>
         </div>
       </header>
+      {site.slug === "florida-express" && <p className="cg-aff">Some links in this guide are affiliate links. We may earn a commission if you buy or book.</p>}
       <main>
         <div className="cg-printable">
           <TripPlanner city={g.slug} name={g.name}>
@@ -168,6 +169,7 @@ export default async function CityGuidePage({ params }: { params: { city: string
           <section id="stay">
             <div className="cg-head"><Icon n="stay" /><h2>Where to stay</h2></div>
             {!!hotels?.length && <ul className="cg-list">{hotels.map((b) => <li key={b.id}><a href={bizHref(b)}>{b.name}</a>{b.tier !== "free" && <em className="cg-feat">★ Featured</em>}<p className="cg-small">{[b.address, b.phone].filter(Boolean).join(", ")}</p></li>)}</ul>}
+            {site.slug === "florida-express" && g.slug === "tampa" && <p className="cg-partner noskim"><a href="https://sovrn.co/13n2po4" target="_blank" rel="sponsored nofollow noopener">See hotels in Tampa on Booking.com</a> <small>Affiliate link: we may earn a commission if you book, at no extra cost to you.</small></p>}
             <Partner items={stay} />
             <div className="cg-links">{["hotels", "bed-and-breakfasts", "car-rental"].map((c) => <a key={c} href={`/directory/${g.slug}/${c}`}>{cat(c).name}</a>)}</div>
           </section>
