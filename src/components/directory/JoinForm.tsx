@@ -184,7 +184,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
           </div>
         )}
         <button disabled={busy} className="mt-4 w-full rounded-full bg-gray-900 px-6 py-4 shadow-lg transition hover:-translate-y-0.5 text-[17px] font-black uppercase tracking-wider text-white disabled:opacity-60">
-          {busy ? "One moment…" : tier === "free" ? `Submit free listing` : `Continue to secure payment · ${tier === "spotlight" ? prices.spotlight : prices.home}`}
+          {busy ? "One moment…" : tier === "free" ? `Submit free listing` : `Continue to secure payment · ${tier === "spotlight" ? prices.spotlight : tier === "spotlight_bundle" ? prices.bundle : prices.home}`}
         </button>
         <p className="mt-2 text-center text-[13px] text-gray-500">Card payment by Stripe. We don&apos;t list adult services, cannabis or vape shops, weapons or gambling. {state} businesses only.</p>
       </section>
