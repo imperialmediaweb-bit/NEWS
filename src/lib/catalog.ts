@@ -20,7 +20,7 @@ export function catalog(siteName = "the paper"): Offer[] {
     { id: "sponsored", group: "news", name: "Sponsored article", cents: c(process.env.PRICE_SPONSORED_CENTS, 4900), per: "once", href: "/sponsored-posts", blurb: `Your own story in ${siteName}, clearly labelled, live in about 30 minutes.` },
     { id: "press", group: "news", name: "Press release", cents: c(process.env.PRICE_PRESS_RELEASE_CENTS, 4900), per: "once", href: "/press-release", blurb: `Your news in ${siteName}: a new service, an award, an event.` },
     { id: "opening", group: "news", name: "Grand Opening announcement", cents: c(process.env.PRICE_GRAND_OPENING_CENTS, 3900), per: "once", href: "/grand-opening", blurb: "For a new business or a new location." },
-    { id: "deal", group: "extra", name: "Deal or coupon", cents: c(process.env.PRICE_DEAL_CENTS, 1900), per: "once", href: "/directory/deal", blurb: "On your listing and in our deals section for up to 30 days." },
+    { id: "deal", group: "extra", name: "Deal or coupon", cents: c(process.env.PRICE_DEAL_CENTS, 1900), per: "once", href: "/directory/deal", blurb: "Your own coupon code, up to 30 days, with a printable coupon. Coupons with our EXPRESS codes are free for confirmed owners." },
     { id: "photos", group: "extra", name: "AI Photo Pack", cents: c(process.env.PRICE_PHOTO_PACK_CENTS, 1900), per: "once", href: "/directory/owner#photo-pack", blurb: "A Facebook cover, an Instagram post, a Google Business post and a Zoom background made for your business." },
   ];
 }
@@ -34,4 +34,5 @@ export const FREE_ITEMS = [
   "Your marketing kit, in the paper's colors: window, door and car stickers, a counter card, thank-you cards with a QR code, a framed certificate, a “Review us” sign, a social post, an email signature, a website badge and a live reviews box",
   "One free article about your business when you display the sticker or badge",
   "A place in Readers' Choice, our yearly vote",
+  "A free coupon with an Express code (EXPRESS10, 15 or 25), online and printable with a QR code",
 ];

@@ -67,13 +67,26 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
       <>
         <Header site={site} />
       <DirectoryNav site={site} />
-        <main className="mx-auto max-w-[620px] px-4 py-14">
-          <h1 className="text-[32px] font-black">Your business dashboard</h1>
-          <p className="mt-2 text-[16.5px] text-gray-700">Manage your listing, answer customers and grow your business. Reply to reviews with one click. Enter the email you used to claim your listing and we&apos;ll send you a sign-in link.</p>
-          {searchParams.t && <p className="mt-4 bg-amber-50 p-3 font-semibold text-amber-800">That link has expired. Ask for a new one below.</p>}
-          <OwnerLogin acc={acc} />
-          <p className="mt-6 text-[14px] text-gray-500">Not listed yet? <a href="/directory/join" className="underline">Add or claim your business free</a>.</p>
-        </main>
+        <section className="text-white" style={{ background: `radial-gradient(900px 380px at 90% 0%, ${acc}55, transparent 60%), ${ink}` }}>
+          <div className="mx-auto max-w-[720px] px-4 pb-24 pt-12 text-center md:pt-16">
+            <p className="text-[12.5px] font-black uppercase tracking-[.22em] text-white/70">{site.name} · For owners</p>
+            <h1 className="pf-display mt-3 text-[36px] font-black leading-[1.05] md:text-[52px]">Your business dashboard</h1>
+            <p className="mx-auto mt-4 max-w-[560px] text-[16.5px] leading-relaxed text-white/85">Reply to reviews, answer questions, post a free coupon, print your marketing kit and see who looked at your page.</p>
+          </div>
+        </section>
+        <div className="bg-[#f6f5f1] pb-14">
+          <main className="relative mx-auto -mt-16 max-w-[560px] px-4">
+            <div className="rounded-3xl bg-white p-6 shadow-[0_30px_80px_-30px_rgba(0,0,0,.35)] ring-1 ring-black/5 md:p-8">
+              <p className="text-[16px] text-gray-700">Enter the email you used to claim your listing and we&apos;ll send you a sign-in link. No password needed.</p>
+              {searchParams.t && <p className="mt-4 rounded-xl bg-amber-50 p-3 font-semibold text-amber-800">That link has expired. Ask for a new one below.</p>}
+              <OwnerLogin acc={acc} />
+            </div>
+            <div className="mt-6 grid grid-cols-3 gap-3 text-center text-[13px] font-bold text-gray-700">
+              {[["⭐", "Reply to reviews"], ["🏷️", "Free coupon"], ["📈", "Page views"]].map(([i, t]) => <div key={t} className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-black/5"><p className="text-[22px]">{i}</p>{t}</div>)}
+            </div>
+            <p className="mt-6 text-center text-[14px] text-gray-500">Not listed yet? <a href="/directory/join" className="font-bold underline">Add or claim your business free</a>.</p>
+          </main>
+        </div>
         <Footer site={site} about={generateContent(site).footerAbout} />
       </>
     );
@@ -111,12 +124,15 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
     <>
       <Header site={site} />
       <DirectoryNav site={site} />
-      <section className="text-white" style={{ background: ink }}>
-        <div className="mx-auto max-w-[1000px] px-4 py-9">
-          <p className="text-[13px] font-black uppercase tracking-[.2em] opacity-80">Your account</p>
-          <h1 className="mt-1 text-[30px] font-black md:text-[42px]">Hello, {own.email}</h1>
+      <section className="text-white" style={{ background: `radial-gradient(900px 380px at 90% 0%, ${acc}55, transparent 60%), ${ink}` }}>
+        <div className="mx-auto max-w-[1000px] px-4 py-10 md:py-12">
+          <p className="text-[12.5px] font-black uppercase tracking-[.22em] text-white/70">{site.name} · Your account</p>
+          <h1 className="pf-display mt-2 break-words text-[32px] font-black leading-tight md:text-[46px]">Welcome back</h1>
+          <p className="mt-1 text-[15px] text-white/75">{own.email} · {own.businesses.length} {own.businesses.length === 1 ? "business" : "businesses"}</p>
+          {own.businesses.length > 1 && <div className="mt-5 flex flex-wrap gap-2">{own.businesses.map((x: Record<string, never>) => <a key={x.id as number} href={`#biz-${x.id}`} className="rounded-full bg-white/10 px-3.5 py-1.5 text-[13.5px] font-bold ring-1 ring-white/20 hover:bg-white/20">{x.name as string}</a>)}</div>}
         </div>
       </section>
+      <div className="bg-[#f6f5f1]">
       <main className="mx-auto max-w-[1000px] space-y-12 px-4 py-9">
         {orders.length > 0 && (
           <section>
@@ -156,15 +172,31 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
           const badgeUrl = `https://${site.domain}/api/directory/top10?b=${b.slug}`;
           const pageUrl = `https://${site.domain}/directory/listing/${b.slug}`;
           return (
-            <section key={b.id as number}>
-              <h2 className="text-[26px] font-black"><a href={`/directory/listing/${b.slug}`} className="hover:underline">{b.name}</a></h2>
-              <p className="text-[14px] text-gray-500">{cat?.icon} {cat?.name} · {b.city}{isSpotlight(b as never) ? " · ★ Business Spotlight" : ""}</p>
+            <section key={b.id as number} id={`biz-${b.id}`} className="scroll-mt-20">
+              <div className="rounded-3xl bg-white p-5 shadow-[0_20px_50px_-30px_rgba(0,0,0,.3)] ring-1 ring-black/5 md:p-7">
+                <div className="flex items-center gap-4">
+                  {(b as unknown as { logo_url?: string | null }).logo_url
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={(b as unknown as { logo_url: string }).logo_url} alt="" className="h-16 w-16 shrink-0 rounded-2xl bg-white object-contain p-1 ring-1 ring-black/10" />
+                    : <span className="pf-display grid h-16 w-16 shrink-0 place-items-center rounded-2xl text-[24px] font-black text-white" style={{ background: `linear-gradient(145deg, ${acc}, ${ink})` }}>{String(b.name).replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}</span>}
+                  <div className="min-w-0">
+                    <h2 className="pf-display text-[26px] font-black leading-tight md:text-[32px]"><a href={`/directory/listing/${b.slug}`} className="hover:underline">{b.name}</a></h2>
+                    <p className="text-[14px] text-gray-500">{cat?.icon} {cat?.name} · {b.city}{isSpotlight(b as never) ? " · ★ Business Spotlight" : ""}</p>
+                  </div>
+                </div>
+                <div className="mt-5 grid grid-cols-2 gap-2.5 md:grid-cols-4">
+                  {([["👀", "View my page", `/directory/listing/${b.slug}`], ["🏷️", "Post a free coupon", `/directory/deal?b=${b.slug}`], ["⭐", "Ask for reviews", `/directory/listing/${b.slug}#review`], ["📈", `${Number((stats as Record<string, number>)?.view || 0)} page views`, "#grow"]] as [string, string, string][]).map(([i, t, h]) => (
+                    <a key={t} href={h} className="flex items-center gap-2.5 rounded-2xl bg-[#f6f5f1] px-3.5 py-3 text-[14px] font-bold text-gray-900 transition hover:-translate-y-0.5 hover:shadow-sm"><span className="text-[20px]">{i}</span>{t}</a>
+                  ))}
+                </div>
+              </div>
               <p className="mt-4 bg-white p-4 text-[15px] shadow-sm">✅ Your page is live on {site.name} and optimized to be found: it carries the structured data Google and AI assistants read (your hours, address, services and reviews), it is in our sitemaps, and it is open to ChatGPT, Claude, Gemini, Perplexity and Copilot. The same way you found us, your customers can find you.</p>
               <ReviewLinkBox url={`https://${site.domain}/directory/listing/${b.slug}#review`} name={String(b.name)} />
               <BadgePicker token={searchParams.t!} businessId={b.id as number} current={(b as unknown as { badges?: string[] | null }).badges || []} />
               <EventForm token={searchParams.t!} businessId={b.id as number} events={eventsOf[b.id as number] || []} />
               <a href={`/directory/testimonial?b=${b.id}&s=${testimonialSig(Number(b.id))}`} className="mt-4 block rounded-lg bg-amber-50 p-4 text-[15px] ring-1 ring-amber-200 hover:bg-amber-100"><b>★ How has the guide been for you?</b> <span className="text-gray-700">Leave a short review of your experience with {site.name}. Optional ›</span></a>
               <LogoUpload token={searchParams.t!} businessId={b.id as number} current={(b as unknown as { logo_url?: string | null }).logo_url || null} acc={acc} />
+              <div id="grow" className="scroll-mt-20" />
               <GrowPanel siteName={site.name} slug={String(b.slug)} city={String(b.city)} catName={cat?.name || "businesses"} acc={acc} ink={ink}
                 standing={standing ? { position: standing.position, total: standing.total } : null} views={Number((stats as Record<string, number>)?.view || 0)}
                 has={{ spotlight: isSpotlight(b as never), pro: (b as unknown as { pro_status?: string }).pro_status === "active", ai: (b as unknown as { ai_status?: string }).ai_status === "active" }} />
@@ -283,6 +315,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
           </div>
         </section>
       </main>
+      </div>
       <Footer site={site} about={generateContent(site).footerAbout} />
     </>
   );

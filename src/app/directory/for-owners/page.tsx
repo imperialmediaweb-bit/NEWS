@@ -41,7 +41,7 @@ export default async function ForOwners() {
       </div>
     );
   };
-  const H2 = ({ children }: { children: React.ReactNode }) => <h2 className="pf-display mt-12 text-[28px] font-black" style={{ color: ink }}>{children}</h2>;
+  const H2 = ({ children }: { children: React.ReactNode }) => <h2 className="pf-display mt-14 flex items-center gap-3 text-[28px] font-black md:text-[32px]" style={{ color: ink }}><span className="h-8 w-1.5 rounded-full" style={{ background: acc }} />{children}</h2>;
   return (
     <div className="min-h-screen bg-[#f6f5f2]">
       <Header site={site} />
@@ -49,16 +49,31 @@ export default async function ForOwners() {
       <AiReadyStrip acc={aiMock(site.slug)?.acc || "#b91c1c"} ink={aiMock(site.slug)?.ink || "#14213d"} siteName={site.name} />
       <ProfileFx />
       <section className="text-white" style={{ background: `linear-gradient(120deg, ${ink}, ${ink}ee 60%, ${acc})` }}>
-        <div className="mx-auto max-w-[1100px] px-4 py-12">
+        <div className="mx-auto max-w-[1100px] px-4 py-14 md:py-16">
           <p className="text-[13px] font-black uppercase tracking-[.2em] opacity-80">{site.name} Business Guide</p>
           <h1 className="pf-display mt-2 text-[38px] font-black leading-tight md:text-[50px]">More customers for your {site.state} business</h1>
           <p className="mt-3 max-w-[720px] text-[17px] opacity-90">Start free. Add what helps you most, when you want it. No contracts: monthly plans cancel anytime.</p>
-          <a href="/directory/join" className="mt-6 inline-block rounded-full bg-white px-6 py-3 text-[15px] font-black" style={{ color: ink }}>Add my business free ›</a> <a href="/directory/how-to-get-listed" className="ml-3 mt-6 inline-block text-[15px] font-bold underline">How it works</a>
+          <div className="mt-6 flex flex-wrap items-center gap-3"><a href="/directory/join" className="inline-block rounded-full bg-white px-6 py-3 text-[15px] font-black" style={{ color: ink }}>Add my business free ›</a><a href="/directory/how-to-get-listed" className="inline-block text-[15px] font-bold underline">How it works</a></div>
+          <div className="mt-7 flex flex-wrap gap-2.5">{["✓ No contracts", "✓ Cancel monthly plans anytime", "🤖 Read by ChatGPT & Google"].map((t) => <span key={t} className="rounded-full bg-white/10 px-3.5 py-1.5 text-[13.5px] font-bold ring-1 ring-white/20">{t}</span>)}</div>
         </div>
       </section>
       <main className="mx-auto max-w-[1100px] px-4 pb-14">
-        <H2>Free for every business</H2>
-        <ul className="mt-4 grid gap-3 md:grid-cols-2">{FREE_ITEMS.map((x) => <li key={x} className="rounded-2xl bg-white p-4 text-[15px] shadow-sm ring-1 ring-black/5">✓ {x}</li>)}</ul>
+        <div className="relative mt-10 overflow-hidden rounded-[28px] bg-white p-6 shadow-[0_20px_60px_-30px_rgba(0,0,0,.3)] ring-1 ring-black/5 md:p-9">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-[12.5px] font-black uppercase tracking-[.2em]" style={{ color: acc }}>Start here</p>
+              <h2 className="pf-display mt-1 text-[30px] font-black leading-tight md:text-[38px]" style={{ color: ink }}>Free for every business</h2>
+            </div>
+            <p className="pf-display text-[44px] font-black leading-none md:text-[56px]" style={{ color: acc }}>$0<span className="ml-2 font-sans text-[15px] font-bold text-gray-500">forever</span></p>
+          </div>
+          <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{FREE_ITEMS.map((x, i) => (
+            <li key={x} className="flex gap-3 rounded-2xl bg-[#f6f5f1] p-4 text-[14.5px] leading-relaxed text-gray-800">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[19px] text-white" style={{ background: i % 2 ? ink : acc }}>{["📍", "✉️", "🤖", "🎁", "📰", "🏆", "🏷️"][i] || "✓"}</span>
+              <span>{x}</span>
+            </li>
+          ))}</ul>
+          <a href="/directory/join" className="pf-btn mt-6 inline-block rounded-full px-6 py-3 text-[15px] font-black text-white" style={{ background: acc }}>Add my business free ›</a>
+        </div>
         <H2>Get found first</H2>
         <div className="mt-4 grid gap-4 md:grid-cols-2">{["spotlight", "spotlight_home"].map((id) => <Card key={id} id={id} />)}</div>
         <H2>Monthly plans</H2>
