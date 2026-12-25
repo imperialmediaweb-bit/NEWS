@@ -60,7 +60,7 @@ export default async function GuideAdsPage({ params, searchParams }: { params: {
             <p className="cg-lead">The guide helps visitors and locals choose what to do, where to eat and where to stay. Your ad is labelled Sponsored and links straight to your website. It goes live as soon as you pay.</p>
             <AdForm city={g.slug} guide={g.name} first={g.landmarks && searchParams.spot === "stop" ? "stop" : undefined} spots={[
               { id: "sponsor", name: "Guide sponsor", price: usd(PRODUCTS.guide_sponsor.cents), per: "a month", text: "Only one. Right under the trip planner and next to the AI assistant.", taken },
-              ...(g.landmarks ? [{ id: "stop", name: "Coin hunt stop", price: usd(PRODUCTS.guide_stop.cents), per: "a month", text: "Visitors come to your door to earn your coin and open your coupon.", taken: stopsFull }] : []),
+              ...(g.landmarks ? [{ id: "stop", name: "Coin hunt stop", price: usd(PRODUCTS.guide_stop.cents), per: "a month", text: "Your business is on the hunt. People who come in get your coin and your coupon.", taken: stopsFull }] : []),
               { id: "7", name: "Banner, 7 days", price: usd(PRODUCTS.guide_banner_7.cents), per: "once", text: "Inside the guide, in rotation with other banners.", taken: false },
               { id: "3", name: "Banner, 3 days", price: usd(PRODUCTS.guide_banner_3.cents), per: "once", text: "The same spots, for a weekend or an event.", taken: false },
             ]} />
