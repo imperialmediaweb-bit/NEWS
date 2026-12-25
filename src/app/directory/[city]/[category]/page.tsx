@@ -14,7 +14,6 @@ import Ic from "@/components/directory/Ic";
 import pool from "@/lib/db";
 import { rcPhase, rcPath, RC_YEAR, RC_MIN_LISTED } from "@/lib/readers-choice";
 import { mockupOf } from "@/config/design-cfg";
-import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
 import { BizCard, Crumbs, OsmCredit, PhotoHero } from "@/components/directory/parts";
@@ -103,7 +102,6 @@ export default async function CityCategory({ params, searchParams }: { params: {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <ProfileFx />
-      <Header site={site} />
       <DirectoryNav site={site} quote="#quotes" />
       <PhotoHero photo={photo?.url} ink={ink} acc={acc} kicker={`Updated ${month()}`}
         crumbs={<Crumbs domain={site.domain} items={[["Directory", "/directory"], [cityName!, `/directory/${params.city}`], [cat.name, `/directory/${params.city}/${cat.slug}`]]} />}

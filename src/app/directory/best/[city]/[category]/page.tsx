@@ -5,7 +5,6 @@ import { siteFromHeaders } from "@/lib/topic-page";
 import { bizHref, rank, categoryPhoto } from "@/lib/directory";
 import { catBySlug } from "@/lib/directory-categories";
 import { mockupOf } from "@/config/design-cfg";
-import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
 import { Crumbs, OsmCredit, PhotoHero, BizCard } from "@/components/directory/parts";
@@ -66,7 +65,6 @@ export default async function Best({ params }: { params: { city: string; categor
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([ld, faq]) }} />
-      <Header site={site} />
       <DirectoryNav site={site} />
       <PhotoHero photo={photo?.url} ink={ink} acc={acc} kicker={real ? `${month()} ranking` : `Updated ${month()}`}
         crumbs={<Crumbs domain={site.domain} items={[["Directory", "/directory"], [town, `/directory/${params.city}`], [cat.name, `/directory/${params.city}/${cat.slug}`], ["Best", `/directory/best/${params.city}/${cat.slug}`]]} />}

@@ -8,7 +8,6 @@ import { siteFromHeaders } from "@/lib/topic-page";
 import { categoryCounts, listBusinesses, collapseChains, cityLeaders, categoryPhoto, cityPhoto } from "@/lib/directory";
 import { DIR_CATEGORIES, DIR_GROUPS } from "@/lib/directory-categories";
 import { mockupOf } from "@/config/design-cfg";
-import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
 import { BizCard, Crumbs, OsmCredit } from "@/components/directory/parts";
@@ -67,7 +66,6 @@ export default async function CityDirectory({ params }: { params: { city: string
   const ink = m?.ink || "#14213d", acc = m?.acc || site.accent || "#b91c1c";
   return (
     <>
-      <Header site={site} />
       <DirectoryNav site={site} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([
         { "@context": "https://schema.org", "@type": "CollectionPage", name: `${cityName} Business Guide`, url: `https://${site.domain}/directory/${params.city}`, about: { "@type": "City", name: cityName, containedInPlace: { "@type": "State", name: site.state } },

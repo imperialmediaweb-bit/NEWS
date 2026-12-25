@@ -2,7 +2,6 @@ import DirectoryNav from "@/components/directory/DirectoryNav";
 import type { Metadata } from "next";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { PRODUCTS } from "@/lib/paid";
-import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
 
@@ -19,7 +18,6 @@ export default function DirectoryTerms() {
   const P = ({ children }: { children: React.ReactNode }) => <p className="mt-3 text-[16.5px] leading-relaxed text-gray-800">{children}</p>;
   return (
     <>
-      <Header site={site} />
       <DirectoryNav site={site} />
       <main className="mx-auto max-w-[820px] px-4 py-10">
         <h1 className="text-[32px] font-black leading-tight md:text-[44px]">Business directory: terms and data sources</h1>

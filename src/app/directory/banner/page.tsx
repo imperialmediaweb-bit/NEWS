@@ -6,7 +6,7 @@ import { getBusiness } from "@/lib/directory";
 import { catBySlug } from "@/lib/directory-categories";
 import { PRODUCTS } from "@/lib/paid";
 import { mockupOf } from "@/config/design-cfg";
-import Header from "@/components/Header";
+import DirectoryNav from "@/components/directory/DirectoryNav";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
 import BannerForm from "@/components/directory/BannerForm";
@@ -31,7 +31,7 @@ export default async function BannerPage({ searchParams }: { searchParams: { b?:
   const until = run[0]?.until;
   return (
     <>
-      <Header site={site} />
+      <DirectoryNav site={site} />
       <section className="text-white" style={{ background: `radial-gradient(900px 380px at 90% 0%, ${acc}55, transparent 60%), ${ink}` }}>
         <div className="mx-auto max-w-[900px] px-4 py-10 md:py-12">
           <p className="text-[12px] font-black uppercase tracking-[.22em] text-white/60">{site.name} Business Guide</p>

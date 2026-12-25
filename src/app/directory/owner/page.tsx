@@ -26,7 +26,6 @@ import { rank, isSpotlight, ownerPosition } from "@/lib/directory";
 import { pressPageFor } from "@/config/press-industries";
 import { catBySlug } from "@/lib/directory-categories";
 import { mockupOf } from "@/config/design-cfg";
-import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
 import { OwnerLogin, ReplyBox } from "@/components/directory/OwnerTools";
@@ -67,7 +66,6 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
   if (!own) {
     return (
       <>
-        <Header site={site} />
       <DirectoryNav site={site} />
         <section className="text-white" style={{ background: `radial-gradient(900px 380px at 90% 0%, ${acc}55, transparent 60%), ${ink}` }}>
           <div className="mx-auto max-w-[720px] px-4 pb-24 pt-12 text-center md:pt-16">
@@ -127,7 +125,6 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
 
   return (
     <>
-      <Header site={site} />
       <DirectoryNav site={site} />
       <section className="text-white" style={{ background: `radial-gradient(900px 380px at 90% 0%, ${acc}55, transparent 60%), ${ink}` }}>
         <div className="mx-auto max-w-[1000px] px-4 py-10 md:py-12">

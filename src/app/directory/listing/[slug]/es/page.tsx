@@ -9,7 +9,6 @@ import { TZ } from "@/config/timezones";
 import { mockupOf } from "@/config/design-cfg";
 import { mdStrip } from "@/lib/markdown-lite";
 import { esOn, spanishOf, DIAS, rangoEs } from "@/lib/spanish";
-import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
 import { Stars } from "@/components/directory/parts";
@@ -66,7 +65,6 @@ export default async function EsPage({ params }: { params: { slug: string } }) {
   };
   return (
     <div lang="es" className="min-h-screen bg-[#f6f5f2]">
-      <Header site={site} />
       <DirectoryNav site={site} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       <main className="mx-auto max-w-[860px] px-4 py-8">

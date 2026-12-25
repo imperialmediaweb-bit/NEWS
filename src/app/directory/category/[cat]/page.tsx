@@ -6,7 +6,6 @@ import { topCities, listBusinesses, collapseChains, categoryPhoto } from "@/lib/
 import pool from "@/lib/db";
 import { catBySlug } from "@/lib/directory-categories";
 import { mockupOf } from "@/config/design-cfg";
-import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
 import { BizCard, Crumbs, OsmCredit, PhotoHero } from "@/components/directory/parts";
@@ -53,7 +52,6 @@ export default async function StateCategory({ params }: { params: { cat: string 
   ];
   return (
     <>
-      <Header site={site} />
       <DirectoryNav site={site} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }) }} />
       <PhotoHero photo={photo?.url} ink={ink} acc={acc} kicker={`${site.name} · Business guide`}

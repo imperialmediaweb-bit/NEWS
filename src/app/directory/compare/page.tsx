@@ -10,7 +10,6 @@ import { parseHours, openNow, rangeText } from "@/lib/opening-hours";
 import { proSchema, type Profile } from "@/lib/verified-pro";
 import { TZ } from "@/config/timezones";
 import { mockupOf } from "@/config/design-cfg";
-import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
 import { Crumbs, Stars } from "@/components/directory/parts";
@@ -58,7 +57,6 @@ export default async function Compare({ searchParams }: { searchParams: { b?: st
   return (
     <>
       <ProfileFx />
-      <Header site={site} />
       <DirectoryNav site={site} />
       <div style={{ background: ink }} className="text-white"><div className="mx-auto max-w-[1100px] px-4 py-3"><Crumbs domain={site.domain} items={[["Directory", "/directory"], [list[0].city, `/directory/${list[0].city_slug}`], [cat?.name || "Businesses", `/directory/${list[0].city_slug}/${list[0].category}`], ["Compare", "/directory/compare"]]} /></div></div>
       <div className="bg-[#f6f5f1]">

@@ -15,7 +15,6 @@ import { ownerStats } from "@/lib/directory-owner";
 import { parseHours, openNow, rangeText, DAY_NAMES } from "@/lib/opening-hours";
 import { TZ } from "@/config/timezones";
 import { mockupOf } from "@/config/design-cfg";
-import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
 import { BizCard, Crumbs, OsmCredit, Stars } from "@/components/directory/parts";
@@ -197,7 +196,6 @@ export default async function BusinessPage({ params, searchParams }: { params: {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <BizTracker slug={b.slug} />
       <ProfileFx />
-      <Header site={site} />
       <DirectoryNav site={site} />
       <main className="pb-20 lg:pb-0">
         {/* 1. the front page of the business */}

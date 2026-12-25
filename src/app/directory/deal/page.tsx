@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { getBusiness } from "@/lib/directory";
 import { PRODUCTS } from "@/lib/paid";
-import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
 import DealForm from "@/components/directory/DealForm";
@@ -19,7 +18,6 @@ export default async function DealPage({ searchParams }: { searchParams: { b?: s
   const price = `$${(PRODUCTS.deal.cents / 100).toFixed(0)}`;
   return (
     <>
-      <Header site={site} />
       <DirectoryNav site={site} />
       <main className="mx-auto max-w-[760px] px-4 py-10">
         <p className="text-[13px] font-black uppercase tracking-[.2em] text-gray-500">{b.name} · {b.city}</p>

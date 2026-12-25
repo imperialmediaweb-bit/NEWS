@@ -10,7 +10,6 @@ import { siteFromHeaders } from "@/lib/topic-page";
 import { categoryCounts, topCities, listBusinesses, dirSchema, collapseChains } from "@/lib/directory";
 import { DIR_CATEGORIES, DIR_GROUPS } from "@/lib/directory-categories";
 import { mockupOf } from "@/config/design-cfg";
-import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
 import { BizCard, OsmCredit } from "@/components/directory/parts";
@@ -79,7 +78,6 @@ export default async function DirectoryHub({ searchParams }: { searchParams: { q
   return (
     <>
       <ProfileFx />
-      <Header site={site} />
       <DirectoryNav site={site} home />
       <section className="relative overflow-hidden text-white" style={{ background: ink }}>
         <div aria-hidden className="absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full opacity-25 blur-3xl" style={{ background: acc }} />

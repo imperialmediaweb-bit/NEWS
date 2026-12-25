@@ -8,7 +8,6 @@ import { catBySlug, DIR_CATEGORIES } from "@/lib/directory-categories";
 import { parseHours, openNow } from "@/lib/opening-hours";
 import { TZ } from "@/config/timezones";
 import { mockupOf } from "@/config/design-cfg";
-import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
 import { Crumbs, OsmCredit, PhotoHero } from "@/components/directory/parts";
@@ -65,7 +64,6 @@ export default async function OpenNow({ params, searchParams }: { params: { city
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }) }} />
-      <Header site={site} />
       <DirectoryNav site={site} />
       <PhotoHero photo={photo?.url} ink={ink} acc={acc} kicker={clock}
         crumbs={<Crumbs domain={site.domain} items={[["Directory", "/directory"], [town, `/directory/${params.city}`], ["Open now", `/directory/${params.city}/open-now`]]} />}

@@ -4,7 +4,6 @@ import { liveDeals } from "@/lib/directory";
 import { PRODUCTS } from "@/lib/paid";
 import { catBySlug } from "@/lib/directory-categories";
 import { mockupOf } from "@/config/design-cfg";
-import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
 
@@ -18,7 +17,6 @@ export default async function DealsView({ city }: { city?: string }) {
   const ink = m?.ink || "#14213d", acc = m?.acc || site.accent || "#b91c1c";
   return (
     <>
-      <Header site={site} />
       <DirectoryNav site={site} />
       <section className="relative overflow-hidden text-white" style={{ background: `radial-gradient(1200px 400px at 85% 0%, ${acc}55, transparent 60%), ${ink}` }}>
         <div aria-hidden className="pointer-events-none absolute -right-10 top-8 hidden rotate-12 select-none text-[220px] leading-none opacity-[.08] md:block">%</div>

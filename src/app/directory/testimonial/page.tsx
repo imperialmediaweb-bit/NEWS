@@ -4,7 +4,6 @@ import pool from "@/lib/db";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { testimonialSig } from "@/lib/guide-testimonials";
 import VoiceTextarea from "@/components/VoiceTextarea";
-import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
 
@@ -20,7 +19,6 @@ export default async function TestimonialPage({ searchParams }: { searchParams: 
   const input = "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-[16px]";
   return (
     <>
-      <Header site={site} />
       <DirectoryNav site={site} />
       <main className="mx-auto max-w-[640px] px-4 py-10">
         {!biz ? <><h1 className="text-[28px] font-black">Link not valid</h1><p className="mt-3">Please open the link from our email.</p></>

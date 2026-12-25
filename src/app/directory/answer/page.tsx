@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import pool from "@/lib/db";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { qaSchema, qaSig } from "@/lib/business-qa";
-import Header from "@/components/Header";
+import DirectoryNav from "@/components/directory/DirectoryNav";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
 
@@ -17,7 +17,7 @@ export default async function AnswerPage({ searchParams }: { searchParams: { q?:
   const q = rows[0];
   return (
     <>
-      <Header site={site} />
+      <DirectoryNav site={site} />
       <main className="mx-auto max-w-[640px] px-4 py-12">
         {!q ? <p className="text-[17px]">This link is not valid any more.</p> : (
           <>

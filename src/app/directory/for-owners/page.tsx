@@ -5,7 +5,6 @@ import ProfileFx from "@/components/directory/ProfileFx";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { mockupOf } from "@/config/design-cfg";
 import { catalog, priceLabel, usd, FREE_ITEMS } from "@/lib/catalog";
-import Header from "@/components/Header";
 import AiReadyStrip from "@/components/AiReadyStrip";
 import { mockupOf as aiMock } from "@/config/design-cfg";
 import Footer from "@/components/Footer";
@@ -44,7 +43,6 @@ export default async function ForOwners() {
   const H2 = ({ children }: { children: React.ReactNode }) => <h2 className="pf-display mt-14 flex items-center gap-3 text-[28px] font-black md:text-[32px]" style={{ color: ink }}><span className="h-8 w-1.5 rounded-full" style={{ background: acc }} />{children}</h2>;
   return (
     <div className="min-h-screen bg-[#f6f5f2]">
-      <Header site={site} />
       <DirectoryNav site={site} />
       <AiReadyStrip acc={aiMock(site.slug)?.acc || "#b91c1c"} ink={aiMock(site.slug)?.ink || "#14213d"} siteName={site.name} />
       <ProfileFx />

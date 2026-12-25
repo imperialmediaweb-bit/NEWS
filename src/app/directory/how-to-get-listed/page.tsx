@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { mockupOf } from "@/config/design-cfg";
 import { catalog, priceLabel } from "@/lib/catalog";
-import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
 
@@ -51,7 +50,6 @@ export default function HowToGetListed() {
   const content = generateContent(site);
   return (
     <div className="min-h-screen bg-[#f6f5f2]">
-      <Header site={site} />
       <DirectoryNav site={site} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       <main className="mx-auto max-w-[820px] px-4 py-10">

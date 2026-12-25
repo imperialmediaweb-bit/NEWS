@@ -5,7 +5,6 @@ import { siteFromHeaders } from "@/lib/topic-page";
 import { citiesOf } from "@/lib/local-data";
 import { PRODUCTS } from "@/lib/paid";
 import { getBusiness } from "@/lib/directory";
-import Header from "@/components/Header";
 import AiReadyStrip from "@/components/AiReadyStrip";
 import { mockupOf as aiMock } from "@/config/design-cfg";
 import Footer from "@/components/Footer";
@@ -27,7 +26,6 @@ export default async function JoinDirectory({ searchParams }: { searchParams: { 
   const usd = (c: number) => `$${(c / 100).toFixed(0)}`;
   return (
     <>
-      <Header site={site} />
       <DirectoryNav site={site} />
       <section className="relative overflow-hidden text-white" style={{ background: `radial-gradient(900px 380px at 90% 0%, ${aiMock(site.slug)?.acc || "#b91c1c"}55, transparent 60%), ${aiMock(site.slug)?.ink || "#14213d"}` }}>
         <div className="relative mx-auto max-w-[1000px] px-4 pb-24 pt-12 md:pt-16">

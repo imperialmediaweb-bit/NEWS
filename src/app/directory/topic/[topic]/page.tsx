@@ -9,7 +9,6 @@ import { DIR_CATEGORIES } from "@/lib/directory-categories";
 import { topicBySlug, topicCats, TOPICS } from "@/lib/directory-topics";
 import { mockupOf } from "@/config/design-cfg";
 import { TZ } from "@/config/timezones";
-import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
 import { BizCard, Crumbs } from "@/components/directory/parts";
@@ -68,7 +67,6 @@ export default async function TopicPage({ params }: { params: { topic: string } 
   const H2 = ({ children }: { children: React.ReactNode }) => <h2 className="pf-display text-[26px] font-black" style={{ color: ink }}>{children}</h2>;
   return (
     <div className="min-h-screen bg-[#f6f5f2]">
-      <Header site={site} />
       <DirectoryNav site={site} />
       <ProfileFx />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
