@@ -17,7 +17,7 @@ export default function DealForm({ slug, price, siteName, accent }: { slug: stri
   const input = "mt-1 w-full border border-gray-300 bg-white px-3 py-2.5 text-[16px] focus:border-gray-900 focus:outline-none";
   return (
     <form onSubmit={submit} className="mt-6 grid gap-4 bg-white p-6 shadow-sm md:grid-cols-2">
-      <label className="text-[14px] font-bold md:col-span-2">The deal, in a few words<input value={f.title || ""} onChange={set("title")} maxLength={90} required className={input} placeholder="20% off any oil change" /></label>
+      <label className="text-[14px] font-bold md:col-span-2">The deal, in a few words<input data-voice value={f.title || ""} onChange={set("title")} maxLength={90} required className={input} placeholder="20% off any oil change" /></label>
       <label className="text-[14px] font-bold md:col-span-2">Details <span className="font-normal text-gray-500">(conditions, how to redeem)</span><textarea value={f.details || ""} onChange={set("details")} maxLength={400} rows={3} className={input} placeholder="Show this page at the counter. Not valid with other offers." /></label>
       <div className="md:col-span-2">
         <p className="text-[14px] font-bold">Free with an {siteName} code <span className="font-normal text-gray-500">(for confirmed owners, 14 days)</span></p>

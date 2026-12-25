@@ -8,6 +8,7 @@ import AlertTicker from "@/components/design/AlertTicker";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import { STATE_FACTS } from "@/config/state-data";
 import AnalyticsTracker from "@/components/AnalyticsTracker";
+import GlobalMic from "@/components/GlobalMic";
 import CookieConsent from "@/components/CookieConsent";
 import Script from "next/script";
 import FacebookPixel from "@/components/FacebookPixel";
@@ -200,6 +201,7 @@ export default function RootLayout({
         {/* first page + referrer of this visit, read by the directory join form (tab-only, no cookie) */}
         <Script id="dir-src" strategy="afterInteractive">{`try{if(!sessionStorage.getItem("dir_src"))sessionStorage.setItem("dir_src",JSON.stringify({ref:document.referrer,page:location.href}))}catch(e){}`}</Script>
         <AnalyticsTracker />
+        <GlobalMic />
         <CookieConsent />
         <PushNotification />
       </body>

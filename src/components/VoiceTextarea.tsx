@@ -38,7 +38,7 @@ export default function VoiceTextarea({ name, className, rows = 5, maxLength = 8
 
   return (
     <span className="block">
-      <textarea name={name} required minLength={minLength} maxLength={maxLength} rows={rows} value={text} onChange={(e) => setText(e.target.value)} className={className} />
+      <textarea data-novoice name={name} required minLength={minLength} maxLength={maxLength} rows={rows} value={text} onChange={(e) => setText(e.target.value)} className={className} />
       {supported && (
         <button type="button" onClick={toggle} className={`mt-2 inline-flex items-center gap-2 rounded-full px-4 py-2 text-[15px] font-bold ${on ? "bg-red-600 text-white" : "bg-gray-100 text-gray-900 ring-1 ring-gray-300"}`}>
           <span aria-hidden>{on ? "⏹" : "🎤"}</span>{on ? "Listening… tap to stop" : "Speak instead of typing"}

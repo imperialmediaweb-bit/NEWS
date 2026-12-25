@@ -11,14 +11,14 @@ import PrintButton from "@/components/directory/PrintButton";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: true }, title: "Printable coupon" };
 
-type Row = { id: number; title: string; details: string | null; code: string | null; expires_at: string; biz_name: string; biz_slug: string; address: string | null; city: string; phone: string | null };
+type Row = { id: number; title: string; details: string | null; code: string | null; expires_at: string; biz_name: string; biz_slug: string; address: string | null; city: string; phone: string | null; logo_url: string | null; photo_url: string | null; website: string | null; created_at: string };
 
 export default async function Coupon({ params, searchParams }: { params: { id: string }; searchParams: { n?: string } }) {
   const site = siteFromHeaders();
   const id = Number(params.id);
   if (!Number.isInteger(id) || id <= 0) notFound();
   await dirSchema();
-  const { rows } = await pool.query(`SELECT d.id, d.title, d.details, d.code, d.expires_at, b.name AS biz_name, b.slug AS biz_slug, b.address, b.city, b.phone
+  const { rows } = await pool.query(`SELECT d.id, d.title, d.details, d.code, d.expires_at, b.name AS biz_name, b.slug AS biz_slug, b.address, b.city, b.phone, b.logo_url, b.photo_url, b.website, d.created_at
     FROM business_deals d JOIN businesses b ON b.id = d.business_id
     WHERE d.id = $1 AND d.site_slug = $2 AND d.status = 'live' AND d.expires_at >= current_date AND b.status = 'active'`, [id, site.slug]);
   const d = rows[0] as Row | undefined;
@@ -28,37 +28,50 @@ export default async function Coupon({ params, searchParams }: { params: { id: s
   const url = `https://${site.domain}/directory/listing/${d.biz_slug}`;
   const qr = await QRCode.toDataURL(url, { margin: 0, width: 260, color: { dark: "#111111", light: "#ffffff" } });
   const until = new Date(d.expires_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  const from = new Date(d.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric" });
+  const web = (d.website || "").replace(/^https?:\/\/(www\.)?/i, "").replace(/\/.*$/, "");
   const four = searchParams.n === "4";
   const express = !!d.code && /EXPRESS/i.test(d.code);
+  const ini = d.biz_name.replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "★";
+  const logo = (sz: string, txt: string) => d.logo_url
+    // eslint-disable-next-line @next/next/no-img-element
+    ? <img src={d.logo_url} alt="" className={`${sz} shrink-0 rounded-2xl bg-white object-contain p-1.5 ring-1 ring-black/10`} />
+    : <span className={`${sz} ${txt} pf-display grid shrink-0 place-items-center rounded-2xl font-black text-white`} style={{ background: `linear-gradient(145deg, ${acc}, ${ink})` }}>{ini}</span>;
 
   const card = (small: boolean) => (
-    <div className={`coupon relative overflow-hidden rounded-2xl border-[3px] border-dashed bg-white ${small ? "p-5" : "p-8 md:p-10"}`} style={{ borderColor: ink }}>
-      <div className="flex items-center justify-between gap-3 border-b pb-2.5" style={{ borderColor: `${ink}1f` }}>
+    <div className="coupon relative overflow-hidden rounded-3xl border-[3px] border-dashed bg-white" style={{ borderColor: acc, printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}>
+      <div className={`flex items-center justify-between gap-3 text-white ${small ? "px-4 py-2" : "px-8 py-3"}`} style={{ background: `linear-gradient(90deg, ${ink}, ${acc})` }}>
         <span className="flex items-center gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/logos/${site.slug}.svg`} alt={site.name} className={small ? "h-[22px] w-auto" : "h-[30px] w-auto"} />
-          <span className={`font-bold uppercase tracking-[.16em] text-gray-500 ${small ? "text-[8px]" : "text-[10px]"}`}>Business Directory</span>
+          <img src={`/logos/white/${site.slug}.svg`} alt={site.name} className={small ? "h-[20px] w-auto" : "h-[28px] w-auto"} />
+          <span className={`font-bold uppercase tracking-[.16em] text-white/80 ${small ? "text-[8px]" : "text-[10px]"}`}>Business Directory</span>
         </span>
-        {express && <span className={`rounded-full px-2.5 py-0.5 font-black uppercase tracking-wider text-white ${small ? "text-[9px]" : "text-[11px]"}`} style={{ background: acc }}>Coupon</span>}
+        <span className={`rounded-full bg-white px-2.5 py-0.5 font-black uppercase tracking-wider ${small ? "text-[9px]" : "text-[11px]"}`} style={{ color: acc }}>{express ? "Express coupon" : "Coupon"}</span>
       </div>
-      <div className={`flex gap-5 ${small ? "mt-3" : "mt-6"}`}>
-        <div className="min-w-0 flex-1">
-          <p className={`pf-display font-black leading-[1.05] text-gray-950 ${small ? "text-[22px]" : "text-[42px] md:text-[50px]"}`}>{d.biz_name}</p>
-          <p className={`text-gray-600 ${small ? "text-[11px]" : "text-[15px]"}`}>{[d.address, d.city].filter(Boolean).join(", ")}{d.phone ? ` · ${d.phone}` : ""}</p>
-          <p className={`font-black leading-tight ${small ? "mt-2 text-[17px]" : "mt-5 text-[28px]"}`} style={{ color: acc }}>{d.title}</p>
-          {d.details && <p className={`mt-2 text-gray-700 ${small ? "line-clamp-2 text-[11px]" : "text-[15.5px]"}`}>{d.details}</p>}
+      <div className={small ? "p-4" : "p-8"} style={{ background: `radial-gradient(600px 220px at 100% 0%, ${acc}14, transparent 70%)` }}>
+        <div className={`flex items-start ${small ? "gap-3" : "gap-5"}`}>
+          {logo(small ? "h-[52px] w-[52px]" : "h-[96px] w-[96px]", small ? "text-[20px]" : "text-[38px]")}
+          <div className="min-w-0 flex-1">
+            <p className={`pf-display font-black leading-[1.05] text-gray-950 ${small ? "text-[20px]" : "text-[40px] md:text-[46px]"}`}>{d.biz_name}</p>
+            <p className={`text-gray-600 ${small ? "text-[10.5px]" : "text-[15px]"}`}>{[d.address, d.city].filter(Boolean).join(", ")}</p>
+            <p className={`font-bold text-gray-800 ${small ? "text-[10.5px]" : "text-[15px]"}`}>{[d.phone && `☎ ${d.phone}`, web && `🌐 ${web}`].filter(Boolean).join("   ")}</p>
+          </div>
+          <div className="shrink-0 text-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={qr} alt="QR code to the business page" className={small ? "h-[64px] w-[64px]" : "h-[120px] w-[120px]"} />
+            <p className={`mt-1 text-gray-500 ${small ? "text-[7.5px]" : "text-[10.5px]"}`}>Scan for hours &amp; map</p>
+          </div>
         </div>
-        <div className="shrink-0 text-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={qr} alt="QR code to the business page" className={small ? "h-[78px] w-[78px]" : "h-[130px] w-[130px]"} />
-          <p className={`mt-1 text-gray-500 ${small ? "text-[8px]" : "text-[10.5px]"}`}>Scan for hours &amp; map</p>
+        <div className={`rounded-2xl ${small ? "mt-3 p-3" : "mt-6 p-5"}`} style={{ background: `${acc}10` }}>
+          <p className={`font-black leading-tight ${small ? "text-[16px]" : "text-[30px]"}`} style={{ color: acc }}>{d.title}</p>
+          {d.details && <p className={`mt-1 text-gray-700 ${small ? "line-clamp-2 text-[10.5px]" : "text-[15.5px]"}`}>{d.details}</p>}
         </div>
+        <div className={`flex flex-wrap items-end justify-between gap-3 ${small ? "mt-3" : "mt-6"}`}>
+          {d.code ? <div><p className={`font-black uppercase tracking-[.16em] text-gray-500 ${small ? "text-[8.5px]" : "text-[11px]"}`}>Show or say code</p><p className={`mt-1 inline-block rounded-xl px-4 font-mono font-black tracking-[.12em] text-white shadow ${small ? "py-1 text-[17px]" : "py-2 text-[30px]"}`} style={{ background: acc }}>{d.code}</p></div> : <p className={`font-bold ${small ? "text-[12px]" : "text-[16px]"}`}>Show this coupon at {d.biz_name}</p>}
+          <p className={`rounded-full px-3 py-1 font-bold text-white ${small ? "text-[10.5px]" : "text-[14px]"}`} style={{ background: ink }}>Valid {from} – {until}</p>
+        </div>
+        <p className={`text-gray-400 ${small ? "mt-2 text-[7.5px]" : "mt-4 text-[10.5px]"}`}>Offer set by the business, which honors it on its own terms. One per customer unless the business says otherwise. Found in the {site.name} Business Directory · {site.domain}</p>
       </div>
-      <div className={`flex flex-wrap items-end justify-between gap-3 ${small ? "mt-3" : "mt-7"}`}>
-        {d.code ? <div><p className={`font-black uppercase tracking-[.16em] text-gray-500 ${small ? "text-[9px]" : "text-[11px]"}`}>Show or say code</p><p className={`mt-1 inline-block rounded-lg border-2 px-3 font-mono font-black tracking-[.12em] ${small ? "py-0.5 text-[18px]" : "py-1.5 text-[30px]"}`} style={{ borderColor: acc, color: acc }}>{d.code}</p></div> : <p className={`font-bold ${small ? "text-[12px]" : "text-[16px]"}`}>Show this coupon at {d.biz_name}</p>}
-        <p className={`font-bold text-gray-800 ${small ? "text-[11px]" : "text-[15px]"}`}>Valid until {until}</p>
-      </div>
-      <p className={`text-gray-400 ${small ? "mt-2 text-[8px]" : "mt-4 text-[10.5px]"}`}>Offer set by the business, which honors it on its own terms. One per customer unless the business says otherwise. Found in the {site.name} Business Directory · {site.domain}</p>
     </div>
   );
 
