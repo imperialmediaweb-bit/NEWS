@@ -5,8 +5,7 @@ type Rec = { lang: string; continuous: boolean; interimResults: boolean; start: 
   onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
 
 /**
- * One microphone for the whole site: focus any textarea (or an input marked
- * data-voice) and a 🎤 button appears in its corner. Speech becomes text in the
+ * One microphone for the whole site: focus any textarea or text input and a 🎤 button appears in its corner. Speech becomes text in the
  * browser (Chrome, Safari, Edge); no audio reaches us. Floating, so it never
  * touches the form's own markup. Inputs opt out with data-novoice.
  */
@@ -24,7 +23,7 @@ export default function GlobalMic() {
     let field: HTMLTextAreaElement | HTMLInputElement | null = null;
     let rec: Rec | null = null;
     let base = "";
-    const label = () => { btn.innerHTML = rec ? "<span style='display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444'></span> Listening… tap to stop" : "🎤 Speak"; btn.style.background = rec ? "#b91c1c" : "#111827"; };
+    const label = () => { const small = !!field && field.getBoundingClientRect().width < 260; btn.innerHTML = rec ? (small ? "<span style='display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff'></span> Stop" : "<span style='display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444'></span> Listening… tap to stop") : (small ? "🎤" : "🎤 Speak"); btn.style.background = rec ? "#b91c1c" : "#111827"; };
     const place = () => {
       if (!field || !document.contains(field)) { btn.style.display = "none"; return; }
       const r = field.getBoundingClientRect();
@@ -41,7 +40,7 @@ export default function GlobalMic() {
     };
     const stop = () => { rec?.stop(); };
     const eligible = (t: EventTarget | null): t is HTMLTextAreaElement | HTMLInputElement =>
-      !!t && ((t instanceof HTMLTextAreaElement) || (t instanceof HTMLInputElement && t.hasAttribute("data-voice"))) && !(t as HTMLElement).hasAttribute("data-novoice") && !(t as HTMLInputElement).readOnly && !(t as HTMLInputElement).disabled;
+      !!t && ((t instanceof HTMLTextAreaElement) || (t instanceof HTMLInputElement && (t.hasAttribute("data-voice") || ((t.type === "text" || t.type === "search") && t.tabIndex >= 0 && !/email|tel|postal|cc-|password|one-time/.test(t.autocomplete))))) && !(t as HTMLElement).hasAttribute("data-novoice") && !(t as HTMLInputElement).readOnly && !(t as HTMLInputElement).disabled;
     const onFocus = (e: FocusEvent) => { if (eligible(e.target)) { if (field !== e.target) stop(); field = e.target; label(); place(); } };
     const onBlur = () => { setTimeout(() => { if (!rec && document.activeElement !== field) { btn.style.display = "none"; field = null; } }, 150); };
     btn.addEventListener("mousedown", (e) => e.preventDefault());
