@@ -113,15 +113,50 @@ export default async function CityCategory({ params, searchParams }: { params: {
         </>} />
       <div className="bg-[#f6f5f1] pb-16">
       <main className="mx-auto max-w-[1280px] px-4 py-7">
-        <nav className="mb-6 flex flex-wrap items-center gap-2" aria-label="Filter">
-          <span className="mr-1 text-[14px] font-bold text-gray-600">Filter:</span>
-          <a href={`/directory/${params.city}/${cat.slug}`} className={`rounded-full border px-4 py-1.5 text-[14px] font-bold ${active ? "border-gray-300 bg-white" : "border-gray-900 bg-gray-900 text-white"}`}>All · {list.length}</a>
-          {FILTERS.map(([k, label, fn]) => { const n = list.filter(fn).length; return n ? <a key={k} rel="nofollow" href={`/directory/${params.city}/${cat.slug}?f=${k}`} className={`rounded-full border px-4 py-1.5 text-[14px] font-bold ${active?.[0] === k ? "border-gray-900 bg-gray-900 text-white" : "border-gray-300 bg-white hover:border-gray-900"}`}>{k === "open" && <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-500" />}{label} · {n}</a> : null; })}
-          <a href="#quotes" className="rounded-full border border-gray-300 bg-white px-4 py-1.5 text-[14px] font-bold hover:border-gray-900">Free quotes</a>
+        <nav className="-mx-4 mb-6 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" aria-label="Filter">
+          <span className="mr-1 shrink-0 text-[12px] font-black uppercase tracking-[.18em] text-gray-500">Filter</span>
+          <a href={`/directory/${params.city}/${cat.slug}`} className={`shrink-0 rounded-full border px-4 py-1.5 text-[14px] font-bold ${active ? "border-gray-300 bg-white" : "border-gray-900 bg-gray-900 text-white"}`}>All · {list.length}</a>
+          {FILTERS.map(([k, label, fn]) => { const n = list.filter(fn).length; return n ? <a key={k} rel="nofollow" href={`/directory/${params.city}/${cat.slug}?f=${k}`} className={`shrink-0 rounded-full border px-4 py-1.5 text-[14px] font-bold ${active?.[0] === k ? "border-gray-900 bg-gray-900 text-white" : "border-gray-300 bg-white hover:border-gray-900"}`}>{k === "open" && <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-500" />}{label} · {n}</a> : null; })}
+          <a href="#quotes" className="shrink-0 rounded-full border border-gray-300 bg-white px-4 py-1.5 text-[14px] font-bold hover:border-gray-900">📝 Free quotes</a>
         </nav>
-        <div className="grid gap-6 lg:grid-cols-[280px_1fr] xl:grid-cols-[280px_1fr_300px]">
-          <aside className="space-y-5 lg:order-1" id="quotes">
-            <QuoteForm compact ink={ink} category={cat.slug} categoryName={cat.name} one={cat.one} city={cityName!} citySlug={params.city} siteName={site.name} acc={acc} />
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="min-w-0">
+            {active && !shownList.length && <p className="rounded-2xl bg-white p-5 text-[16px] shadow-sm">No {cat.name.toLowerCase()} match “{active[1]}” right now. <a href={`/directory/${params.city}/${cat.slug}`} className="font-bold underline">See all {list.length}</a>.</p>}
+            <div className="mb-3 flex items-baseline justify-between gap-3"><h2 className="pf-display text-[22px] font-black md:text-[26px]">{shownList.length} {active ? active[1].replace(/^[^A-Za-z]+/, "").toLowerCase() + " " : ""}{shownList.length === 1 ? cat.one : cat.name.toLowerCase()} in {cityName}</h2><span className="hidden text-[13px] text-gray-500 sm:block">Ranked by Express Score</span></div>
+            <div className="grid gap-4">{collapseChains(shownList).map((b) => <BizCard key={b.id} b={b} acc={acc} tz={tz} compare />)}</div>
+            <p className="mt-3 text-[13.5px] text-gray-500">Showing {shownList.length} of {list.length} {cat.name.toLowerCase()} in {cityName}. Tick “Compare” on two or three to see them side by side.</p>
+            {fresh.length > 0 && (
+              <section className="mt-8" data-fx="reveal">
+                <h2 className="pf-display text-[24px] font-black">New in {cityName} this month</h2>
+                <ul className="mt-3 grid gap-3 sm:grid-cols-2">{fresh.map((f) => <li key={f.slug}><a data-spot href={`/directory/listing/${f.slug}`} className="block rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5"><b className="block text-[15.5px] leading-snug">{f.name}</b><span className="text-[13px] text-gray-500">{catBySlug(f.category)?.name}</span></a></li>)}</ul>
+              </section>
+            )}
+            <section className="mt-10">
+              <h2 className="pf-display text-[24px] font-black md:text-[28px]">Questions people ask about {cat.name.toLowerCase()} in {cityName}</h2>
+              <div className="mt-4 divide-y divide-gray-200 rounded-2xl bg-white px-5 shadow-sm ring-1 ring-black/5">
+                {faqs.map(([q, a]) => <details key={q} className="group py-4"><summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[16px] font-bold">{q}<span className="text-[20px] transition group-open:rotate-45" style={{ color: acc }}>+</span></summary><p className="mt-2 text-[15px] text-gray-700">{a}</p></details>)}
+              </div>
+            </section>
+            <div className="grid gap-x-5 md:grid-cols-2">
+            {nearby.length > 1 && (
+              <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5 mt-5"><h2 className="pf-display text-[19px] font-black">Other towns</h2>
+                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5 text-[14px]">{nearby.filter((c) => c.city_slug !== params.city).slice(0, 10).map((c) => <a key={c.city_slug} href={`/directory/${c.city_slug}/${cat.slug}`} className="font-semibold hover:underline">{c.city} ›</a>)}</div>
+              </section>
+            )}
+            {others.length > 0 && (
+              <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5 mt-5"><h2 className="pf-display text-[19px] font-black">Other categories in {cityName}</h2>
+                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5 text-[14px]">{others.slice(0, 12).map((c) => <a key={c.slug} href={`/directory/${params.city}/${c.slug}`} className="font-semibold hover:underline">{c.name} ›</a>)}</div>
+              </section>
+            )}
+            </div>
+          </div>
+          <aside className="space-y-5">
+            {mapSrc && (
+              <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
+                <iframe title={`Map of ${cityName}`} src={mapSrc} loading="lazy" className="h-[240px] w-full border-0" />
+                <p className="p-3 text-[13.5px] text-gray-600">Around {cityName}. Open a business to see its exact place and directions.</p>
+              </div>
+            )}
             {rcPhase() === "open" && list.length >= RC_MIN_LISTED && (
               <a data-spot href={rcPath(params.city, cat.slug)} className="block rounded-2xl p-5 text-white shadow-sm" style={{ background: acc }}>
                 <p className="pf-display text-[24px] font-black leading-tight"><Ic n="trophy" size={24} className="mr-2 -translate-y-0.5" />Readers&apos; Choice {RC_YEAR}</p>
@@ -140,41 +175,9 @@ export default async function CityCategory({ params, searchParams }: { params: {
               </ul>
               {list.length >= 5 && rated.length >= 3 && <a href={`/directory/best/${params.city}/${cat.slug}`} className="mt-3 inline-block text-[14px] font-bold underline">See the top {Math.min(10, list.length)} ›</a>}
             </div>
-          </aside>
-          <div className="min-w-0 lg:order-2">
-            {active && !shownList.length && <p className="rounded-2xl bg-white p-5 text-[16px] shadow-sm">No {cat.name.toLowerCase()} match “{active[1]}” right now. <a href={`/directory/${params.city}/${cat.slug}`} className="font-bold underline">See all {list.length}</a>.</p>}
-            <div className="grid gap-4">{collapseChains(shownList).map((b) => <BizCard key={b.id} b={b} acc={acc} tz={tz} compare />)}</div>
-            <p className="mt-3 text-[13.5px] text-gray-500">Showing {shownList.length} of {list.length} {cat.name.toLowerCase()} in {cityName}. Tick “Compare” on two or three to see them side by side.</p>
-            {fresh.length > 0 && (
-              <section className="mt-8" data-fx="reveal">
-                <h2 className="pf-display text-[24px] font-black">New in {cityName} this month</h2>
-                <ul className="mt-3 grid gap-3 sm:grid-cols-2">{fresh.map((f) => <li key={f.slug}><a data-spot href={`/directory/listing/${f.slug}`} className="block rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5"><b className="block text-[15.5px] leading-snug">{f.name}</b><span className="text-[13px] text-gray-500">{catBySlug(f.category)?.name}</span></a></li>)}</ul>
-              </section>
-            )}
-          </div>
-          <aside className="space-y-5 lg:order-3 lg:col-span-2 xl:col-span-1">
-            {mapSrc && (
-              <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
-                <iframe title={`Map of ${cityName}`} src={mapSrc} loading="lazy" className="h-[240px] w-full border-0" />
-                <p className="p-3 text-[13.5px] text-gray-600">Around {cityName}. Open a business to see its exact place and directions.</p>
+              <div id="quotes" className="scroll-mt-24 lg:sticky lg:top-4">
+            <QuoteForm compact ink={ink} category={cat.slug} categoryName={cat.name} one={cat.one} city={cityName!} citySlug={params.city} siteName={site.name} acc={acc} />
               </div>
-            )}
-            <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-              <h2 className="pf-display text-[19px] font-black">Frequently Asked Questions</h2>
-              <div className="mt-2 divide-y">
-                {faqs.map(([q, a]) => <details key={q} className="py-2.5"><summary className="cursor-pointer text-[14.5px] font-bold">{q}</summary><p className="mt-1.5 text-[14px] text-gray-700">{a}</p></details>)}
-              </div>
-            </section>
-            {nearby.length > 1 && (
-              <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5"><h2 className="pf-display text-[19px] font-black">Other towns</h2>
-                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5 text-[14px]">{nearby.filter((c) => c.city_slug !== params.city).slice(0, 10).map((c) => <a key={c.city_slug} href={`/directory/${c.city_slug}/${cat.slug}`} className="font-semibold hover:underline">{c.city} ›</a>)}</div>
-              </section>
-            )}
-            {others.length > 0 && (
-              <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5"><h2 className="pf-display text-[19px] font-black">Other categories in {cityName}</h2>
-                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5 text-[14px]">{others.slice(0, 12).map((c) => <a key={c.slug} href={`/directory/${params.city}/${c.slug}`} className="font-semibold hover:underline">{c.name} ›</a>)}</div>
-              </section>
-            )}
           </aside>
         </div>
         <aside className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl p-6 text-white sm:flex-row sm:items-center" style={{ background: ink }}>
