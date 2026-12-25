@@ -6,6 +6,7 @@ import { FamilyFooter } from "@/components/design/FamilyChrome";
 import { specialPagesFor } from "@/config/special-pages";
 import { Mail } from "lucide-react";
 import Link from "next/link";
+import { publishedGuides } from "@/lib/city-guides";
 
 const categories = ["Home", "Local News", "US News", "World", "Politics", "Sports", "Technology", "Entertainment", "Lifestyle", "Opinion"];
 
@@ -138,6 +139,7 @@ export default function Footer({ site }: FooterProps) {
           <a href="/quiz" className="font-bold hover:underline">Weekly Quiz</a>
           <a href="/live" className="font-bold hover:underline">● Live</a>
           <a href="/directory" className="font-bold hover:underline">Business Directory</a>
+          {publishedGuides(site.slug).map((g) => <a key={g.href} href={g.href} className="font-bold hover:underline">{g.name} City Guide</a>)}
           <a href="/readers-choice" className="font-bold hover:underline">🏆 Readers&apos; Choice 2027 · Vote</a>
           <a href="/press-release" className="font-bold hover:underline">Publish a Press Release</a>
           <a href="/meet-the-owner" className="hover:underline">Meet the Owner · $79</a>

@@ -3,7 +3,7 @@ import type { CityGuide } from "./types";
 /** Every fact here was read on the linked official page on the `checked` date. Nothing from memory: a price we could not read says so. */
 export const tampa: CityGuide = {
   slug: "tampa", name: "Tampa", siteSlug: "florida-express", state: "Florida", abbr: "FL", county: "Hillsborough",
-  lat: 27.9506, lon: -82.4572, checked: "December 25, 2026", published: false,
+  lat: 27.9506, lon: -82.4572, checked: "December 25, 2026", published: true,
   airport: ["TPA", "Tampa"],
   areas: [
     { id: "downtown", name: "Downtown & Riverwalk", lat: 27.9475, lon: -82.4584, text: "The 2.6-mile Riverwalk ties together the museums, the parks, Sparkman's Wharf and the aquarium. The best base if you don't want a car." },

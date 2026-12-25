@@ -3,6 +3,8 @@ import { tampa } from "./tampa";
 
 const GUIDES: CityGuide[] = [tampa];
 export const guideFor = (siteSlug: string, city: string) => GUIDES.find((g) => g.siteSlug === siteSlug && g.slug === city) || null;
+/** The guides a paper shows in its menu, footer, sitemap and llms.txt. */
+export const publishedGuides = (siteSlug: string) => GUIDES.filter((g) => g.siteSlug === siteSlug && g.published).map((g) => ({ name: g.name, href: `/guide/${g.slug}` }));
 
 export const usd = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
 export const priceOf = (p: Place) => (p.adult === null ? "Check price" : p.adult === 0 ? "Free" : `${p.from ? "from " : ""}${usd(p.adult)}`);

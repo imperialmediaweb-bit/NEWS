@@ -3,6 +3,7 @@ import type { SiteConfig } from "@/config/site-config";
 import type { CityWeather } from "@/lib/local-data";
 import PreviewLinks from "../live/PreviewLinks";
 import { mockupOf } from "@/config/design-cfg";
+import { publishedGuides } from "@/lib/city-guides";
 import { TZ, WxIcon } from "../live/shared";
 
 /**
@@ -86,10 +87,12 @@ export function TabTopBar({ site, capital }: { site: SiteConfig; capital?: CityW
 export function TabHeader({ site, MobileMenu, active }: { site: SiteConfig; MobileMenu: React.ComponentType<{ nav: Array<[string, string]> }>; active?: string }) {
   const logo = `/logos/${site.slug}.svg`;
   const t = tabOf(site);
+  const guide = publishedGuides(site.slug)[0];
+  const nav: Array<[string, string]> = guide ? [...TNAV, ["City Guide", guide.href]] : TNAV;
   return (
     <header className="border-b-4 border-[var(--tb-ink)] bg-white">
       <div className="flex items-center justify-between px-2 py-1 md:hidden">
-        <MobileMenu nav={TNAV} />
+        <MobileMenu nav={nav} />
         <a href="/" aria-label={site.name}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={logo} alt={site.name} width={200} height={100} className="max-w-[min(460px,64vw)] object-contain h-[76px] w-auto" />
@@ -99,13 +102,13 @@ export function TabHeader({ site, MobileMenu, active }: { site: SiteConfig; Mobi
       <div className="mx-auto hidden max-w-[1360px] items-center gap-6 px-4 py-2 md:flex">
         <a href="/" aria-label={site.name} className="shrink-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={logo} alt={site.name} width={300} height={150} className="max-w-[min(460px,64vw)] object-contain h-[112px] w-auto" />
+          <img src={logo} alt={site.name} width={300} height={150} className={`max-w-[min(460px,64vw)] object-contain h-[112px] w-auto ${guide ? "max-lg:!h-[70px]" : ""}`} />
           <span className="sr-only">{t.slogan}</span>
         </a>
         <span className="h-20 w-[3px] bg-[var(--tb-gold)]" aria-hidden />
         <nav className="flex-1">
-          <ul className={`${cond.className} flex items-center justify-between gap-4 whitespace-nowrap text-[26px] font-extrabold italic text-[#111]`}>
-            {TNAV.map(([l, h]) => {
+          <ul className={`${cond.className} flex items-center justify-between whitespace-nowrap font-extrabold italic text-[#111] ${guide ? "gap-2 text-[17px] lg:gap-3 lg:text-[21px] xl:gap-4 xl:text-[26px]" : "gap-4 text-[26px]"}`}>
+            {nav.map(([l, h]) => {
               const on = active && h === `/${active}`;
               return (
                 <li key={l}><a href={h} className={`block border-b-4 pb-0.5 ${on ? "border-[var(--tb-acc)] text-[var(--tb-acc)]" : "border-transparent hover:border-[var(--tb-acc)] hover:text-[var(--tb-acc)]"}`} aria-current={on ? "page" : undefined}>{l}</a></li>
