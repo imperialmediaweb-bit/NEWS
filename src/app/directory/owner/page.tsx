@@ -6,6 +6,8 @@ import ProEditor from "@/components/directory/ProEditor";
 import PhotoPack from "@/components/directory/PhotoPack";
 import AssistantPanel from "@/components/directory/AssistantPanel";
 import GrowPanel from "@/components/directory/GrowPanel";
+import Completeness from "@/components/directory/Completeness";
+import { plaqueTier, plaquePaid, TIER_LABEL } from "@/lib/plaque";
 import LogoUpload from "@/components/directory/LogoUpload";
 import OwnerIdeas from "@/components/directory/OwnerIdeas";
 import { aiSchema, cleanServices, hhmm, newToken } from "@/lib/ai-assistant";
@@ -116,8 +118,11 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
       pool.query(`SELECT name, email, phone, message, created_at FROM business_leads WHERE business_id = $1 ORDER BY created_at DESC LIMIT 20`, [b.id]).catch(() => ({ rows: [] })),
     ]);
     const pos = ranking.findIndex((r) => r.name.toLowerCase() === String(b.name).toLowerCase());
+    const coupon = await pool.query(`SELECT 1 FROM business_deals WHERE business_id = $1 AND status = 'live' AND expires_at >= current_date LIMIT 1`, [b.id]).then((r) => r.rows.length > 0).catch(() => false);
+    const plaque = await plaqueTier(site.slug, b as never).catch(() => null);
+    const plaqueOwned = plaque ? (await plaquePaid(b.id as number)).print : false;
     const standing = await ownerPosition(site.slug, b.city_slug as string, b.category as string, b.id as number).catch(() => null);
-    return { b, stats, pos: ranking.length >= 5 ? pos : -1, reviews, bsite, questions, leads, standing };
+    return { b, stats, pos: ranking.length >= 5 ? pos : -1, reviews, bsite, questions, leads, standing, coupon, plaque, plaqueOwned };
   }));
 
   return (
@@ -167,7 +172,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
           </section>
         )}
         {items.length === 0 && orders.length === 0 && <p>Nothing yet for this email on {site.name}.</p>}
-        {items.map(({ b, pos, reviews, bsite, questions, leads, standing, stats }) => {
+        {items.map(({ b, pos, reviews, bsite, questions, leads, standing, stats, coupon, plaque, plaqueOwned }) => {
           const cat = catBySlug(b.category as string);
           const badgeUrl = `https://${site.domain}/api/directory/top10?b=${b.slug}`;
           const pageUrl = `https://${site.domain}/directory/listing/${b.slug}`;
@@ -190,11 +195,38 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                   ))}
                 </div>
               </div>
+              {(() => {
+                const bb = b as unknown as { description?: string | null; photo_url?: string | null; logo_url?: string | null; hours?: string | null; website?: string | null; phone?: string | null };
+                const edit = `/directory/join?b=${b.slug}`;
+                return <Completeness acc={acc} ink={ink} steps={[
+                  { label: "Write a full description", done: (bb.description || "").length >= 120, href: edit },
+                  { label: "Add a photo", done: !!bb.photo_url, href: edit },
+                  { label: "Upload your logo", done: !!bb.logo_url, href: `#logo-${b.id}` },
+                  { label: "Add your opening hours", done: !!bb.hours, href: edit },
+                  { label: "Add your website and phone", done: !!bb.website && !!bb.phone, href: edit },
+                  { label: "Get your first review", done: reviews.length >= 1, href: `/directory/listing/${b.slug}#review` },
+                  { label: "Reach 3 reviews", done: reviews.length >= 3, href: `/directory/listing/${b.slug}#review` },
+                  { label: "Post a coupon (free with an EXPRESS code)", done: coupon, href: `/directory/deal?b=${b.slug}` },
+                  { label: "Business Spotlight: top of your field + profile article", done: isSpotlight(b as never), href: edit, paid: "$49" },
+                ]} />;
+              })()}
+              {plaque && (
+                <a href={`/directory/plaque/${b.slug}`} className="mt-5 flex items-center gap-4 rounded-3xl p-5 text-white shadow-lg md:p-6" style={{ background: "linear-gradient(135deg,#2a2118,#1a1511)" }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/api/directory/plaque-badge?b=${b.slug}`} alt="" width={76} height={76} className="shrink-0 rounded-full" />
+                  <span>
+                    <span className="block text-[12px] font-black uppercase tracking-[.22em] text-amber-300">🏆 Readers&rsquo; Choice</span>
+                    <span className="pf-display mt-1 block text-[21px] font-black leading-tight">You are a{plaque === "nominee" ? "n" : ""} {TIER_LABEL[plaque]}</span>
+                    <span className="mt-1 block text-[14px] text-white/70">{plaqueOwned ? "Your award plaque is ready: print it or download it for Facebook ›" : "Get your award plaque for the wall, your website and Facebook ›"}</span>
+                  </span>
+                </a>
+              )}
               <p className="mt-4 bg-white p-4 text-[15px] shadow-sm">✅ Your page is live on {site.name} and optimized to be found: it carries the structured data Google and AI assistants read (your hours, address, services and reviews), it is in our sitemaps, and it is open to ChatGPT, Claude, Gemini, Perplexity and Copilot. The same way you found us, your customers can find you.</p>
               <ReviewLinkBox url={`https://${site.domain}/directory/listing/${b.slug}#review`} name={String(b.name)} />
               <BadgePicker token={searchParams.t!} businessId={b.id as number} current={(b as unknown as { badges?: string[] | null }).badges || []} />
               <EventForm token={searchParams.t!} businessId={b.id as number} events={eventsOf[b.id as number] || []} />
               <a href={`/directory/testimonial?b=${b.id}&s=${testimonialSig(Number(b.id))}`} className="mt-4 block rounded-lg bg-amber-50 p-4 text-[15px] ring-1 ring-amber-200 hover:bg-amber-100"><b>★ How has the guide been for you?</b> <span className="text-gray-700">Leave a short review of your experience with {site.name}. Optional ›</span></a>
+              <div id={`logo-${b.id}`} className="scroll-mt-24" />
               <LogoUpload token={searchParams.t!} businessId={b.id as number} current={(b as unknown as { logo_url?: string | null }).logo_url || null} acc={acc} />
               <div id="grow" className="scroll-mt-20" />
               <GrowPanel siteName={site.name} slug={String(b.slug)} city={String(b.city)} catName={cat?.name || "businesses"} acc={acc} ink={ink}
