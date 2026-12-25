@@ -23,6 +23,7 @@ export async function sendCartReminders(): Promise<number> {
   const { rows } = await pool.query(
     `SELECT o.* FROM paid_orders o
       WHERE o.status = 'awaiting_payment' AND o.reminded_at IS NULL AND o.stripe_session IS NOT NULL AND o.cents > 0
+        AND o.product NOT IN ('guide_sponsor','guide_stop') -- monthly: the reminder's button opens a one-time payment
         AND o.created_at < now() - interval '24 hours' AND o.created_at > now() - interval '7 days'
         AND NOT EXISTS (SELECT 1 FROM paid_orders p WHERE lower(p.email) = lower(o.email) AND p.id <> o.id
                           AND (p.status <> 'awaiting_payment' OR p.reminded_at IS NOT NULL))

@@ -10,11 +10,13 @@ export async function GET(req: NextRequest) {
   const id = Number(req.nextUrl.searchParams.get("o")), s = req.nextUrl.searchParams.get("s") || "";
   const host = req.headers.get("host") || "";
   if (!id || s !== resumeSig(id)) return NextResponse.redirect(`https://${host}/press-release`, 303);
-  const { rows } = await pool.query(`SELECT id, site_slug, product, email, cents, status FROM paid_orders WHERE id = $1`, [id]);
+  const { rows } = await pool.query(`SELECT id, site_slug, product, email, cents, status, listing_category FROM paid_orders WHERE id = $1`, [id]);
   const o = rows[0];
   const site = o ? sites[o.site_slug] : null;
   if (!o || !site) return NextResponse.redirect(`https://${host}/press-release`, 303);
   const back = o.product === "obituary" ? "obituaries/submit" : o.product === "press_release" ? "press-release" : o.product === "owner_interview" ? "meet-the-owner" : o.product === "grand_opening" ? "grand-opening" : "promote";
+  // monthly guide spots start again from their own form, never as a one-time payment
+  if (o.product === "guide_sponsor" || o.product === "guide_stop") return NextResponse.redirect(`https://${site.domain}/guide/${o.listing_category}/advertise`, 303);
   if (o.status !== "awaiting_payment" || o.product === "listing") return NextResponse.redirect(`https://${site.domain}/${back}?paid=1`, 303);
   const session = await stripe<{ id: string; url: string }>("checkout/sessions", {
     mode: "payment", customer_email: o.email,
