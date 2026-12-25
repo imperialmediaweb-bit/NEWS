@@ -10,6 +10,19 @@ import { usePathname } from "next/navigation";
 export default function AnalyticsTracker() {
   const pathname = usePathname();
 
+  // where this visitor first came from (e.g. chatgpt.com), kept 30 days on this
+  // device so an order placed later, from another page, still knows its source
+  useEffect(() => {
+    try {
+      const ext = document.referrer && !document.referrer.includes(location.hostname);
+      const tagged = /[?&]utm_source=/.test(location.search);
+      const old = JSON.parse(localStorage.getItem("first_src") || "null") as { ref: string; page: string; t: number } | null;
+      if ((ext || tagged) && (!old || Date.now() - old.t > 30 * 864e5)) localStorage.setItem("first_src", JSON.stringify({ ref: document.referrer, page: location.href, t: Date.now() }));
+      const keep = JSON.parse(localStorage.getItem("first_src") || "null");
+      if (!sessionStorage.getItem("dir_src")) sessionStorage.setItem("dir_src", JSON.stringify(keep || { ref: document.referrer, page: location.href }));
+    } catch {}
+  }, []);
+
   useEffect(() => {
     // Small delay to ensure page has rendered
     const timeout = setTimeout(() => {
