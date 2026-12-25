@@ -142,5 +142,5 @@ export async function partnerOffers(o: { site: string; state: string; city: stri
 /** One vote per reader and offer; the reader is a one-way hash, never an address. */
 export async function voteOffer(id: string, voter: string, worked: boolean) {
   await schema();
-  await pool.query(`INSERT INTO cj_votes (offer_id, voter, worked) SELECT $1, $2, $3 WHERE EXISTS (SELECT 1 FROM cj_offers WHERE id = $1) ON CONFLICT (offer_id, voter) DO UPDATE SET worked = EXCLUDED.worked, at = now()`, [id, voter, worked]);
+  await pool.query(`INSERT INTO cj_votes (offer_id, voter, worked) SELECT $1::text, $2::text, $3::boolean WHERE EXISTS (SELECT 1 FROM cj_offers WHERE id = $1::text) ON CONFLICT (offer_id, voter) DO UPDATE SET worked = EXCLUDED.worked, at = now()`, [id, voter, worked]);
 }
