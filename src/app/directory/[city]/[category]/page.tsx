@@ -8,6 +8,7 @@ import { parseHours, openNow } from "@/lib/opening-hours";
 import { TZ } from "@/config/timezones";
 import ProfileFx from "@/components/directory/ProfileFx";
 import CompareTray from "@/components/directory/CompareTray";
+import { BADGES, badgesFor } from "@/lib/business-badges";
 import Ic from "@/components/directory/Ic";
 import pool from "@/lib/db";
 import { rcPhase, rcPath, RC_YEAR, RC_MIN_LISTED } from "@/lib/readers-choice";
@@ -54,7 +55,7 @@ export default async function CityCategory({ params, searchParams }: { params: {
   // filters work on the listings' own data: open at this minute, weekend hours, reader reviews, a confirmed owner
   const isOpen = (b: (typeof list)[number]) => { const w = parseHours(b.hours); return !!w && openNow(w, tz).open; };
   const weekend = (b: (typeof list)[number]) => { const w = parseHours(b.hours); return !!w && (w[5].length > 0 || w[6].length > 0); };
-  const FILTERS: Array<[string, string, (b: (typeof list)[number]) => boolean]> = [["open", "Open now", isOpen], ["weekend", "Open weekends", weekend], ["reviewed", "Has reviews", (b) => b.rating_count > 0], ["owner", "Owner confirmed", (b) => b.claimed]];
+  const FILTERS: Array<[string, string, (b: (typeof list)[number]) => boolean]> = [["open", "Open now", isOpen], ["weekend", "Open weekends", weekend], ["reviewed", "Has reviews", (b) => b.rating_count > 0], ["owner", "Owner confirmed", (b) => b.claimed], ...BADGES.map(([k, ic, label]) => [`b-${k}`, `${ic} ${label}`, (b: (typeof list)[number]) => badgesFor(b as { badges?: string[] | null; claimed?: boolean }).some((x) => x[0] === k)] as [string, string, (b: (typeof list)[number]) => boolean])];
   const active = FILTERS.find(([k]) => k === searchParams.f);
   const shownList = active ? list.filter(active[2]) : list;
   const openCount = list.filter(isOpen).length;

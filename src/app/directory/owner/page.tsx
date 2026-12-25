@@ -18,6 +18,7 @@ import { ownerBusinesses, ownerStats } from "@/lib/directory-owner";
 import { testimonialSig } from "@/lib/guide-testimonials";
 import ReviewLinkBox from "@/components/directory/ReviewLinkBox";
 import EventForm from "@/components/directory/EventForm";
+import BadgePicker from "@/components/directory/BadgePicker";
 import { upcomingEvents } from "@/lib/business-events";
 import { rank, isSpotlight, ownerPosition } from "@/lib/directory";
 import { pressPageFor } from "@/config/press-industries";
@@ -160,6 +161,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
               <p className="text-[14px] text-gray-500">{cat?.icon} {cat?.name} · {b.city}{isSpotlight(b as never) ? " · ★ Business Spotlight" : ""}</p>
               <p className="mt-4 bg-white p-4 text-[15px] shadow-sm">✅ Your page is live on {site.name} and optimized to be found: it carries the structured data Google and AI assistants read (your hours, address, services and reviews), it is in our sitemaps, and it is open to ChatGPT, Claude, Gemini, Perplexity and Copilot. The same way you found us, your customers can find you.</p>
               <ReviewLinkBox url={`https://${site.domain}/directory/listing/${b.slug}#review`} name={String(b.name)} />
+              <BadgePicker token={searchParams.t!} businessId={b.id as number} current={(b as unknown as { badges?: string[] | null }).badges || []} />
               <EventForm token={searchParams.t!} businessId={b.id as number} events={eventsOf[b.id as number] || []} />
               <a href={`/directory/testimonial?b=${b.id}&s=${testimonialSig(Number(b.id))}`} className="mt-4 block rounded-lg bg-amber-50 p-4 text-[15px] ring-1 ring-amber-200 hover:bg-amber-100"><b>★ How has the guide been for you?</b> <span className="text-gray-700">Leave a short review of your experience with {site.name}. Optional ›</span></a>
               <LogoUpload token={searchParams.t!} businessId={b.id as number} current={(b as unknown as { logo_url?: string | null }).logo_url || null} acc={acc} />

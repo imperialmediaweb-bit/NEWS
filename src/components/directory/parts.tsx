@@ -1,5 +1,6 @@
 import type { Business } from "@/lib/directory";
 import { expressScore } from "@/lib/express-score";
+import { badgesFor } from "@/lib/business-badges";
 import { parseHours, openNow } from "@/lib/opening-hours";
 import Ic from "@/components/directory/Ic";
 import { isSpotlight, ratingOf, bizHref } from "@/lib/directory";
@@ -52,6 +53,7 @@ export function BizCard({ b, acc, showCity = false, tz, compare = false }: { com
           </details>
         )}
         {b.description && <p className="mt-1.5 line-clamp-2 text-[14.5px] text-gray-700">{b.description}</p>}
+        {badgesFor(b as { badges?: string[] | null; claimed?: boolean }).length > 0 && <p className="mt-2 flex flex-wrap gap-1.5">{badgesFor(b as { badges?: string[] | null; claimed?: boolean }).slice(0, 3).map(([k, ic, label]) => <span key={k} className="rounded-full bg-gray-100 px-2.5 py-0.5 text-[12.5px] font-semibold text-gray-700">{ic} {label}</span>)}</p>}
         <p className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[14px] font-bold">
           {b.phone && (b.branches?.length || 0) <= 1 && <a href={`tel:${b.phone.replace(/[^\d+]/g, "")}`} style={{ color: acc }}><Ic n="phone" size={15} className="mr-1 -translate-y-px" />{b.phone}</a>}
           {b.website && <a href={b.website} target="_blank" rel={spot ? "sponsored noopener" : "nofollow noopener"} style={{ color: acc }}><Ic n="globe" size={15} className="mr-1 -translate-y-px" />Website</a>}

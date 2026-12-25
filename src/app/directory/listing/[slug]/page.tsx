@@ -21,6 +21,7 @@ import ReviewForm from "@/components/directory/ReviewForm";
 import AskQuestion from "@/components/directory/AskQuestion";
 import { answeredQuestions } from "@/lib/business-qa";
 import { approvedPhotos } from "@/lib/customer-photos";
+import { badgesFor } from "@/lib/business-badges";
 import { upcomingEvents, eventLd } from "@/lib/business-events";
 import CustomerPhotoUpload from "@/components/directory/CustomerPhotoUpload";
 import WriteReview from "@/components/directory/WriteReview";
@@ -349,6 +350,9 @@ export default async function BusinessPage({ params, searchParams }: { params: {
               <div>
                 <Head k="The business" id="h-about">About {b.name}</Head>
                 {about && <p className="max-w-[66ch] whitespace-pre-line text-[18px] leading-[1.7] text-gray-800">{about}</p>}
+                {badgesFor(b as { badges?: string[] | null; claimed?: boolean }).length > 0 && (
+                  <div className="mt-5"><div className="flex flex-wrap gap-2">{badgesFor(b as { badges?: string[] | null; claimed?: boolean }).map(([k, ic, label]) => <span key={k} className="rounded-full bg-white px-3.5 py-1.5 text-[14.5px] font-semibold shadow-sm ring-1 ring-black/10">{ic} {label}</span>)}</div><p className="mt-1.5 text-[12.5px] text-gray-500">As stated by the owner.</p></div>
+                )}
                 {!b.description && about && <p className="mt-2 text-[13px] text-gray-500">Summary based on the public listing. Is this your business? <a href={`/directory/join?b=${b.slug}`} className="underline">Claim it</a> to write your own.</p>}
                 {b.article_slug && <p className="mt-4"><a href={`/${b.article_slug}`} className="font-bold underline underline-offset-4" style={{ color: acc }}>Read the Business Spotlight profile</a></p>}
               </div>
