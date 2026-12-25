@@ -95,7 +95,9 @@ export async function POST(req: NextRequest) {
   }
 
   if (!process.env.STRIPE_SECRET_KEY) return NextResponse.json({ error: "Payments are not set up yet." }, { status: 503 });
-  const title = clean(f.get("article_title"), 140) || `${d.name}: a ${catBySlug(d.category)!.one} in ${d.city}`;
+  // a customer who types the button's words ("Write it for me") as the headline gets the standard one
+  const typed = clean(f.get("article_title"), 140);
+  const title = (typed && !/^\W*(write|improve|make|do)\b.*\b(for me|my text|it)\W*$/i.test(typed) && typed.length >= 12 ? typed : "") || `${d.name}: a ${catBySlug(d.category)!.one} in ${d.city}`;
   const article = clean(f.get("article"), 6000) || d.description;
   if (article.length < 120) return NextResponse.json({ error: "The Spotlight article needs a few sentences. Use \"Write it for me\" or write it yourself." }, { status: 400 });
   await ensurePaidTable();
