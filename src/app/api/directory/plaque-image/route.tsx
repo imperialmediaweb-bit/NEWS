@@ -42,15 +42,15 @@ export async function GET(req: NextRequest) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`https://${site.domain}/plaque/readers-choice.jpg`} width={W} height={1536} style={{ position: "absolute", inset: 0 }} alt="" />
         {line(31.2, 2.5, site.name.toUpperCase(), { letterSpacing: ".32em" })}
-        {line(34.6, 7.4, "READERS\u2019 CHOICE", { fontWeight: 900, letterSpacing: ".04em" })}
-        {line(41.6, 3.6, `${RC_YEAR} · ${TIER_LABEL[tier].toUpperCase()}`, { fontWeight: 900, letterSpacing: ".32em" })}
+        {line(35, 6.6, "READERS\u2019 CHOICE", { fontWeight: 900, letterSpacing: ".03em", left: "10%", right: "10%", whiteSpace: "nowrap" })}
+        {line(41.4, 2.9, `${RC_YEAR} · ${TIER_LABEL[tier].toUpperCase()}`, { fontWeight: 900, letterSpacing: ".2em", left: "10%", right: "10%", whiteSpace: "nowrap" })}
         <div style={{ position: "absolute", left: "27%", width: "46%", top: "47%", height: 3, display: "flex", background: "linear-gradient(90deg,transparent,#6b4d14,transparent)" }} />
         <div style={{ position: "absolute", left: "16%", right: "16%", top: "50%", height: "13%", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontFamily: "P", fontWeight: 900, fontStyle: "italic", fontSize: nameSize * cq, lineHeight: 1.05, color: ink, textShadow: glow }}>{b.name}</div>
         <div style={{ position: "absolute", left: "35%", width: "30%", top: "64.5%", height: 3, display: "flex", background: "linear-gradient(90deg,transparent,#6b4d14,transparent)" }} />
         {line(66.6, 3.5, field)}
         {line(70.6, 2.4, `${b.city}, ${site.state}`.toUpperCase(), { letterSpacing: ".32em" })}
         {line(77.4, 2.1, "VOTED BY READERS", { fontWeight: 900, letterSpacing: ".32em", left: "33%", right: "33%" })}
-        {!paid && <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}><div style={{ display: "flex", transform: "rotate(-32deg)", fontFamily: "P", fontWeight: 900, fontSize: 150, color: "rgba(255,255,255,.3)", border: "10px solid rgba(255,255,255,.25)", padding: "8px 40px" }}>PREVIEW</div></div>}
+        {!paid && <div style={{ position: "absolute", left: 0, top: 0, width: W, height: 1536, display: "flex", alignItems: "center", justifyContent: "center" }}><div style={{ display: "flex", transform: "rotate(-32deg)", fontFamily: "P", fontWeight: 900, fontSize: 150, color: "rgba(255,255,255,.3)", border: "10px solid rgba(255,255,255,.25)", padding: "8px 40px" }}>PREVIEW</div></div>}
       </div>
     ),
     { width: W, height: 1536, fonts: fontList, headers: { "Cache-Control": paid ? "public, max-age=3600" : "no-store" } }

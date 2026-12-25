@@ -48,8 +48,8 @@ export default async function Plaque({ params, searchParams }: { params: { slug:
         <div className="flex justify-center">
           <div className="plq">
             <div className="eng sc" style={{ top: "31.2%", fontSize: "2.5cqw", color: "#4a3410" }}>{site.name}</div>
-            <div className="eng" style={{ top: "34.6%", fontSize: "7.4cqw", fontWeight: 900, letterSpacing: ".04em", lineHeight: 1 }}>READERS&rsquo; CHOICE</div>
-            <div className="eng sc" style={{ top: "41.6%", fontSize: "3.6cqw", fontWeight: 900 }}>{RC_YEAR} · {TIER_LABEL[tier]}</div>
+            <div className="eng" style={{ top: "35%", left: "10%", right: "10%", fontSize: "6.6cqw", fontWeight: 900, letterSpacing: ".03em", lineHeight: 1, whiteSpace: "nowrap" }}>READERS&rsquo; CHOICE</div>
+            <div className="eng sc" style={{ top: "41.4%", left: "10%", right: "10%", fontSize: "2.9cqw", fontWeight: 900, letterSpacing: ".2em", whiteSpace: "nowrap" }}>{RC_YEAR} · {TIER_LABEL[tier]}</div>
             <div className="eng" style={{ top: "47%" }}><div className="rule" style={{ width: "46%" }} /></div>
             <div className="eng" style={{ top: "50%", height: "13%", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <div style={{ fontSize: `${nameSize}cqw`, fontWeight: 900, fontStyle: "italic", lineHeight: 1.05 }}>{b.name}</div>
@@ -66,7 +66,7 @@ export default async function Plaque({ params, searchParams }: { params: { slug:
           <h1 className="pf-display mt-2 text-[28px] font-black leading-tight">{b.name} is {tier === "nominee" ? "an Official Nominee" : `the ${TIER_LABEL[tier]}`}</h1>
           <p className="mt-3 text-[15px] leading-relaxed text-white/75">
             {tier === "nominee"
-              ? <>Your business is in the {site.name} Readers&rsquo; Choice {RC_YEAR} contest for {cat?.name.toLowerCase() || "your field"} in {b.city}. Winners are announced {rcDate(RC_RESULTS)}.</>
+              ? <>Your business is in the {site.name} Readers&rsquo; Choice {RC_YEAR} contest for {cat?.name || "your field"} in {b.city}. Winners are announced {rcDate(RC_RESULTS)}.</>
               : <>Chosen by confirmed reader votes in the {site.name} Readers&rsquo; Choice {RC_YEAR} contest.</>}
           </p>
           {searchParams.paid === "1" && !paid.print && !paid.badge && <p className="mt-4 rounded-xl bg-amber-300/15 p-3 text-[14px] text-amber-100">Payment received, thank you! Your plaque unlocks in a few seconds. Refresh this page.</p>}

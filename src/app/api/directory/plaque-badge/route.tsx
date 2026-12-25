@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
         <div style={{ width: 590, height: 590, borderRadius: 295, display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(145deg,#fbe7a1 0%,#d9ac44 35%,#a8781c 65%,#f3d27a 100%)", boxShadow: "0 10px 30px rgba(0,0,0,.35)" }}>
           <div style={{ width: 520, height: 520, borderRadius: 260, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", border: `6px solid ${ink}`, background: "linear-gradient(160deg,#f6dc8e,#e2b956 50%,#c9982f)", color: ink, textAlign: "center", padding: 40 }}>
             <div style={{ fontFamily: "Sans", fontSize: 22, letterSpacing: 6, textTransform: "uppercase", display: "flex" }}>{site.name}</div>
-            <div style={{ fontSize: 54, marginTop: 6, display: "flex" }}>★</div>
+            <svg width="54" height="52" viewBox="0 0 24 23" style={{ marginTop: 8 }}><polygon points="12,0 15,8.5 24,8.7 16.9,14.1 19.4,23 12,17.8 4.6,23 7.1,14.1 0,8.7 9,8.5" fill={ink} /></svg>
             <div style={{ fontFamily: "Display", fontSize: 58, lineHeight: 1, marginTop: 2, display: "flex" }}>READERS&rsquo;</div>
             <div style={{ fontFamily: "Display", fontSize: 58, lineHeight: 1, display: "flex" }}>CHOICE</div>
             <div style={{ fontFamily: "Sans", fontSize: 30, marginTop: 12, letterSpacing: 4, display: "flex" }}>{`${RC_YEAR} · ${TIER_LABEL[tier].toUpperCase()}`}</div>
@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
             <div style={{ fontFamily: "Sans", fontSize: 20, marginTop: 8, letterSpacing: 3, textTransform: "uppercase", display: "flex" }}>{b.city}</div>
           </div>
         </div>
-        {!paid && <div style={{ position: "absolute", display: "flex", transform: "rotate(-30deg)", fontFamily: "Display", fontSize: 92, color: "rgba(255,255,255,.55)", border: "8px solid rgba(255,255,255,.5)", padding: "4px 24px" }}>PREVIEW</div>}
+        {!paid && <div style={{ position: "absolute", left: 60, top: 240, display: "flex", transform: "rotate(-30deg)", fontFamily: "Display", fontSize: 92, color: "rgba(255,255,255,.55)", border: "8px solid rgba(255,255,255,.5)", padding: "4px 24px" }}>PREVIEW</div>}
       </div>
     ),
     { width: 600, height: 600, fonts: fontList, headers: { "Cache-Control": paid ? "public, max-age=86400" : "no-store" } }
