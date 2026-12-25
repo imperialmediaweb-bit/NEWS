@@ -29,7 +29,7 @@ export default function BannerForm({ slug, name, img, isLogo, fallback, acc, p3,
         <span className="hidden shrink-0 rounded-full px-5 py-2.5 text-[14px] font-black text-white sm:block" style={{ background: acc }}>Visit ›</span>
       </div>
       <label className="mt-6 block text-[15px] font-bold">Your line <span className="font-normal text-gray-500">(up to 90 characters)</span>
-        <input value={line} onChange={(e) => setLine(e.target.value)} maxLength={90} data-voice placeholder="Family dentist in Austin. New patients welcome." className={field} />
+        <input value={line} onChange={(e) => setLine(e.target.value)} maxLength={90} data-voice placeholder={`${fallback}. Call us today!`} className={field} />
       </label>
       <p className="mt-5 text-[15px] font-bold">How long?</p>
       <div className="mt-2 grid grid-cols-2 gap-3">
