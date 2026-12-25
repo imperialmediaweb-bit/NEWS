@@ -141,6 +141,8 @@ body {
 .font-serif {
   font-family: Georgia, 'Times New Roman', serif;
 }
+/* the directory's display serif, everywhere (not only where ProfileFx is mounted) */
+.pf-display { font-family: 'Playfair Display', Georgia, 'Times New Roman', serif; letter-spacing: -.01em; }
 
 /* Reduce motion for users who prefer it */
 @media (prefers-reduced-motion: reduce) {

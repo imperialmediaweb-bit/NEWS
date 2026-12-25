@@ -83,7 +83,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
 
   return (
     <form onSubmit={submit} className="mt-6 space-y-6">
-      <section className="bg-white p-5 shadow-sm md:p-6">
+      <section>
         <h2 className="text-[20px] font-black">1. Find your business</h2>
         <p className="mt-1 text-[14.5px] text-gray-600">Type the name and town, and your website if you have one. We&apos;ll look for your listing and fill in the details for you.</p>
         <div className="mt-4 grid gap-3 md:grid-cols-3">
@@ -109,7 +109,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
         {claimSlug && <p className="mt-3 bg-blue-50 p-3 text-[14px] font-semibold text-blue-900">You&apos;re claiming an existing listing. <button type="button" className="underline" onClick={() => setClaimSlug(null)}>Not mine, add a new one</button></p>}
       </section>
 
-      <section className="bg-white p-5 shadow-sm md:p-6">
+      <section className="mt-8 border-t border-gray-200 pt-8">
         <h2 className="text-[20px] font-black">2. Your details</h2>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           <label className="text-[14px] font-bold">Category<select value={f.category} onChange={set("category")} required className={field}><option value="">Choose…</option>{DIR_CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.group} · {c.name}</option>)}</select></label>
@@ -130,7 +130,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
         <label className="mt-4 block text-[14px] font-bold">Listing description<textarea value={f.description} onChange={set("description")} rows={3} maxLength={900} className={field} /></label>
       </section>
 
-      <section className="bg-white p-5 shadow-sm md:p-6">
+      <section className="mt-8 border-t border-gray-200 pt-8">
         <h2 className="text-[20px] font-black">3. Choose your plan</h2>
         <div className="mt-4 grid gap-3 md:grid-cols-3">
           {plans.map((p) => (
@@ -151,7 +151,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
         )}
       </section>
 
-      <section className="bg-white p-5 shadow-sm md:p-6">
+      <section className="mt-8 border-t border-gray-200 pt-8">
         <h2 className="text-[20px] font-black">4. About you</h2>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           <label className="text-[14px] font-bold">Your name<input name="owner_name" required maxLength={120} className={field} /></label>
