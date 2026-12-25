@@ -42,6 +42,9 @@ export async function GET(req: NextRequest) {
     // Readers' Choice: the state page and each town with a contest
     urls.push(`${base}/readers-choice`);
     for (const c of Array.from(new Set(cc.map((x: { city_slug: string }) => x.city_slug)))) urls.push(`${base}/readers-choice/${c}`);
+    // each race with at least 5 businesses while voting is open (the page is indexed then)
+    const { rcPhase } = await import("@/lib/readers-choice");
+    if (rcPhase() === "open") for (const c of cc) if (c.n >= 5) urls.push(`${base}/readers-choice/${c.city_slug}/${c.category}`);
   } catch { /* the hub alone */ }
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.slice(0, 50000).map((u) => `<url><loc>${u}</loc><changefreq>weekly</changefreq></url>`).join("\n")}\n</urlset>`;
   return new NextResponse(xml, { headers: { "Content-Type": "application/xml", "Cache-Control": "public, s-maxage=3600" } });
