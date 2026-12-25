@@ -18,7 +18,8 @@ export async function POST(req: NextRequest) {
   const b = (await req.json().catch(() => ({}))) as Record<string, string>;
   if (b.website) return NextResponse.json({ ok: true }); // honeypot
   const s = (k: string, n: number) => String(b[k] || "").trim().slice(0, n);
-  const title = s("title", 90), details = s("details", 400), code = s("code", 30), name = s("name", 120), email = s("email", 200);
+  const where = ["In store", "Online", "In store and online"].includes(s("where", 30)) ? s("where", 30) : "In store";
+  const title = s("title", 90), details = `${where}.${s("details", 380) ? " " + s("details", 380) : ""}`, code = s("code", 30), name = s("name", 120), email = s("email", 200);
   const days = Math.min(30, Math.max(1, parseInt(s("days", 3), 10) || 14));
   if (title.length < 5) return NextResponse.json({ error: "Write the deal in a few words, e.g. “20% off oil changes”." }, { status: 400 });
   if (!name || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) return NextResponse.json({ error: "Please give your name and a valid email." }, { status: 400 });
