@@ -1,3 +1,4 @@
+import Shopfront, { artUrl } from "@/components/directory/Shopfront";
 import DirectoryNav from "@/components/directory/DirectoryNav";
 import DirBannerView from "@/components/directory/DirBannerView";
 import DotMap from "@/components/directory/DotMap";
@@ -5,7 +6,7 @@ import { upcomingEvents, eventLd } from "@/lib/business-events";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteFromHeaders } from "@/lib/topic-page";
-import { categoryCounts, listBusinesses, collapseChains, cityLeaders, categoryPhoto, cityPhoto } from "@/lib/directory";
+import { categoryCounts, listBusinesses, collapseChains, cityLeaders } from "@/lib/directory";
 import { DIR_CATEGORIES, DIR_GROUPS } from "@/lib/directory-categories";
 import { mockupOf } from "@/config/design-cfg";
 import Footer from "@/components/Footer";
@@ -27,11 +28,6 @@ async function load(city: string) {
     pool.query(`SELECT COUNT(*)::int n FROM businesses WHERE site_slug = $1 AND city_slug = $2 AND status = 'active' AND claimed`, [site.slug, city]).catch(() => ({ rows: [{ n: 0 }] })),
   ]);
   const cityName = top[0]?.city || city;
-  const [photo, ...catPhotos] = await Promise.all([
-    cityPhoto(site.slug, city, cityName, site.state).catch(() => null),
-    ...leaders.slice(0, 12).map((l) => categoryPhoto(l.category).catch(() => null)),
-  ]);
-  const photos = Object.fromEntries(leaders.slice(0, 12).map((l, i) => [l.category, catPhotos[i]?.url || null]));
   // real numbers for the "questions people ask" block and the city's trending list
   const events = await upcomingEvents({ site: site.slug, citySlug: city }, 6).catch(() => []);
   const [{ rows: facts }, { rows: trending }] = await Promise.all([
@@ -44,7 +40,7 @@ async function load(city: string) {
       WHERE s.slug = $1 AND b.city_slug = $2 AND pv.created_at > now() - interval '30 days' AND b.status = 'active'
       GROUP BY b.id ORDER BY views DESC LIMIT 4`, [site.slug, city]).catch(() => ({ rows: [] })),
   ]);
-  return { site, counts, total, top, leaders, verified: v[0]?.n || 0, cityName, photo: photo?.url || null, photos, facts: facts[0] as { h24: number; fresh: number; phones: number }, trending: trending as typeof top, events };
+  return { site, counts, total, top, leaders, verified: v[0]?.n || 0, cityName, facts: facts[0] as { h24: number; fresh: number; phones: number }, trending: trending as typeof top, events };
 }
 
 export async function generateMetadata({ params }: { params: { city: string } }): Promise<Metadata> {
@@ -61,7 +57,7 @@ export async function generateMetadata({ params }: { params: { city: string } })
 export default async function CityDirectory({ params }: { params: { city: string } }) {
   const d = await load(params.city);
   if (!d) notFound();
-  const { site, counts, total, top, leaders, verified, cityName, photo, photos, facts, trending, events } = d;
+  const { site, counts, total, top, leaders, verified, cityName, facts, trending, events } = d;
   const m = mockupOf(site.slug);
   const ink = m?.ink || "#14213d", acc = m?.acc || site.accent || "#b91c1c";
   return (
@@ -77,10 +73,10 @@ export default async function CityDirectory({ params }: { params: { city: string
           { "@type": "Question", name: `How do I get quotes from local businesses in ${cityName}?`, acceptedAnswer: { "@type": "Answer", text: `Open the field you need (for example plumbers) in the ${cityName} guide and describe the job once; up to 3 local businesses receive it and contact you. It is free.` } },
         ] },
       ]) }} />
-      <CityHero city={cityName} state={site.state} total={total} ranked={leaders.length} verified={verified} ink={ink} acc={acc} photo={photo}
+      <CityHero city={cityName} state={site.state} total={total} ranked={leaders.length} verified={verified} ink={ink} acc={acc} photo={artUrl(site.slug, "hero", 1536)}
         popular={leaders.slice(0, 6).map((l) => { const c = DIR_CATEGORIES.find((x) => x.slug === l.category); return { slug: l.category, name: c?.name || l.category, icon: c?.icon || "" }; })}
         crumbs={<Crumbs domain={site.domain} items={[["Directory", "/directory"], [cityName, `/directory/${params.city}`]]} />} />
-      <div className="bg-[#f6f5f1]">
+      <div className="bg-white" style={{ "--ink": ink, "--acc": acc } as React.CSSProperties}>
         <div className="mx-auto grid max-w-[1160px] gap-3 px-4 pt-6 sm:grid-cols-2 lg:grid-cols-4">
           {([
             [`/directory/${params.city}/open-now`, "🟢", `Open now in ${cityName}`, "Restaurants, pharmacies, shops and services open this minute."],
@@ -96,7 +92,7 @@ export default async function CityDirectory({ params }: { params: { city: string
         </div>
         <div className="mx-auto max-w-[1160px] px-4 pb-10"><DirBannerView site={site.slug} city={params.city} acc={acc} /></div>
         <div id="boards" className="scroll-mt-24" />
-        <LeaderBoards leaders={leaders} city={cityName} citySlug={params.city} acc={acc} photos={photos} />
+        <LeaderBoards leaders={leaders} city={cityName} citySlug={params.city} acc={acc} shop={(c) => <Shopfront site={site.slug} cat={c} name={DIR_CATEGORIES.find((x) => x.slug === c)?.name || c} />} />
         {trending.length >= 2 && (
           <section className="mx-auto max-w-[1160px] px-4 pb-12">
             <h2 className="font-serif text-[26px] font-black md:text-[32px]">🔥 Trending in {cityName}</h2>
@@ -151,11 +147,13 @@ export default async function CityDirectory({ params }: { params: { city: string
               if (!cats.length) return null;
               return (
                 <div key={g}>
-                  <h3 className="text-[13px] font-black uppercase tracking-wider text-gray-500">{g}</h3>
-                  <div className="mt-2 flex flex-wrap gap-2">
+                  <h3 className="pf-display text-[23px] font-black" style={{ color: ink }}>{g}</h3>
+                  <div className="ms-street mt-3">
                     {cats.map((c) => (
-                      <a key={c.slug} href={`/directory/${params.city}/${c.slug}`} className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-[14.5px] font-semibold shadow-sm ring-1 ring-black/5 transition hover:-translate-y-0.5 hover:shadow-md">
-                        <span aria-hidden>{c.icon}</span>{c.name}<span className="rounded-full bg-gray-100 px-2 text-[12px] font-bold text-gray-600">{counts[c.slug]}</span>
+                      <a key={c.slug} href={`/directory/${params.city}/${c.slug}`}>
+                        <Shopfront site={site.slug} cat={c.slug} name={c.name} />
+                        <span className="ms-count">{counts[c.slug]}</span>
+                        <span className="ms-name">{c.name}</span>
                       </a>
                     ))}
                   </div>

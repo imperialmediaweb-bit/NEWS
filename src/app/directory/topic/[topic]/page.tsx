@@ -1,3 +1,4 @@
+import Shopfront, { streetBg } from "@/components/directory/Shopfront";
 import DirectoryNav from "@/components/directory/DirectoryNav";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -70,7 +71,7 @@ export default async function TopicPage({ params }: { params: { topic: string } 
       <DirectoryNav site={site} />
       <ProfileFx />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
-      <section className="text-white" style={{ background: `linear-gradient(120deg, ${ink}, ${ink}ee 60%, ${acc})` }}>
+      <section className="text-white" style={{ background: streetBg(site.slug, ink) }}>
         <div className="mx-auto max-w-[1200px] px-4 py-12">
           <Crumbs domain={site.domain} items={[["Directory", "/directory"], [t.title, `/directory/topic/${t.slug}`]]} />
           <p className="mt-3 text-[13px] font-black uppercase tracking-[.2em] opacity-80">{site.name} Business Guide</p>
@@ -84,23 +85,23 @@ export default async function TopicPage({ params }: { params: { topic: string } 
       </section>
       <main className="mx-auto max-w-[1200px] px-4 py-10">
         <section data-fx="reveal"><H2>Categories</H2>
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {catList.map((c) => <a key={c.slug} data-spot href={`/directory/category/${c.slug}`} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5"><span className="text-[26px]">{c.icon}</span><span><b className="block text-[15px] leading-tight">{c.name}</b><span className="text-[12.5px] text-gray-500">{(counts[c.slug] || 0).toLocaleString("en-US")} listed</span></span></a>)}
+          <div className="ms-street mt-4" style={{ "--ink": ink } as React.CSSProperties}>
+            {catList.map((c) => <a key={c.slug} href={`/directory/category/${c.slug}`}><Shopfront site={site.slug} cat={c.slug} name={c.name} /><span className="ms-count">{(counts[c.slug] || 0).toLocaleString("en-US")}</span><span className="ms-name">{c.name}</span></a>)}
           </div>
         </section>
         {booking.length > 0 && (
           <section className="mt-12" data-fx="reveal"><H2>📅 Book online</H2><p className="mt-1 text-[15px] text-gray-600">Pick a time; they confirm by email.</p>
-            <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">{booking.map((b) => <BizCard key={b.id} b={b} acc={acc} showCity tz={tz} />)}</div>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">{booking.map((b) => <BizCard key={b.id} b={b} acc={acc} showCity tz={tz} />)}</div>
           </section>
         )}
         {best.length > 0 && (
           <section className="mt-12" data-fx="reveal"><H2>Top rated by readers</H2>
-            <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">{collapseChains(best).map((b) => <BizCard key={b.id} b={b} acc={acc} showCity tz={tz} />)}</div>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">{collapseChains(best).map((b) => <BizCard key={b.id} b={b} acc={acc} showCity tz={tz} />)}</div>
           </section>
         )}
         {owners.length > 0 && (
           <section className="mt-12" data-fx="reveal"><H2>Owner confirmed</H2>
-            <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">{owners.map((b) => <BizCard key={b.id} b={b} acc={acc} showCity tz={tz} />)}</div>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">{owners.map((b) => <BizCard key={b.id} b={b} acc={acc} showCity tz={tz} />)}</div>
           </section>
         )}
         {towns.length > 0 && (

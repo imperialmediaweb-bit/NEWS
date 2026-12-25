@@ -6,6 +6,8 @@ export type Place = {
   tags: string[]; days: number[]; hours: string; hoursNeeded: number; car?: boolean;
   /** MM-DD range when it only opens part of the year */
   season?: [string, string]; closed?: string[]; text: string; url: string;
+  /** a real, licensed photo with its credit */
+  photo?: { src: string; credit: string; url: string };
 };
 export type CityGuide = {
   slug: string; name: string; siteSlug: string; state: string; abbr: string; county: string; lat: number; lon: number; checked: string;

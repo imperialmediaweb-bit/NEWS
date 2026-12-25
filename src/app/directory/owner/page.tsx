@@ -1,3 +1,4 @@
+import { streetBg } from "@/components/directory/Shopfront";
 import DirectoryNav from "@/components/directory/DirectoryNav";
 import type { Metadata } from "next";
 import StickerKit from "@/components/directory/StickerKit";
@@ -67,7 +68,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
     return (
       <>
       <DirectoryNav site={site} />
-        <section className="text-white" style={{ background: `radial-gradient(900px 380px at 90% 0%, ${acc}55, transparent 60%), ${ink}` }}>
+        <section className="text-white" style={{ background: streetBg(site.slug, ink) }}>
           <div className="mx-auto max-w-[720px] px-4 pb-24 pt-12 text-center md:pt-16">
             <p className="text-[12.5px] font-black uppercase tracking-[.22em] text-white/70">{site.name} · For owners</p>
             <h1 className="pf-display mt-3 text-[36px] font-black leading-[1.05] md:text-[52px]">Your business dashboard</h1>

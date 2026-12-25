@@ -29,14 +29,14 @@ export function CityHero({ city, state, total, ranked, verified, ink, acc, crumb
     <section className="relative overflow-hidden text-white" style={{ background: ink }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {photo && <img src={photo} alt="" className="absolute inset-0 h-full w-full object-cover" />}
-      <div aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(90deg, ${ink}f2 0%, ${ink}cc 45%, ${ink}55 100%), linear-gradient(0deg, #000a 0%, transparent 40%)` }} />
+      <div aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(90deg, ${ink}d9 0%, ${ink}80 50%, transparent 100%), linear-gradient(0deg, #000a 0%, transparent 40%)` }} />
       <div className="relative mx-auto grid max-w-[1160px] gap-8 px-4 pb-12 pt-8 md:pb-16 md:pt-10 lg:grid-cols-[1.25fr_1fr] lg:items-end">
         <div>
           {crumbs}
           <p className="mt-6 inline-flex items-center gap-2 rounded-full bg-black/30 px-3 py-1 text-[12px] font-bold uppercase tracking-[.18em] ring-1 ring-white/25 backdrop-blur">
             <span className="h-1.5 w-1.5 rounded-full" style={{ background: acc }} /> Updated {month} {year}
           </p>
-          <h1 className="mt-4 font-serif text-[42px] font-black leading-[1.0] tracking-tight drop-shadow md:text-[72px]">{city}<br />Business Guide <span style={{ color: acc }}>{year}</span></h1>
+          <h1 className="mt-4 pf-display text-[42px] font-black leading-[1.0] tracking-tight drop-shadow md:text-[72px]">{city}<br />Business Guide {year}</h1>
           <p className="mt-4 max-w-[560px] text-[17px] leading-relaxed text-white/85 md:text-[19px]">The best local businesses in {city}, {state}, ranked the open way. Nobody can pay to move up.</p>
           <div className="mt-7 flex flex-wrap gap-x-8 gap-y-3">
             {[[total.toLocaleString("en-US"), "businesses"], [String(ranked), "fields ranked"], [String(verified), verified === 1 ? "verified owner" : "verified owners"]].map(([n, l]) => (
@@ -60,7 +60,7 @@ export function CityHero({ city, state, total, ranked, verified, ink, acc, crumb
   );
 }
 
-export function LeaderBoards({ leaders, city, citySlug, acc, photos }: { leaders: Leader[]; city: string; citySlug: string; acc: string; photos: Record<string, string | null> }) {
+export function LeaderBoards({ leaders, city, citySlug, acc, shop }: { shop?: (cat: string) => React.ReactNode; leaders: Leader[]; city: string; citySlug: string; acc: string }) {
   if (!leaders.length) return null;
   return (
     <section className="mx-auto max-w-[1160px] px-4 py-12">
@@ -75,16 +75,12 @@ export function LeaderBoards({ leaders, city, citySlug, acc, photos }: { leaders
         {leaders.slice(0, 12).map((l) => {
           const c = catBySlug(l.category);
           const rated = l.top.some((b) => b.rating_count > 0 || b.claimed);
-          const img = photos[l.category];
           return (
-            <article id={`best-${l.category}`} key={l.category} className="group flex scroll-mt-24 flex-col overflow-hidden rounded-3xl bg-white shadow-[0_10px_30px_-15px_rgba(0,0,0,.35)] ring-1 ring-black/5 transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_50px_-20px_rgba(0,0,0,.45)]">
-              <a href={`/directory/best/${citySlug}/${l.category}`} className="relative block h-36 overflow-hidden bg-gray-200">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {img && <img src={img} alt={l.category.replace(/-/g, " ")} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />}
-                <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
-                <span className="absolute left-4 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11.5px] font-black uppercase tracking-wider text-gray-900">{l.count} ranked</span>
-                <span className="absolute bottom-3 left-4 right-4 text-[21px] font-black leading-tight text-white drop-shadow"><span aria-hidden>{c?.icon} </span>Best {c?.name.toLowerCase()}</span>
-              </a>
+            <article id={`best-${l.category}`} key={l.category} className="group flex scroll-mt-24 flex-col overflow-hidden bg-white ring-1 ring-black/5 transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_50px_-20px_rgba(0,0,0,.45)]">
+              <a href={`/directory/best/${citySlug}/${l.category}`} className="relative block" aria-label={`Best ${c?.name.toLowerCase()} in ${city}`}>
+                {shop?.(l.category)}
+                              </a>
+              <h3 className="pf-display px-5 pt-4 text-[22px] font-black leading-tight"><a href={`/directory/best/${citySlug}/${l.category}`} className="underline-offset-4 hover:underline">Best {c?.name.toLowerCase()}</a> <span className="text-[14px] font-normal text-gray-600">{l.count} listed</span></h3>
               <ol className="flex-1 space-y-1 p-3">
                 {l.top.map((b, i) => (
                   <li key={b.id}>

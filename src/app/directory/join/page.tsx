@@ -1,3 +1,4 @@
+import { streetBg } from "@/components/directory/Shopfront";
 import DirectoryNav from "@/components/directory/DirectoryNav";
 import GuideTestimonials from "@/components/GuideTestimonials";
 import type { Metadata } from "next";
@@ -27,7 +28,7 @@ export default async function JoinDirectory({ searchParams }: { searchParams: { 
   return (
     <>
       <DirectoryNav site={site} />
-      <section className="relative overflow-hidden text-white" style={{ background: `radial-gradient(900px 380px at 90% 0%, ${aiMock(site.slug)?.acc || "#b91c1c"}55, transparent 60%), ${aiMock(site.slug)?.ink || "#14213d"}` }}>
+      <section className="relative overflow-hidden text-white" style={{ background: streetBg(site.slug, aiMock(site.slug)?.ink || "#14213d") }}>
         <div className="relative mx-auto max-w-[1000px] px-4 pb-24 pt-12 md:pt-16">
           <p className="text-[12.5px] font-black uppercase tracking-[.22em] text-white/70">{site.name} · Business directory</p>
           <h1 className="pf-display mt-3 text-[36px] font-black leading-[1.03] md:text-[56px]">{b ? <>Claim {b.name}</> : <>Put your business on {site.name}</>}</h1>

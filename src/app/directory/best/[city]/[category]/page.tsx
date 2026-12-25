@@ -2,7 +2,7 @@ import DirectoryNav from "@/components/directory/DirectoryNav";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteFromHeaders } from "@/lib/topic-page";
-import { bizHref, rank, categoryPhoto } from "@/lib/directory";
+import { bizHref, rank } from "@/lib/directory";
 import { catBySlug } from "@/lib/directory-categories";
 import { mockupOf } from "@/config/design-cfg";
 import Footer from "@/components/Footer";
@@ -43,7 +43,7 @@ export default async function Best({ params }: { params: { city: string; categor
   const site = siteFromHeaders();
   const cat = catBySlug(params.category);
   if (!cat) notFound();
-  const [list, photo] = await Promise.all([rank(site.slug, params.city, params.category), categoryPhoto(params.category).catch(() => null)]);
+  const list = await rank(site.slug, params.city, params.category);
   if (!list.length) notFound();
   const town = list[0].city;
   const m = mockupOf(site.slug);
@@ -66,7 +66,7 @@ export default async function Best({ params }: { params: { city: string; categor
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([ld, faq]) }} />
       <DirectoryNav site={site} />
-      <PhotoHero photo={photo?.url} ink={ink} acc={acc} kicker={real ? `${month()} ranking` : `Updated ${month()}`}
+      <PhotoHero shop={{ site: site.slug, cat: cat.slug, name: `Best ${cat.name}` }} ink={ink} acc={acc} kicker={real ? `${month()} ranking` : `Updated ${month()}`}
         crumbs={<Crumbs domain={site.domain} items={[["Directory", "/directory"], [town, `/directory/${params.city}`], [cat.name, `/directory/${params.city}/${cat.slug}`], ["Best", `/directory/best/${params.city}/${cat.slug}`]]} />}
         title={real ? <>The {list.length} best {cat.name.toLowerCase()} in {town}</> : <>{list.length} {cat.name.toLowerCase()} in {town}</>}
         sub={<p>{real ? "Ranked by the Express Score: verified reader reviews, a complete profile and a confirmed owner." : "Not enough reader reviews yet: ordered by how complete and current each listing is."} Nobody can pay to be on this list.</p>} />

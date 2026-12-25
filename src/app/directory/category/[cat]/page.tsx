@@ -2,7 +2,7 @@ import DirectoryNav from "@/components/directory/DirectoryNav";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteFromHeaders } from "@/lib/topic-page";
-import { topCities, listBusinesses, collapseChains, categoryPhoto } from "@/lib/directory";
+import { topCities, listBusinesses, collapseChains } from "@/lib/directory";
 import pool from "@/lib/db";
 import { catBySlug } from "@/lib/directory-categories";
 import { mockupOf } from "@/config/design-cfg";
@@ -31,8 +31,8 @@ export default async function StateCategory({ params }: { params: { cat: string 
   const site = siteFromHeaders();
   const cat = catBySlug(params.cat);
   if (!cat) notFound();
-  const [cities, top, photo, { rows: st }] = await Promise.all([
-    topCities(site.slug, 300, cat.slug), listBusinesses(site.slug, { category: cat.slug, limit: 12 }), categoryPhoto(cat.slug).catch(() => null),
+  const [cities, top, { rows: st }] = await Promise.all([
+    topCities(site.slug, 300, cat.slug), listBusinesses(site.slug, { category: cat.slug, limit: 12 }),
     pool.query(`SELECT count(*) FILTER (WHERE claimed)::int AS owners, count(*) FILTER (WHERE rating_count > 0)::int AS reviewed,
                        count(*) FILTER (WHERE hours ~* '24/7|24 hours|00:00-24:00')::int AS h24
                   FROM businesses WHERE site_slug = $1 AND category = $2 AND status = 'active'`, [site.slug, cat.slug]).catch(() => ({ rows: [{ owners: 0, reviewed: 0, h24: 0 }] })),
@@ -54,7 +54,7 @@ export default async function StateCategory({ params }: { params: { cat: string 
     <>
       <DirectoryNav site={site} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }) }} />
-      <PhotoHero photo={photo?.url} ink={ink} acc={acc} kicker={`${site.name} · Business guide`}
+      <PhotoHero shop={{ site: site.slug, cat: cat.slug, name: cat.name }} ink={ink} acc={acc} kicker={`${site.name} · Business guide`}
         crumbs={<Crumbs domain={site.domain} items={[["Directory", "/directory"], [cat.name, `/directory/category/${cat.slug}`]]} />}
         title={<><span aria-hidden>{cat.icon} </span>{cat.name} in {site.state}</>}
         sub={<>

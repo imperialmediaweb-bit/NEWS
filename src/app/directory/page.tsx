@@ -1,13 +1,12 @@
 import DirectoryNav from "@/components/directory/DirectoryNav";
 import DirBannerView from "@/components/directory/DirBannerView";
-import DotMap from "@/components/directory/DotMap";
 import type { Metadata } from "next";
 import ProfileFx from "@/components/directory/ProfileFx";
 import Ic from "@/components/directory/Ic";
 import { TZ } from "@/config/timezones";
 import { rcPhase, RC_YEAR } from "@/lib/readers-choice";
 import { siteFromHeaders } from "@/lib/topic-page";
-import { categoryCounts, topCities, listBusinesses, dirSchema, collapseChains } from "@/lib/directory";
+import { categoryCounts, topCities, listBusinesses, dirSchema, collapseChains, liveDeals, bizHref, type Business } from "@/lib/directory";
 import { DIR_CATEGORIES, DIR_GROUPS } from "@/lib/directory-categories";
 import { mockupOf } from "@/config/design-cfg";
 import Footer from "@/components/Footer";
@@ -15,6 +14,8 @@ import { generateContent } from "@/data/generate-content";
 import { BizCard, OsmCredit } from "@/components/directory/parts";
 import pool from "@/lib/db";
 import { topicOfGroup } from "@/lib/directory-topics";
+import Shopfront, { TownSign, artUrl, signSize } from "@/components/directory/Shopfront";
+import { parseHours, openNow } from "@/lib/opening-hours";
 import { catalog, priceLabel } from "@/lib/catalog";
 
 /** /directory: the state's business directory hub, search by service and town. */
@@ -73,37 +74,44 @@ export default async function DirectoryHub({ searchParams }: { searchParams: { q
       GROUP BY b.id ORDER BY avg(r.rating) DESC, count(*) DESC LIMIT 6`, [site.slug]).catch(() => ({ rows: [] })),
   ]);
   const c0 = cities[0];
-  const chips = ["plumbers", "restaurants", "dentists", "roofers", "auto-repair", "lawyers"].map((c) => DIR_CATEGORIES.find((x) => x.slug === c)).filter(Boolean) as typeof DIR_CATEGORIES;
-  const H2 = ({ children }: { children: React.ReactNode }) => <h2 className="pf-display flex items-center gap-3 text-[26px] font-black md:text-[30px]" style={{ color: ink }}><span className="h-7 w-[5px] rounded" style={{ background: acc }} />{children}</h2>;
+  const H2 = ({ children }: { children: React.ReactNode }) => <h2 className="pf-display flex items-center gap-3 text-[26px] font-black md:text-[30px]" style={{ color: ink }}><span className="hidden" style={{ background: acc }} />{children}</h2>;
+  // eight shops for "Open right now": lit windows are open this minute, dark ones are closed
+  const [deals, { rows: hourly }] = q ? [[], { rows: [] as Business[] }] : await Promise.all([
+    liveDeals(site.slug, { limit: 4 }).catch(() => []),
+    pool.query<Business>(`SELECT * FROM businesses WHERE site_slug = $1 AND status = 'active' AND length(hours) > 6
+      ORDER BY (tier <> 'free') DESC, claimed DESC, md5(slug || to_char(now(), 'YYYYMMDDHH24')) LIMIT 90`, [site.slug]).catch(() => ({ rows: [] as Business[] })),
+  ]);
+  const seen = new Set<string>();
+  const lit = hourly.flatMap((b) => { const w = parseHours(b.hours); return w ? [{ b, st: openNow(w, tz) }] : []; });
+  const pick = (open: boolean, n: number) => lit.filter((x) => x.st.open === open && !seen.has(x.b.category) && seen.add(x.b.category)).slice(0, n);
+  const openShops = pick(true, 8), street8 = [...openShops.slice(0, 6), ...pick(false, 8)].slice(0, 8);
+  if (street8.length < 8) street8.length = Math.min(street8.length, 4);
+  const groupId = (g: string) => g.toLowerCase().replace(/[^a-z]+/g, "-");
+  const blocks = DIR_GROUPS.map((g) => ({ g, cats: DIR_CATEGORIES.filter((c) => c.group === g && (counts[c.slug] || 0) > 0) })).filter((x) => x.cats.length);
+  const FACE: Record<string, string> = { "Food & Drink": "restaurants", "Home Services": "hardware-stores", Health: "dentists", Auto: "auto-repair", "Beauty & Fitness": "barbers", "Professional Services": "lawyers", Shopping: "bookstores", "Travel & Fun": "hotels", Pets: "pet-stores" };
+  const accD = `color-mix(in srgb, ${acc} 78%, #000)`;
   return (
     <>
       <ProfileFx />
       <DirectoryNav site={site} home />
-      <section className="relative overflow-hidden text-white" style={{ background: ink }}>
-        <div aria-hidden className="absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full opacity-25 blur-3xl" style={{ background: acc }} />
-        <div className="relative mx-auto grid max-w-[1150px] items-center gap-8 px-4 py-10 md:py-14 lg:grid-cols-[1.15fr_.85fr]">
-          <div>
-            <p className="text-[13px] font-black uppercase tracking-[.22em] opacity-80">{site.name} · Business Guide</p>
-            <h1 className="pf-display mt-3 text-[38px] font-black leading-[1.03] md:text-[60px]">Find anyone in {site.state}.</h1>
-            <p className="mt-3 max-w-[620px] text-[17.5px] opacity-90">{total > 0 ? `${total.toLocaleString("en-US")} businesses in ${cities.length >= 36 ? "hundreds of" : cities.length} ${site.state} towns` : `${site.state} businesses`}, with phone numbers, hours, an honest score and reviews from real readers. Type it the way you&apos;d say it.</p>
-            <form action="/directory" className="mt-6 flex flex-col gap-2 rounded-2xl bg-white p-2 shadow-[0_24px_60px_-20px_rgba(0,0,0,.6)] sm:flex-row">
-              <input name="q" defaultValue={searchParams.q || ""} placeholder={`Plumber in ${c0?.city || "my town"}, pizza, dentist…`} className="min-w-0 flex-1 rounded-xl px-4 py-3.5 text-[16px] text-gray-900 outline-none" aria-label="What are you looking for?" />
-              <input name="where" defaultValue={searchParams.where || ""} placeholder="Town (optional)" className="rounded-xl border-t border-gray-200 px-4 py-3.5 text-[16px] text-gray-900 outline-none sm:w-[170px] sm:border-l sm:border-t-0" aria-label="Where?" />
-              <button className="pf-btn rounded-xl px-7 py-3.5 text-[16px] font-black text-white" style={{ background: acc }}>Search</button>
-            </form>
-            <div className="mt-4 flex flex-wrap gap-2 text-[14px]">
-              {c0 && <a href={`/directory/${c0.city_slug}/open-now`} className="rounded-full bg-white/10 px-3.5 py-1.5 font-bold ring-1 ring-white/25 hover:bg-white/20"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-400" />Open now</a>}
-              <a href="#top-rated" className="rounded-full bg-white/10 px-3.5 py-1.5 font-bold ring-1 ring-white/25 hover:bg-white/20">★ Top rated</a>
-              {c0 && <a href={`/directory/${c0.city_slug}/plumbers#quotes`} className="rounded-full bg-white/10 px-3.5 py-1.5 font-bold ring-1 ring-white/25 hover:bg-white/20">Get 3 free quotes</a>}
-              <a href="/directory/deals" className="rounded-full bg-white/10 px-3.5 py-1.5 font-bold ring-1 ring-white/25 hover:bg-white/20">🏷️ Deals</a>
-              {chips.slice(0, 4).map((c) => <a key={c.slug} href={`/directory/category/${c.slug}`} className="rounded-full px-3 py-1.5 font-semibold opacity-85 hover:bg-white/10">{c.name}</a>)}
-            </div>
-          </div>
-          <div className="hidden lg:block"><DotMap site={site.slug} towns={cities} acc={acc} /></div>
+      <section className="relative isolate overflow-hidden text-white" style={{ background: ink }}>
+        <picture>
+          <source media="(max-width: 640px)" srcSet={artUrl(site.slug, "hero-m", 720)} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={artUrl(site.slug, "hero", 1536)} alt="" fetchPriority="high" width={1536} height={1024} className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_78%]" />
+        </picture>
+        <div className="mx-auto flex min-h-[620px] max-w-[1100px] flex-col items-center px-4 pb-[300px] pt-12 text-center md:min-h-[min(700px,56vw)] md:pt-[5.2vw] [&_h1]:drop-shadow-[0_3px_10px_rgba(0,0,0,.65)]">
+          <h1 className="pf-display text-[46px] font-black leading-[1] md:text-[84px]">Walk down Main Street</h1>
+          <p className="mt-4 max-w-[640px] text-[18px] font-semibold drop-shadow-[0_2px_6px_rgba(0,0,0,.9)] md:text-[21px]">{total > 0 ? `${total.toLocaleString("en-US")} ${site.state} businesses, town by town. A lit window means they're open.` : `${site.state} businesses, town by town.`}</p>
+          <form action="/directory" className="mt-7 flex w-full max-w-[760px] overflow-hidden rounded-lg bg-white shadow-[0_18px_50px_-10px_rgba(0,0,0,.8)]">
+            <input name="q" defaultValue={[q, where && `in ${where}`].filter(Boolean).join(" ")} placeholder="What do you need, and where?" className="min-w-0 flex-1 px-5 py-5 text-[18px] text-gray-900 outline-none placeholder:text-gray-600" aria-label="What do you need, and where?" />
+            <button className="px-6 text-[17px] font-black text-white md:px-9" style={{ background: accD }}>Search</button>
+          </form>
         </div>
       </section>
-      <div className="bg-[#f6f5f1]">
-      <main className="mx-auto max-w-[1150px] px-4 py-10">
+      <div style={{ "--ink": ink, "--acc": acc, "--acc-d": accD } as React.CSSProperties}>
+      <div className="bg-white">
+      <main className="mx-auto max-w-[1280px] px-4 py-10">
         <DirBannerView site={site.slug} acc={acc} className="mb-10" />
         {q && (
           <section className="mb-12">
@@ -111,21 +119,74 @@ export default async function DirectoryHub({ searchParams }: { searchParams: { q
             <div className="mt-5 grid gap-5 md:grid-cols-2">{collapseChains(results).map((b) => <BizCard key={b.id} b={b} acc={acc} showCity tz={tz} />)}</div>
           </section>
         )}
-        {!q && c0 && (
-          <section className="mb-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {([
-              [`/directory/${c0.city_slug}/plumbers#quotes`, "📝", "Get 3 free quotes", "Describe the job once; up to 3 local businesses reply."],
-              [`/directory/${c0.city_slug}/open-now`, "🟢", "Open right now", `What's open this minute in ${c0.city} and other towns.`],
-              ["#top-rated", "⭐", "Top rated this month", "The best scores from reviews written in the last 30 days."],
-              ["#new", "✨", "New in town", "Businesses their owners added in the last 30 days."],
-            ] as const).map(([href, ic, t, d]) => (
-              <a key={t} data-spot href={href} className="group flex items-start gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 hover:ring-black/20">
-                <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[20px]" style={{ background: `${acc}14` }}>{ic}</span>
-                <span><b className="pf-display block text-[18px] leading-tight">{t} <span className="opacity-40 transition group-hover:translate-x-0.5">›</span></b><span className="mt-0.5 block text-[13.5px] text-gray-600">{d}</span></span>
-              </a>
-            ))}
+        {!q && (
+          <section className="ms-side border-b border-black/10 pb-10">
+            <header><h2>Browse by category</h2><p>Every block of the street is a trade. Pick one to see its shops.</p><a href={`#${groupId(blocks[0]?.g || "")}`}>See the whole street</a></header>
+            <div className="ms-blocks">
+              {blocks.map(({ g, cats }) => (
+                <a key={g} href={`#${groupId(g)}`}>
+                  <span className="ms-shop">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={artUrl(site.slug, FACE[g] || cats[0].slug, 360)} alt="" width={360} height={240} />
+                  </span>
+                  <span className="ms-count">{cats.reduce((n, c) => n + (counts[c.slug] || 0), 0).toLocaleString("en-US")}</span>
+                  <b className="mt-1.5 block px-1 text-center text-[14.5px] leading-tight">{g}</b>
+                </a>
+              ))}
+            </div>
           </section>
         )}
+        {street8.length >= 4 && (
+          <section className="ms-side border-b border-black/10 py-10">
+            <header><h2>{openShops.length ? "Open right now" : "On the street"}</h2><p>Lit windows are open this minute, from the hours on each listing. Dark ones are closed.</p>{c0 && <a href={`/directory/${c0.city_slug}/open-now`}>All open in {c0.city}</a>}</header>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-4">
+              {street8.map(({ b, st }) => (
+                <a key={b.id} href={bizHref(b)} className="group block text-center">
+                  <Shopfront site={site.slug} cat={b.category} name={b.name} open={st.open} />
+                  <b className="mt-2 block text-[15px] leading-tight group-hover:underline">{b.name}</b>
+                  <span className="mt-0.5 block text-[14px] text-gray-600">{b.city}</span>
+                  <span className={`text-[14px] font-bold ${st.open ? "text-emerald-700" : "text-gray-600"}`}>● {st.open ? "Open now" : "Closed"}</span>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+        {cities.length > 0 && !q && (
+          <section className="ms-side border-b border-black/10 py-10">
+            <header><h2>Browse by town</h2><p>Find local businesses in {site.state} towns.</p></header>
+            <div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{cities.slice(0, 6).map((c) => <TownSign key={c.city_slug} site={site.slug} city={c.city} href={`/directory/${c.city_slug}`} note={`${c.n.toLocaleString("en-US")} businesses`} />)}</div>
+              <p className="mt-5 flex flex-wrap gap-x-5 gap-y-1.5 text-[15.5px]">{cities.slice(6).map((c) => <a key={c.city_slug} href={`/directory/${c.city_slug}`} className="py-1 font-semibold underline-offset-4 hover:underline">{c.city} <span className="font-normal text-gray-600">{c.n.toLocaleString("en-US")}</span></a>)}</p>
+            </div>
+          </section>
+        )}
+        {deals.length > 0 && (
+          <section className="ms-side border-b border-black/10 py-10">
+            <header><h2>Local coupons</h2><p>Posted by the businesses themselves.</p><a href="/directory/deals">View all coupons</a></header>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {deals.map((d) => (
+                <a key={d.id} href={`/directory/coupon/${d.id}`} className="ms-ticket"><em aria-hidden>SAVE</em>
+                  <span><b className="pf-display block text-[21px] leading-tight" style={{ color: accD }}>{d.title}</b><b className="mt-2 block text-[15px]">{d.biz_name}</b><span className="block text-[14px]">{d.city}</span><span className="mt-2 block text-[13.5px]">Until {new Date(d.expires_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}</span></span>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+        {blocks.map(({ g, cats }) => (
+          <section key={g} id={groupId(g)} className="scroll-mt-6 pt-11">
+            <div className="mb-4 flex items-end justify-between gap-3"><H2>{topicOfGroup(g)?.title || g}</H2>{topicOfGroup(g) && <a href={`/directory/topic/${topicOfGroup(g)!.slug}`} className="shrink-0 text-[15px] font-bold underline underline-offset-4" style={{ color: accD }}>See all</a>}</div>
+            <div className="ms-street">
+              {cats.map((c) => (
+                <a key={c.slug} href={`/directory/category/${c.slug}`}>
+                  <Shopfront site={site.slug} cat={c.slug} name={c.name} />
+                  <span className="ms-count">{(counts[c.slug] || 0).toLocaleString("en-US")}</span>
+                  <span className="ms-name">{c.name}</span>
+                </a>
+              ))}
+            </div>
+          </section>
+        ))}
+        <div className="h-12" />
         {!q && trending.length > 0 && (
           <section className="mb-12" data-fx="reveal">
             <H2>🔥 Trending in {site.state} this week</H2>
@@ -133,44 +194,12 @@ export default async function DirectoryHub({ searchParams }: { searchParams: { q
             <div className="mt-5 grid gap-5 md:grid-cols-2">{collapseChains(trending as never[]).map((b: never) => <BizCard key={(b as { id: number }).id} b={b} acc={acc} showCity tz={tz} />)}</div>
           </section>
         )}
-        {!q && cities.length > 0 && (
-          <section className="mb-12" data-fx="reveal">
-            <H2><span className="relative mr-1 flex h-3 w-3"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" /><span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-500" /></span>Open now</H2>
-            <p className="mt-1 text-[15px] text-gray-600">What&apos;s open at this minute, town by town.</p>
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              {cities.slice(0, 6).map((c) => <a key={c.city_slug} data-spot href={`/directory/${c.city_slug}/open-now`} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5"><b className="pf-display block text-[18px]">{c.city}</b><span className="text-[13px] font-bold text-emerald-700">See what&apos;s open ›</span></a>)}
-            </div>
-          </section>
-        )}
-        {DIR_GROUPS.map((g) => {
-          const cats = DIR_CATEGORIES.filter((c) => c.group === g && (counts[c.slug] || 0) > 0);
-          if (!cats.length) return null;
-          return (
-            <section key={g} className="mb-10" data-fx="reveal">
-              <div className="flex items-end justify-between gap-3"><H2>{topicOfGroup(g)?.title || g}</H2>{topicOfGroup(g) && <a href={`/directory/topic/${topicOfGroup(g)!.slug}`} className="text-[14.5px] font-bold underline" style={{ color: acc }}>All {topicOfGroup(g)!.title.toLowerCase()} ›</a>}</div>
-              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                {cats.map((c) => (
-                  <a key={c.slug} data-spot href={`/directory/category/${c.slug}`} className="group flex items-center gap-3 rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-black/5">
-                    <span className="text-[26px]" aria-hidden>{c.icon}</span>
-                    <span><b className="block text-[14.5px] leading-tight group-hover:underline">{c.name}</b><span className="text-[12.5px] text-gray-500">{(counts[c.slug] || 0).toLocaleString("en-US")}</span></span>
-                  </a>
-                ))}
-              </div>
-            </section>
-          );
-        })}
         {rcPhase() !== "results" && !q && (
           <a data-spot data-fx="reveal" href="/readers-choice" className="mb-12 flex flex-col items-start gap-4 rounded-3xl p-7 text-white shadow-sm md:flex-row md:items-center" style={{ background: acc }}>
             <Ic n="trophy" size={44} />
             <span className="min-w-0 flex-1"><span className="pf-display block text-[28px] font-black leading-tight">Readers&apos; Choice {RC_YEAR}</span><span className="block text-[15.5px] opacity-95">Vote for your favourite local businesses in {site.state}. One vote per person, and votes cannot be bought.</span></span>
             <span className="shrink-0 rounded-full bg-white px-6 py-3 text-[15px] font-black" style={{ color: acc }}>{rcPhase() === "open" ? "Vote now" : "See how it works"}</span>
           </a>
-        )}
-        {cities.length > 0 && (
-          <section className="mb-12" data-fx="reveal">
-            <H2>Browse by town</H2>
-            <div className="mt-4 flex flex-wrap gap-2">{cities.map((c) => <a key={c.city_slug} href={`/directory/${c.city_slug}`} className="rounded-full border border-gray-300 bg-white px-3.5 py-1.5 text-[14px] font-semibold hover:border-gray-900">{c.city} <span className="text-gray-500">{c.n.toLocaleString("en-US")}</span></a>)}</div>
-          </section>
         )}
         {!q && topRated.length > 0 && (
           <section id="top-rated" className="mb-12 scroll-mt-24" data-fx="reveal">
@@ -224,6 +253,21 @@ export default async function DirectoryHub({ searchParams }: { searchParams: { q
         )}
         <OsmCredit />
       </main>
+      </div>
+      <section className="text-white" style={{ background: ink }}>
+        <div className="mx-auto grid max-w-[1280px] items-center gap-8 px-4 py-12 lg:grid-cols-[1fr_1.15fr]">
+          <div>
+            <h2 className="pf-display text-[42px] font-black leading-[1.02] md:text-[58px]">Your storefront is waiting.</h2>
+            <p className="mt-4 max-w-[46ch] text-[18px] text-white/90">Put your name on the sign. A listing with your hours, phone, photos and reviews is free, and so is a coupon.</p>
+            <p className="mt-6 flex flex-wrap items-center gap-5"><a href="/directory/join" className="rounded bg-white px-7 py-4 text-[18px] font-black" style={{ color: ink }}>Add your business free</a><a href="/directory/for-owners" className="font-bold underline underline-offset-4">What owners get</a></p>
+          </div>
+          <a href="/directory/join" className="ms-shop" aria-label="Add your business free">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={artUrl(site.slug, "vacant", 1536)} alt="" loading="lazy" width={1536} height={1024} />
+            <span className="ms-sign" aria-hidden style={{ left: "32%", top: "24.5%", width: "42.5%", height: "10.5%" }}><span style={{ fontSize: signSize("Your name here") }}>Your name here</span></span>
+          </a>
+        </div>
+      </section>
       </div>
       <Footer site={site} about={generateContent(site).footerAbout} />
     </>

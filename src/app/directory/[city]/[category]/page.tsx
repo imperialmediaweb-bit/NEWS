@@ -3,7 +3,7 @@ import DirBannerView from "@/components/directory/DirBannerView";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteFromHeaders } from "@/lib/topic-page";
-import { listBusinesses, categoryCounts, topCities, ratingOf, bizHref, collapseChains, categoryPhoto } from "@/lib/directory";
+import { listBusinesses, categoryCounts, topCities, ratingOf, bizHref, collapseChains } from "@/lib/directory";
 import { catBySlug, DIR_CATEGORIES } from "@/lib/directory-categories";
 import { parseHours, openNow } from "@/lib/opening-hours";
 import { TZ } from "@/config/timezones";
@@ -63,7 +63,7 @@ export default async function CityCategory({ params, searchParams }: { params: {
   const pts = list.filter((b) => b.lat != null && b.lon != null);
   const mapSrc = pts.length ? (() => { const la = pts.map((b) => Number(b.lat)), lo = pts.map((b) => Number(b.lon)); const pad = 0.01; return `https://www.openstreetmap.org/export/embed.html?bbox=${(Math.min(...lo) - pad).toFixed(4)},${(Math.min(...la) - pad).toFixed(4)},${(Math.max(...lo) + pad).toFixed(4)},${(Math.max(...la) + pad).toFixed(4)}&layer=mapnik`; })() : "";
   const { rows: fresh } = await pool.query<{ name: string; slug: string; category: string }>(`SELECT name, slug, category FROM businesses WHERE site_slug = $1 AND city_slug = $2 AND status = 'active' AND source = 'owner' AND created_at > now() - interval '30 days' ORDER BY created_at DESC LIMIT 6`, [site.slug, params.city]).catch(() => ({ rows: [] }));
-  const [counts, nearby, photo] = await Promise.all([categoryCounts(site.slug, params.city), topCities(site.slug, 14, cat.slug), categoryPhoto(cat.slug).catch(() => null)]);
+  const [counts, nearby] = await Promise.all([categoryCounts(site.slug, params.city), topCities(site.slug, 14, cat.slug)]);
   const m = mockupOf(site.slug);
   const ink = m?.ink || "#14213d", acc = m?.acc || site.accent || "#b91c1c";
   const rated = list.filter((b) => b.rating_count > 0).sort((a, b) => (ratingOf(b) || 0) - (ratingOf(a) || 0));
@@ -103,7 +103,7 @@ export default async function CityCategory({ params, searchParams }: { params: {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <ProfileFx />
       <DirectoryNav site={site} quote="#quotes" />
-      <PhotoHero photo={photo?.url} ink={ink} acc={acc} kicker={`Updated ${month()}`}
+      <PhotoHero shop={{ site: site.slug, cat: cat.slug, name: cat.name }} ink={ink} acc={acc} kicker={`Updated ${month()}`}
         crumbs={<Crumbs domain={site.domain} items={[["Directory", "/directory"], [cityName!, `/directory/${params.city}`], [cat.name, `/directory/${params.city}/${cat.slug}`]]} />}
         title={<>{cat.name} in {cityName}</>}
         sub={<>

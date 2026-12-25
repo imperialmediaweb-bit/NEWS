@@ -1,3 +1,4 @@
+import { streetBg } from "@/components/directory/Shopfront";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import pool from "@/lib/db";
@@ -32,7 +33,7 @@ export default async function BannerPage({ searchParams }: { searchParams: { b?:
   return (
     <>
       <DirectoryNav site={site} />
-      <section className="text-white" style={{ background: `radial-gradient(900px 380px at 90% 0%, ${acc}55, transparent 60%), ${ink}` }}>
+      <section className="text-white" style={{ background: streetBg(site.slug, ink) }}>
         <div className="mx-auto max-w-[900px] px-4 py-10 md:py-12">
           <p className="text-[12px] font-black uppercase tracking-[.22em] text-white/60">{site.name} Business Guide</p>
           <h1 className="pf-display mt-2 text-[34px] font-black leading-tight md:text-[44px]">Put {b.name} in the spotlight</h1>

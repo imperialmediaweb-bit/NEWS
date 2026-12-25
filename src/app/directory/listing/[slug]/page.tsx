@@ -30,7 +30,7 @@ import RemoveRequest from "@/components/directory/RemoveRequest";
 import AskBiz from "@/components/directory/AskBiz";
 import SiteContact from "@/components/directory/SiteContact";
 import ProfileFx from "@/components/directory/ProfileFx";
-import StorefrontArt from "@/components/directory/StorefrontArt";
+import Shopfront, { ShopHero } from "@/components/directory/Shopfront";
 import AiFoundBanner from "@/components/AiFoundBanner";
 import FollowBox from "@/components/directory/FollowBox";
 import Ic from "@/components/directory/Ic";
@@ -182,13 +182,14 @@ export default async function BusinessPage({ params, searchParams }: { params: {
   const plaque = await plaqueTier(site.slug, b).catch(() => null);
   const tel = b.phone ? `tel:${b.phone.replace(/[^\d+]/g, "")}` : null;
   const shareText = `${b.name} in ${b.city}: phone, hours and reviews ${url}`;
+  const accD = `color-mix(in srgb, ${acc} 78%, #000)`;
   // a newspaper feature: full-width bands, alternating paper and cream, one rhythm for all
   const [qa, cphotos, events] = await Promise.all([answeredQuestions(b.id).catch(() => []), approvedPhotos(b.id).catch(() => []), upcomingEvents({ businessId: b.id }, 5).catch(() => [])]);
   const band = "biz-band border-t border-black/[.07]";
   const wrap = "mx-auto max-w-[1200px] px-4 py-12 md:py-16";
   const h2 = "pf-display text-[30px] font-black leading-[1.08] tracking-tight md:text-[38px]";
   const Head = ({ k, id, children }: { k: string; id: string; children: React.ReactNode }) => (
-    <header className="mb-8 md:mb-10" data-k={k}><h2 id={id} className={h2} style={{ color: ink }}>{children}</h2></header>
+    <header className="mb-8 md:mb-10"><p className="ms-stop">{k}</p><h2 id={id} className={h2} style={{ color: ink }}>{children}</h2></header>
   );
 
   return (
@@ -197,20 +198,25 @@ export default async function BusinessPage({ params, searchParams }: { params: {
       <BizTracker slug={b.slug} />
       <ProfileFx />
       <DirectoryNav site={site} />
-      <main className="pb-20 lg:pb-0">
-        {/* 1. the front page of the business */}
-        <section className="biz-hero relative overflow-hidden text-white" style={{ background: ink }}>
-          <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(900px 420px at 85% 0%, ${acc}55, transparent 60%), radial-gradient(700px 380px at 0% 100%, #00000055, transparent 60%)` }} />
-          <div className="relative mx-auto max-w-[1200px] px-4 pb-12 pt-4 md:pb-16">
-            <div className="text-white/80 [&_a]:text-white/80"><Crumbs domain={site.domain} items={[["Directory", "/directory"], [b.city, `/directory/${b.city_slug}`], [cat?.name || "Businesses", `/directory/${b.city_slug}/${b.category}`], [b.name, bizHref(b)]]} /></div>
-            <div className="mt-6 space-y-3 [&>*]:text-gray-900">
+      <main className="pb-20 lg:pb-0" style={{ "--ink": ink, "--acc": acc, "--acc-d": accD } as React.CSSProperties}>
+        {/* 1. the storefront, with the name on the sign */}
+        <ShopHero site={site.slug} cat={b.category} name={b.name} open={status ? status.open : null} neon />
+        <section className="bg-white" style={{ counterReset: "stop" }}>
+          <div className="mx-auto max-w-[1200px] px-4 pb-10 pt-6">
+            <div className="mx-auto grid max-w-[980px] grid-cols-2 gap-3 max-sm:[&>.pf-call]:col-span-2 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none">
+              {tel && <a data-track="call" href={tel} className="biz-btn pf-call flex items-center justify-center gap-2 rounded px-4 py-4 text-[18px] font-black text-white" style={{ background: ink }}><Ic n="phone" />Call {b.phone}</a>}
+              {b.address && <a data-track="directions" href={mapUrl} target="_blank" rel="nofollow noopener" className="biz-btn flex items-center justify-center gap-2 rounded px-4 py-4 text-[18px] font-black text-white" style={{ background: accD }}><Ic n="pin" />Directions</a>}
+              {b.website && <a data-track="website" href={b.website} target="_blank" rel={spot ? "sponsored noopener" : "nofollow noopener"} className="biz-btn flex items-center justify-center gap-2 rounded px-4 py-4 text-[18px] font-black text-white" style={{ background: ink }}><Ic n="globe" />Website</a>}
+            </div>
+            <div className="mt-6 text-gray-600"><Crumbs domain={site.domain} items={[["Directory", "/directory"], [b.city, `/directory/${b.city_slug}`], [cat?.name || "Businesses", `/directory/${b.city_slug}/${b.category}`], [b.name, bizHref(b)]]} /></div>
+            <div className="mt-4 space-y-3">
               <AiFoundBanner kind="listing" acc={acc} ink={ink} claimHref={b.claimed ? undefined : `/directory/join?b=${b.slug}`} />
               {searchParams.alerts && <p className="rounded-xl bg-green-50 p-4 font-semibold text-green-800">{searchParams.alerts === "on" ? `Alerts are on: you'll hear about new deals and news from ${b.name}.` : "Alerts are off. You won't get more emails about this business."}</p>}
               {searchParams.reviewed && <p className="rounded-xl bg-green-50 p-4 font-semibold text-green-800">Thanks! Check your email and click the link to publish your review.</p>}
               {searchParams.confirmed && <p className="rounded-xl bg-green-50 p-4 font-semibold text-green-800">Your review is published. Thank you!</p>}
             </div>
             {/^(qr|sticker_)/.test(searchParams.utm_source || "") && (
-              <div className="mt-6 rounded-2xl bg-white/10 p-5 ring-1 ring-white/20 backdrop-blur md:p-6">
+              <div className="mt-6 p-5 text-white md:p-6" style={{ background: ink }}>
                 <p className="pf-display text-[24px] font-black leading-tight">Thanks for scanning</p>
                 <p className="mt-1 text-[15px] text-white/85">Been to {b.name}? A short review helps your neighbours, and the owner reads every one.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -220,59 +226,36 @@ export default async function BusinessPage({ params, searchParams }: { params: {
                 </div>
               </div>
             )}
-            <div data-fx="reveal" className="mt-8 grid items-center gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+            <div className={`mt-6 grid items-start gap-10 ${b.photo_url ? "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" : ""}`}>
               <div>
-                <p className="text-[16px] font-bold text-white/80">{cat?.name || "Local business"} in {b.address ? "" : "and around "}{b.city}, {site.stateAbbr}</p>
-                <div className="mt-4 flex items-center gap-4">
-                  {logo && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={logo} alt={`${b.name} logo`} className="h-16 w-16 shrink-0 rounded-full bg-white object-contain p-1.5 shadow-lg md:h-20 md:w-20" />
-                  )}
-                  <h1 className="pf-display text-[40px] font-black leading-[1] tracking-tight md:text-[64px]">{b.name}</h1>
+                <div className="flex items-center gap-4">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {logo && <img src={logo} alt={`${b.name} logo`} className="h-16 w-16 shrink-0 rounded-full bg-white object-contain p-1.5 ring-1 ring-black/10 md:h-20 md:w-20" />}
+                  <h1 className="pf-display text-[38px] font-black leading-[1.02] md:text-[60px]" style={{ color: ink }}>{b.name}</h1>
                 </div>
-                <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px]">
-                  {pro ? <span title="Verified Pro: owner-verified profile" className="rounded-full bg-emerald-700 px-3 py-1 text-[12.5px] font-black text-white">✓ Verified</span> : b.claimed ? <span className="rounded-full bg-white/15 px-3 py-1 text-[12.5px] font-bold">✓ Claimed by owner</span> : null}
-                  <span className="[&_*]:!text-white/90"><Stars value={rating} count={b.rating_count} size={18} /></span>
-                  {status && <span className="font-bold"><span className={`mr-2 inline-block h-2.5 w-2.5 rounded-full ${status.open ? "biz-pulse bg-emerald-400" : "bg-white/40"}`} />{status.label}</span>}
+                <p className="mt-3 text-[18px] text-gray-800">{cat?.name || "Local business"} in {b.address ? "" : "and around "}{b.city}, {site.stateAbbr}{spot ? <b style={{ color: accD }}> ★ Featured</b> : null}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[16px]">
+                  {status && <b className={status.open ? "text-emerald-700" : "text-gray-700"}>{status.label}</b>}
+                  <Stars value={rating} count={b.rating_count} size={18} />
+                  {pro ? <b className="text-emerald-800" title="Verified Pro: owner-verified profile">✓ Verified</b> : !b.claimed ? <a href={`/directory/join?b=${b.slug}`} className="font-bold underline underline-offset-4">Is this yours? Claim it free</a> : null}
                 </div>
-                {about && <p className="mt-5 line-clamp-3 max-w-[620px] text-[17px] leading-relaxed text-white/85">{about}</p>}
-                {badges.length > 0 && (
-                  <ul className="mt-5 flex flex-wrap gap-2">
-                    {badges.map(([ic, label]) => <li key={label} className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3 py-1 text-[12.5px] font-bold text-white/90"><Ic n={ic} size={13} />{label}</li>)}
-                  </ul>
-                )}
-                <div className="mt-8 max-w-[560px]">
-                  {tel ? (
-                    <a data-track="call" href={tel} className="biz-btn pf-call flex items-center justify-center gap-2 rounded-xl py-4 text-[18px] font-black text-white shadow-lg" style={{ background: acc }}><Ic n="phone" />Call {b.phone}</a>
-                  ) : b.website ? (
-                    <a data-track="website" href={b.website} target="_blank" rel={spot ? "sponsored noopener" : "nofollow noopener"} className="biz-btn flex items-center justify-center gap-2 rounded-xl py-4 text-[18px] font-black text-white shadow-lg" style={{ background: acc }}><Ic n="globe" />Visit website</a>
-                  ) : null}
-                  <div className={`mt-3 grid gap-3 ${secondary.length === 3 ? "grid-cols-3" : secondary.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
-                    {secondary.map((x) => (
-                      <a key={x.k} href={x.href} {...(x.track ? { "data-track": x.track } : {})} {...(x.ext ? { target: "_blank", rel: x.k === "web" && spot ? "sponsored noopener" : "nofollow noopener" } : {})}
-                        className="biz-btn flex items-center justify-center gap-1.5 rounded-xl border border-white/30 bg-white/5 py-3 text-[14.5px] font-bold hover:bg-white/15"><Ic n={x.icon} size={16} />{x.label}</a>
-                    ))}
-                  </div>
-                  <p className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[14px] font-bold text-white/85">
+                {badges.length > 0 && <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-[15px] font-bold" style={{ color: ink }}>{badges.map(([ic, label]) => <li key={label} className="inline-flex items-center gap-1.5"><Ic n={ic} size={15} />{label}</li>)}</ul>}
+                {about && <p className="mt-5 line-clamp-3 max-w-[70ch] text-[18px] leading-relaxed text-gray-800">{about}</p>}
+                <p className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[16px] font-bold" style={{ color: ink }}>
+                    {secondary.filter((x) => x.k === "msg" || x.k === "rev").map((x) => <a key={x.k} href={x.href} className="underline-offset-4 hover:underline"><Ic n={x.icon} size={16} className="mr-1.5 -translate-y-px" />{x.k === "rev" ? "Write a review" : x.label}</a>)}
                     {bookingUrl && <a data-track="booking" href={bookingUrl} target="_blank" rel="nofollow noopener" className="underline-offset-4 hover:underline"><Ic n="calendar" size={15} className="mr-1.5 -translate-y-px" />Book online</a>}
                     {(b as { ai_status?: string | null }).ai_status === "active" && b.hours && <a href={`/embed/assistant/${b.slug}?book=1`} className="underline-offset-4 hover:underline"><Ic n="calendar" size={15} className="mr-1.5 -translate-y-px" />Book an appointment</a>}
                     <a href="#ask" className="underline-offset-4 hover:underline">Ask AI about this business</a>
                     {esOn(site.stateAbbr) && <a href={`${bizHref(b)}/es`} hrefLang="es" className="underline-offset-4 hover:underline">Ver en español</a>}
                     {siteLive && <a href={`/b/${bsite!.slug}`} className="underline-offset-4 hover:underline">Visit {b.name}&apos;s own page</a>}
-                  </p>
-                </div>
+                </p>
               </div>
-              <figure className="pf-photo relative aspect-[4/3] overflow-hidden rounded-2xl shadow-2xl ring-1 ring-white/15" style={{ background: ink }}>
-                {b.photo_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={b.photo_url} alt={b.name} className="absolute inset-0 h-full w-full object-cover" />
-                ) : (
-                  // no photo of their own: a drawn storefront with their name, never a random stock photo
-                  <StorefrontArt name={b.name} icon={cat?.icon || "🏪"} ink={ink} acc={acc} />
-                )}
-                {spot && <span className="absolute left-0 top-4 px-4 py-1.5 text-[13px] font-black uppercase tracking-wider text-white shadow" style={{ background: acc }}>★ Featured</span>}
-                {!b.photo_url && b.claimed && <a href="/directory/owner" className="absolute bottom-3 right-3 rounded-full bg-white/90 px-3 py-1 text-[11.5px] font-bold" style={{ color: ink }}>Owner? Add your photos</a>}
-              </figure>
+              {b.photo_url && (
+                <figure className="relative border-[10px] border-white shadow-[0_14px_40px_-14px_rgba(0,0,0,.5)] ring-1 ring-black/10">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={b.photo_url} alt={b.name} className="aspect-[4/3] w-full object-cover" />
+                </figure>
+              )}
             </div>
           </div>
         </section>
@@ -280,6 +263,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
         {/* 2. the facts: contact, hours, Express Score */}
         <section className={`${band} bg-white`} aria-label="Contact, hours and Express Score">
           <div className={wrap}>
+            <p className="ms-stop mb-7">At the door</p>
             <div className="grid gap-10 md:grid-cols-3 md:gap-0 md:divide-x md:divide-black/10">
               <div className="flex flex-col md:pr-8" data-spot>
                 <h2 id="h-contact" className="pf-display text-[26px] font-black" style={{ color: ink }}>Contact</h2>
@@ -349,7 +333,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
           <section className={`${band} bg-[#f6f5f1]`} aria-labelledby="h-about">
             <div className={wrap}>
               <div>
-                <Head k="The business" id="h-about">About {b.name}</Head>
+                <Head k="Inside" id="h-about">About {b.name}</Head>
                 {about && <p className="max-w-[66ch] whitespace-pre-line text-[18px] leading-[1.7] text-gray-800">{about}</p>}
                 {badgesFor(b as { badges?: string[] | null; claimed?: boolean }).length > 0 && (
                   <div className="mt-5"><div className="flex flex-wrap gap-2">{badgesFor(b as { badges?: string[] | null; claimed?: boolean }).map(([k, ic, label]) => <span key={k} className="rounded-full bg-white px-3.5 py-1.5 text-[14.5px] font-semibold shadow-sm ring-1 ring-black/10">{ic} {label}</span>)}</div><p className="mt-1.5 text-[12.5px] text-gray-500">As stated by the owner.</p></div>
@@ -415,7 +399,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
             <div className={wrap}>
               {pro && (prof.owner || prof.team?.length) ? (
                 <div>
-                  <Head k="The people" id="h-owner">{prof.owner ? "Meet the Owner & Team" : "Our Team"}</Head>
+                  <Head k="Behind the counter" id="h-owner">{prof.owner ? "Meet the Owner & Team" : "Our Team"}</Head>
                   <div className={`grid gap-12 ${prof.owner && prof.team?.length ? "lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)]" : ""}`}>
                     {prof.owner && (
                       <figure className="grid gap-6 sm:grid-cols-[180px_1fr]">
@@ -492,7 +476,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
           <div className={wrap}>
             <div className="grid gap-12 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
               <div>
-                <Head k="What readers say" id="h-reviews">Reviews of {b.name}</Head>
+                <Head k="What neighbors say" id="h-reviews">Reviews of {b.name}</Head>
                 {reviews.length > 0 && (() => {
                   const avg = (k: "q_quality" | "q_time" | "q_value") => { const v = reviews.map((r) => r[k]).filter((n): n is number => !!n); return v.length ? v.reduce((a, n) => a + n, 0) / v.length : null; };
                   const rec = reviews.filter((r) => r.recommend !== null), recPct = rec.length ? Math.round((rec.filter((r) => r.recommend).length / rec.length) * 100) : null;
@@ -548,7 +532,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
         {events.length > 0 && (
           <section className={`${band} bg-white`} id="events" aria-labelledby="h-events">
             <div className={wrap}>
-              <Head k="Coming up" id="h-events">Events at {b.name}</Head>
+              <Head k="In the window" id="h-events">Events at {b.name}</Head>
               <div className="mt-6 grid gap-4 md:grid-cols-2">
                 {events.map((e) => { const d = new Date(e.starts_on + "T12:00:00Z"); return (
                   <div key={e.id} className="flex gap-4 rounded-2xl bg-[#faf9f6] p-4 ring-1 ring-black/5">
@@ -565,7 +549,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
         {cphotos.length > 0 ? (
           <section className={`${band} bg-white`} id="customer-photos" aria-labelledby="h-cphotos">
             <div className={wrap}>
-              <Head k="From customers" id="h-cphotos">Photos of {b.name}</Head>
+              <Head k="Through customers' eyes" id="h-cphotos">Photos of {b.name}</Head>
               <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {cphotos.map((p) => (
                   <figure key={p.id} className="overflow-hidden rounded-2xl bg-gray-100 ring-1 ring-black/5">
@@ -594,7 +578,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
           <div className={wrap}>
             <div className="grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
               <div>
-                <Head k="Questions & answers" id="h-qa">Ask {b.name}</Head>
+                <Head k="Ask the counter" id="h-qa">Ask {b.name}</Head>
                 {qa.length ? (
                   <dl className="mt-6 divide-y divide-black/10 rounded-2xl bg-white px-5 shadow-sm ring-1 ring-black/5">
                     {qa.map((x) => (
@@ -699,9 +683,10 @@ export default async function BusinessPage({ params, searchParams }: { params: {
               )}
               {near.length > 0 && (
                 <div className={others.length > 0 ? "mt-12" : ""}>
-                  <h2 id="h-near" className="pf-display text-[22px] font-black" style={{ color: ink }}>Nearby</h2>
-                  <ul className="mt-3 flex flex-wrap gap-2">
-                    {near.map((x) => <li key={x.id}><a href={bizHref(x)} className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-[14px] shadow-sm ring-1 ring-black/5 transition hover:ring-black/25"><b>{x.name}</b><span className="text-gray-500">{catBySlug(x.category)?.icon} {x.miles < 0.1 ? "next door" : `${x.miles.toFixed(1)} mi`}</span></a></li>)}
+                  <p className="ms-stop">Neighbor shops</p>
+                  <h2 id="h-near" className={`${h2} !mt-0`} style={{ color: ink }}>Next to {b.name}</h2>
+                  <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 lg:grid-cols-5">
+                    {near.slice(0, 5).map((x) => <li key={x.id}><a href={bizHref(x)} className="group block text-center"><Shopfront site={site.slug} cat={x.category} name={x.name} /><b className="mt-2.5 block text-[15.5px] leading-tight group-hover:underline">{x.name}</b><span className="block text-[14px] text-gray-600">{catBySlug(x.category)?.name}</span><span className="block text-[14px] text-gray-600">{x.miles < 0.1 ? "Next door" : `${x.miles.toFixed(1)} mi away`}</span></a></li>)}
                   </ul>
                 </div>
               )}

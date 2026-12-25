@@ -1,3 +1,4 @@
+import { streetBg } from "@/components/directory/Shopfront";
 import DirectoryNav from "@/components/directory/DirectoryNav";
 import GuideTestimonials from "@/components/GuideTestimonials";
 import type { Metadata } from "next";
@@ -46,7 +47,7 @@ export default async function ForOwners() {
       <DirectoryNav site={site} />
       <AiReadyStrip acc={aiMock(site.slug)?.acc || "#b91c1c"} ink={aiMock(site.slug)?.ink || "#14213d"} siteName={site.name} />
       <ProfileFx />
-      <section className="text-white" style={{ background: `linear-gradient(120deg, ${ink}, ${ink}ee 60%, ${acc})` }}>
+      <section className="text-white" style={{ background: streetBg(site.slug, ink) }}>
         <div className="mx-auto max-w-[1100px] px-4 py-14 md:py-16">
           <p className="text-[13px] font-black uppercase tracking-[.2em] opacity-80">{site.name} Business Guide</p>
           <h1 className="pf-display mt-2 text-[38px] font-black leading-tight md:text-[50px]">More customers for your {site.state} business</h1>

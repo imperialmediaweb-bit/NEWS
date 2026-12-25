@@ -1,0 +1,48 @@
+/* The directory's "Main Street": drawn storefronts with the real name on the sign. */
+.ms-shop{position:relative;display:block;aspect-ratio:3/2;overflow:hidden;background:#1a1410}
+.ms-shop>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:filter .5s}
+.ms-shop,.ms-shop>img,.ms-town>img,.ms-front{border-radius:0!important}
+.ms-shop[data-closed]>img{filter:brightness(.42) saturate(.5)}
+a:hover>.ms-shop[data-closed]>img,a:hover .ms-shop[data-closed]>img{filter:brightness(.62) saturate(.7)}
+.ms-sign{position:absolute;display:flex;align-items:center;justify-content:center;container-type:size;overflow:hidden}
+.ms-sign>span{font-family:'Playfair Display',Georgia,serif;font-weight:800;text-transform:uppercase;line-height:1.02;letter-spacing:.03em;text-align:center;text-wrap:balance;color:#f6e3b4;text-shadow:0 .06em .08em rgb(0 0 0/.75)}
+.ms-shop[data-closed] .ms-sign>span{color:#b9ad92}
+.ms-neon{position:absolute;left:13%;top:49%;padding:.28em .7em;border:.1em solid #ff5a3c;border-radius:.4em;background:rgb(20 4 2/.72);color:#ff7a5c;font:800 clamp(11px,1.9cqw,24px)/1 'Playfair Display',serif;letter-spacing:.14em;text-shadow:0 0 .5em #ff3b1a,0 0 1.2em #ff3b1a;box-shadow:0 0 .7em #ff3b1a99,inset 0 0 .6em #ff3b1a66}
+/* a storefront as a full-width page top: the sign, the awning and the windows */
+.ms-front{position:relative;overflow:hidden;aspect-ratio:2.6;max-height:600px;width:100%;container-type:inline-size;background:#1a1410}
+.ms-front>.ms-shop{position:absolute;left:0;right:0;top:-4.5cqw}
+@media (max-width:640px){.ms-front{aspect-ratio:1.62}.ms-front>.ms-shop{top:-2cqw}}
+/* the street: shops side by side, walked sideways */
+.ms-street{display:flex;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;padding-bottom:10px}
+.ms-street>a{flex:0 0 clamp(190px,24vw,270px);scroll-snap-align:start;text-decoration:none}
+.ms-street .ms-count{display:block;width:fit-content;margin:-15px auto 0;position:relative;padding:4px 14px;border-radius:999px;background:var(--ink);color:#fff;font-size:14px;font-weight:800;border:2px solid #fff}
+.ms-street .ms-name{display:block;text-align:center;margin-top:5px;font-weight:700;font-size:14.5px;line-height:1.2;padding:0 6px}
+.ms-blocks{display:grid;grid-template-columns:repeat(9,1fr)}
+.ms-blocks>a{text-decoration:none}
+.ms-blocks>a:hover img,.ms-street>a:hover img{filter:brightness(1.14)}
+.ms-blocks .ms-count{display:block;width:fit-content;margin:-13px auto 0;position:relative;padding:3px 12px;border-radius:999px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:800;border:2px solid #fff}
+.ms-blocks .ms-shop{aspect-ratio:1/1.15}
+.ms-blocks .ms-shop>img{object-position:var(--pos,18%) 50%}
+@media (max-width:900px){.ms-blocks{grid-template-columns:repeat(3,1fr);row-gap:18px}}
+.ms-town{position:relative;display:block;aspect-ratio:1.62;overflow:hidden}
+.ms-town>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;transition:transform .5s}
+.ms-town:hover>img{transform:scale(1.03)}
+.ms-town>span{position:absolute;left:21%;right:21%;top:17%;height:47%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;container-type:size;color:#f6e3b4}
+.ms-town b{font:800 min(34cqh,var(--fs,13cqw))/1 'Playfair Display',serif;text-transform:uppercase;letter-spacing:.03em;text-shadow:0 2px 3px rgb(0 0 0/.7)}
+.ms-town i{font:700 min(12cqh,15px)/1 system-ui,sans-serif;color:#fff}
+.ms-ticket{position:relative;display:grid;grid-template-columns:46px 1fr;background:#fbf3df;color:#2a1d0c;border:1.5px solid #c9b58a;text-decoration:none;-webkit-mask:radial-gradient(circle 6px at 0 50%,#0000 98%,#000) 0 0/100% 18px;mask:radial-gradient(circle 6px at 0 50%,#0000 98%,#000) 0 0/100% 18px}
+.ms-ticket>em{display:grid;place-items:center;background:var(--acc-d);color:#fff;font:800 18px/1 'Playfair Display',serif;letter-spacing:.2em;writing-mode:vertical-rl;text-orientation:upright}
+.ms-ticket>span{display:block;padding:16px 14px;text-align:center}
+.ms-side{display:grid;grid-template-columns:190px minmax(0,1fr);gap:34px}
+@media (max-width:900px){.ms-side{grid-template-columns:1fr;gap:16px}}
+.ms-side>header h2{font:900 24px/1.12 'Playfair Display',serif;color:var(--ink)}
+.ms-side>header p{margin-top:8px;font-size:15px;color:#4b5563}
+.ms-side>header a{display:inline-block;margin-top:14px;font-weight:700;font-size:15px;color:var(--acc-d);text-decoration:underline;text-underline-offset:4px}
+.ms-menu{position:relative}
+.ms-menu>summary{list-style:none;cursor:pointer}
+.ms-menu>summary::-webkit-details-marker{display:none}
+.ms-menu>div{position:absolute;right:0;top:calc(100% + 10px);z-index:60;width:min(620px,92vw);max-height:70vh;overflow:auto;background:#fff;color:#1f2937;border-top:4px solid var(--acc);box-shadow:0 24px 60px -18px rgb(0 0 0/.55);padding:18px}
+@media (max-width:900px){.ms-menu{position:static}.ms-menu>div{left:0;right:0;width:auto}}
+@media (prefers-reduced-motion:reduce){.ms-shop>img,.ms-town>img{transition:none}}
+.ms-stop{display:flex;align-items:center;gap:12px;margin-bottom:12px;font:800 21px/1 'Playfair Display',serif;color:var(--acc-d)}
+.ms-stop:before{counter-increment:stop;content:counter(stop);display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--ink);color:#fff;font-size:19px}

@@ -2,6 +2,7 @@ import type { Business } from "@/lib/directory";
 import { expressScore } from "@/lib/express-score";
 import { badgesFor } from "@/lib/badge-list";
 import { parseHours, openNow } from "@/lib/opening-hours";
+import Shopfront, { ShopHero } from "@/components/directory/Shopfront";
 import Ic from "@/components/directory/Ic";
 import { isSpotlight, ratingOf, bizHref } from "@/lib/directory";
 import { catBySlug } from "@/lib/directory-categories";
@@ -17,13 +18,6 @@ export function Stars({ value, count, size = 15 }: { value: number | null; count
   );
 }
 
-// soft, varied tiles for listings without a photo: initials on a colour picked from the name
-const TILE = [["#eef2ff", "#3730a3"], ["#ecfdf5", "#065f46"], ["#fff7ed", "#9a3412"], ["#fdf2f8", "#9d174d"], ["#f0f9ff", "#075985"], ["#fefce8", "#854d0e"], ["#f5f3ff", "#5b21b6"], ["#f0fdfa", "#115e59"]];
-function initials(name: string) {
-  const w = name.replace(/[^A-Za-z0-9 &]/g, " ").split(/\s+/).filter((x) => x && !/^(the|of|and|&|llc|inc|pllc|dds|pc)$/i.test(x));
-  return ((w[0]?.[0] || "") + (w[1]?.[0] || "")).toUpperCase() || "•";
-}
-
 export function BizCard({ b, acc, showCity = false, tz, compare = false }: { compare?: boolean; b: Business & { locations?: number; branches?: Array<{ slug: string; address: string | null; phone: string | null }> }; acc: string; showCity?: boolean; tz?: string }) {
   const spot = isSpotlight(b);
   const cat = catBySlug(b.category);
@@ -32,39 +26,32 @@ export function BizCard({ b, acc, showCity = false, tz, compare = false }: { com
   const week = tz ? parseHours(b.hours) : null;
   const st = week && tz ? openNow(week, tz) : null;
   const logo = (b as unknown as { logo_url?: string | null }).logo_url;
-  const img = b.photo_url || logo;
-  const [bg, fg] = TILE[b.name.split("").reduce((a, c) => a + c.charCodeAt(0), 0) % TILE.length];
   const multi = (b.branches?.length || 0) > 1;
   const badges = badgesFor(b as { badges?: string[] | null; claimed?: boolean });
   return (
-    <article data-spot data-fx="reveal" className={`group relative flex gap-4 rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,.04),0_8px_24px_-12px_rgba(0,0,0,.12)] transition hover:-translate-y-0.5 hover:shadow-[0_2px_4px_rgba(0,0,0,.05),0_18px_40px_-16px_rgba(0,0,0,.22)] md:gap-5 md:p-5 ${spot ? "ring-2" : "ring-1 ring-black/[.06]"}`} style={spot ? { ["--tw-ring-color" as string]: acc } as React.CSSProperties : undefined}>
-      {spot && <span className="absolute -top-3 left-5 rounded-full px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-white shadow" style={{ background: acc }}>Featured · Sponsored</span>}
-      <a href={bizHref(b)} className="relative shrink-0" tabIndex={-1} aria-hidden>
-        {img ? (
+    <article className={`relative flex gap-4 border-t border-black/15 bg-white p-4 sm:gap-6 ${spot ? "outline outline-2 -outline-offset-2" : ""}`} style={spot ? { outlineColor: acc } : undefined}>
+      <a href={bizHref(b)} className="relative w-[118px] shrink-0 self-start sm:w-[196px]" tabIndex={-1} aria-hidden>
+        {spot && <span className="absolute -left-1.5 top-2 z-10 -rotate-6 px-2.5 py-1 text-[12px] font-black text-white shadow" style={{ background: `color-mix(in srgb, ${acc} 78%, #000)` }}>Featured</span>}
+        {b.photo_url ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={img} alt="" loading="lazy" className={`h-[72px] w-[72px] rounded-2xl md:h-24 md:w-24 ${b.photo_url ? "object-cover" : "bg-white object-contain p-1.5 ring-1 ring-black/5"}`} />
-        ) : (
-          <span className="grid h-[72px] w-[72px] place-items-center rounded-2xl font-serif text-[26px] font-black tracking-tight md:h-24 md:w-24 md:text-[32px]" style={{ background: bg, color: fg }}>{initials(b.name)}</span>
-        )}
-        {cat?.icon && <span className="absolute -bottom-1.5 -right-1.5 grid h-7 w-7 place-items-center rounded-full bg-white text-[14px] shadow ring-1 ring-black/5">{cat.icon}</span>}
+          <img src={b.photo_url} alt="" loading="lazy" className="aspect-[3/2] w-full object-cover" />
+        ) : <Shopfront site={b.site_slug} cat={b.category} name={b.name} open={st ? st.open : null} />}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {logo && !b.photo_url && <img src={logo} alt="" loading="lazy" className="absolute -bottom-2 left-2 h-11 w-11 rounded-full bg-white object-contain p-1 shadow ring-1 ring-black/10" />}
       </a>
       <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="pf-display text-[19px] font-black leading-snug md:text-[21px]"><a href={bizHref(b)} className="decoration-2 underline-offset-4 hover:underline">{b.name}</a></h3>
-            <p className="mt-0.5 truncate text-[13.5px] text-gray-500">{cat?.name}{showCity || !b.address || multi ? ` · ${b.city}` : ""}{b.address && !multi ? ` · ${b.address}` : ""}</p>
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+          <div className="min-w-0 flex-1 basis-[190px]">
+            <h3 className="pf-display text-[20px] font-black leading-snug md:text-[23px]"><a href={bizHref(b)} className="decoration-2 underline-offset-4 hover:underline">{b.name}</a></h3>
+            <p className="mt-0.5 text-[14.5px] text-gray-600">{cat?.name}{spot ? ", sponsored" : ""}</p>
+            {!multi && (b.address || showCity) && <p className="mt-1.5 flex gap-1.5 text-[15px] text-gray-800"><Ic n="pin" size={15} className="mt-1 shrink-0" />{[b.address, b.city].filter(Boolean).join(", ")}</p>}
           </div>
-          {ranked ? (
-            <span className="shrink-0 text-center" title="Express Score, 0-100: reviews, complete profile, confirmed owner. It cannot be bought.">
-              <span className="block rounded-xl px-2.5 py-1.5 text-[17px] font-black leading-none text-white" style={{ background: score >= 70 ? "#047857" : score >= 50 ? "#1f2937" : "#6b7280" }}>{score}</span>
-              <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wider text-gray-400">score</span>
-            </span>
-          ) : null}
-        </div>
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          {b.claimed && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[12px] font-bold text-emerald-800 ring-1 ring-emerald-200">✓ Owner confirmed</span>}
-          {st && <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-bold ${st.open ? "bg-emerald-50 text-emerald-800" : "bg-gray-100 text-gray-600"}`}><span className={`h-1.5 w-1.5 rounded-full ${st.open ? "bg-emerald-500" : "bg-gray-400"}`} />{st.label}</span>}
-          {b.rating_count > 0 ? <Stars value={ratingOf(b)} count={b.rating_count} /> : <span className="text-[12.5px] text-gray-400">No reviews yet</span>}
+          <div className="text-[14.5px] leading-snug">
+            {st && <p className={`font-bold ${st.open ? "text-emerald-700" : "text-gray-700"}`}>{st.label}</p>}
+            {b.rating_count > 0 ? <p className="mt-1"><Stars value={ratingOf(b)} count={b.rating_count} /></p> : <p className="mt-0.5 text-gray-500">No reviews yet</p>}
+            {b.claimed && <p className="mt-1 font-bold text-emerald-800">✓ Owner confirmed</p>}
+            {ranked && <p className="mt-0.5 text-gray-700" title="Express Score, 0-100: reviews, complete profile, confirmed owner. It cannot be bought.">Express Score <b>{score}</b></p>}
+          </div>
         </div>
         {multi && (
           <details className="mt-1.5">
@@ -108,7 +95,23 @@ export const OsmCredit = () => (
 
 
 /** Photo hero shared by the directory pages: full-bleed photo, dark gradient, serif title, optional side slot. */
-export function PhotoHero({ photo, ink, acc, crumbs, kicker, title, sub, side }: { photo?: string | null; ink: string; acc: string; crumbs: React.ReactNode; kicker?: string; title: React.ReactNode; sub?: React.ReactNode; side?: React.ReactNode }) {
+export function PhotoHero({ photo, shop, ink, acc, crumbs, kicker, title, sub, side }: { photo?: string | null; ink: string; acc: string; crumbs: React.ReactNode; kicker?: string; title: React.ReactNode; shop?: { site: string; cat: string; name: string }; sub?: React.ReactNode; side?: React.ReactNode }) {
+  if (shop) return (
+    <>
+      <ShopHero {...shop} open neon={false} />
+      <section className="bg-white">
+        <div className={`mx-auto grid max-w-[1280px] gap-8 px-4 pb-8 pt-7 ${side ? "lg:grid-cols-[1.3fr_1fr] lg:items-end" : ""}`}>
+          <div>
+            {crumbs}
+            <h1 className="pf-display mt-3 text-[38px] font-black leading-[1.03] md:text-[62px]" style={{ color: ink }}>{title}</h1>
+            {sub && <div className="mt-3 max-w-[760px] text-[17.5px] leading-relaxed text-gray-800">{sub}</div>}
+            {kicker && <p className="mt-2 text-[14px] text-gray-600">{kicker}</p>}
+          </div>
+          {side}
+        </div>
+      </section>
+    </>
+  );
   return (
     <section className="relative overflow-hidden text-white" style={{ background: ink }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
