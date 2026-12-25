@@ -28,6 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function PrivacyPage() {
   const site = getSiteFromHeaders();
   const content = generateContent(site);
+  const florida = site.slug === "florida-express";
 
   return (
     <div className="min-h-screen bg-[#f5f5f5]">
@@ -43,7 +44,7 @@ export default function PrivacyPage() {
           <h1 className="text-3xl md:text-5xl" style={{ fontFamily: "'Playfair Display', serif", fontWeight: 900 }}>
             Privacy Policy
           </h1>
-          <p className="text-gray-400 mt-2 text-sm">Last updated: January 1, 2026</p>
+          <p className="text-gray-400 mt-2 text-sm">Last updated: {florida ? "December 25, 2026" : "January 1, 2026"}</p>
         </div>
       </div>
 
@@ -122,6 +123,20 @@ export default function PrivacyPage() {
             <p>
               For visitors in the European Economic Area (EEA), the United Kingdom and Switzerland, we display a consent message and process advertising cookies only in accordance with your consent choices.
             </p>
+
+            {florida && <>
+            <h2 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 900, borderBottom: "2px solid var(--accent)", paddingBottom: "0.5rem" }}>
+              4b. Affiliate Links
+            </h2>
+            <p>
+              Some links in our city guides are affiliate links. If you buy or book after following one, we may earn a commission, at no extra cost to you. Two services help us with these links:
+            </p>
+            <ul>
+              <li><strong>Skimlinks:</strong> Runs on our city guide pages, and only after you accept cookies. It can turn links to stores and travel sites into affiliate links, and it uses cookies and similar technologies to collect information about your device, the pages you view and the links you click. Read the <a href="https://www.skimlinks.com/privacy-policy/" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)", textDecoration: "underline" }}>Skimlinks Privacy Policy</a> or <a href="https://optout.skimlinks.com/" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)", textDecoration: "underline" }}>opt out</a>.</li>
+              <li><strong>Sovrn:</strong> Some booking links pass through Sovrn when you click them. Sovrn records the click and may place cookies on your device. Read the <a href="https://www.sovrn.com/privacy-policy/policy-center/" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)", textDecoration: "underline" }}>Sovrn Privacy Center</a> or <a href="https://privacy.sovrn.com/opt-out" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)", textDecoration: "underline" }}>opt out</a>.</li>
+            </ul>
+            <p>The store or travel site you reach may set its own cookies to record that you came from us.</p>
+            </>}
 
             <h2 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 900, borderBottom: "2px solid var(--accent)", paddingBottom: "0.5rem" }}>
               5. Third-Party Sharing
