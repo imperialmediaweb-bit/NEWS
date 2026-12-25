@@ -13,6 +13,8 @@ import { r2Put, r2Ready, r2Url } from "@/lib/r2";
  */
 export const dynamic = "force-dynamic";
 const SPOTS = { sponsor: "guide_sponsor", stop: "guide_stop", "3": "guide_banner_3", "7": "guide_banner_7" } as const;
+/** The papers take casino stories at the premium price; the city guides, made for visitors and families, take none. */
+const GAMBLING = /casino|gambling|sportsbook|\b(sports betting|betting|poker|slot machines?|roulette|blackjack)\b/i;
 const bad = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
 export async function POST(req: NextRequest) {
@@ -48,7 +50,8 @@ export async function POST(req: NextRequest) {
   if (isStop && !g.landmarks) return bad("This guide has no coin hunt yet.");
   if (isStop && !/^\d+\s+\S+/.test(address)) return bad("Enter the street address with its number, for example: 1600 E 8th Ave.");
   if (isStop && offer.length < 5) return bad("Write your coupon, for example: 10% off lunch.");
-  const banned = bannedReason(line, url.href.replace(/[-_/.]/g, " "), business, offer, terms);
+  const texts = [line, url.href.replace(/[-_/.]/g, " "), business, offer, terms];
+  const banned = bannedReason(...texts) || (GAMBLING.test(texts.join(" \n ")) ? "casinos or gambling" : null);
   if (banned) return bad(`We can't run ads related to ${banned}. Nothing was charged.`);
   if (!process.env.STRIPE_SECRET_KEY) return bad("Payments are not set up yet.", 503);
   let stop: StopInfo | null = null;
