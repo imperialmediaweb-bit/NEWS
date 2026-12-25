@@ -71,7 +71,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
     setMsg({ ok: false, text: r?.j?.error || "Something went wrong. Nothing was charged." });
   }
 
-  const field = "mt-1 w-full border border-gray-300 bg-white px-3 py-2.5 text-[16px] focus:border-gray-900 focus:outline-none";
+  const field = "mt-1 w-full rounded-xl border border-gray-300 bg-white px-3.5 py-3 text-[16px] transition focus:border-gray-900 focus:outline-none focus:ring-4 focus:ring-gray-900/10";
   const L = ({ k, label, hint, type = "text", list }: { k: string; label: string; hint?: string; type?: string; list?: string }) => (
     <label className="text-[14px] font-bold">{label}{hint && <span className="font-normal text-gray-500"> ({hint})</span>}<input value={f[k]} onChange={set(k)} type={type} list={list} className={field} /></label>
   );
@@ -92,7 +92,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
           {L({ k: "website", label: "Website", hint: "optional" })}
         </div>
         <datalist id="join-cities">{cities.map((c) => <option key={c} value={c} />)}</datalist>
-        <button type="button" onClick={find} disabled={finding} className="mt-4 bg-gray-900 px-5 py-2.5 text-[15px] font-black text-white disabled:opacity-60">{finding ? "Searching…" : "🔎 Find my business"}</button>
+        <button type="button" onClick={find} disabled={finding} className="mt-4 rounded-full bg-gray-900 px-6 py-3 text-[15px] font-black text-white disabled:opacity-60">{finding ? "Searching…" : "🔎 Find my business"}</button>
         {matches && matches.length > 0 && !claimSlug && (
           <div className="mt-4 border-t pt-3">
             <p className="text-[14px] font-bold">Is one of these yours?</p>
@@ -100,7 +100,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
               {matches.map((m) => (
                 <li key={m.slug} className="flex flex-wrap items-center justify-between gap-2 bg-gray-50 p-3 text-[14.5px]">
                   <span><b>{m.name}</b> · {m.city}{m.address ? ` · ${m.address}` : ""}{m.phone ? ` · ${m.phone}` : ""}</span>
-                  <button type="button" onClick={() => { setClaimSlug(m.slug); setF((x) => ({ ...x, name: m.name, city: m.city, address: x.address || m.address || "", phone: x.phone || m.phone || "" })); }} className="border border-gray-900 px-3 py-1 text-[13px] font-bold">This is mine</button>
+                  <button type="button" onClick={() => { setClaimSlug(m.slug); setF((x) => ({ ...x, name: m.name, city: m.city, address: x.address || m.address || "", phone: x.phone || m.phone || "" })); }} className="rounded-full border border-gray-900 px-3 py-1 text-[13px] font-bold">This is mine</button>
                 </li>
               ))}
             </ul>
@@ -165,13 +165,13 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
         </label>
         {msg && <p className={`mt-4 p-3 text-[14.5px] font-semibold ${msg.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"}`}>{msg.text}</p>}
         {joined && reviewHref && (
-          <a href={reviewHref} className="mt-4 block border-2 border-gray-900 bg-amber-50 p-4 text-[15px] hover:bg-amber-100">
+          <a href={reviewHref} className="mt-4 block rounded-2xl border-2 border-gray-900 bg-amber-50 p-4 text-[15px] hover:bg-amber-100">
             <b className="block text-[17px]">★ How was listing with us?</b>
             <span className="text-gray-700">Two sentences about your experience help other {state} owners. Optional, takes a minute ›</span>
           </a>
         )}
         {joined && (
-          <div className="mt-4 border-2 border-gray-900 bg-white p-4 text-[14.5px]">
+          <div className="mt-4 rounded-2xl border-2 border-gray-900 bg-white p-4 text-[14.5px]">
             <p className="text-[17px] font-bold">Next: your own website, already built for you</p>
             <p className="mt-1 text-gray-700">When your listing is approved we build a free preview of your business website and email you the link. No card needed to see it.</p>
             <ul className="mt-2 list-disc pl-5 text-gray-700">
@@ -182,7 +182,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
             <p className="mt-2 font-semibold">Publish it only if you like it: $9 the first month, then $29/month, or $249/year. Premium puts you first in your city list.</p>
           </div>
         )}
-        <button disabled={busy} className="mt-4 w-full bg-gray-900 px-6 py-4 text-[17px] font-black uppercase tracking-wider text-white disabled:opacity-60">
+        <button disabled={busy} className="mt-4 w-full rounded-full bg-gray-900 px-6 py-4 shadow-lg transition hover:-translate-y-0.5 text-[17px] font-black uppercase tracking-wider text-white disabled:opacity-60">
           {busy ? "One moment…" : tier === "free" ? `Submit free listing` : `Continue to secure payment · ${tier === "spotlight" ? prices.spotlight : prices.home}`}
         </button>
         <p className="mt-2 text-center text-[13px] text-gray-500">Card payment by Stripe. We don&apos;t list adult services, cannabis or vape shops, weapons or gambling. {state} businesses only.</p>

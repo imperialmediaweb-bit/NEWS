@@ -72,30 +72,37 @@ export default async function OpenNow({ params, searchParams }: { params: { city
         title={<>Open now in {town}</>}
         sub={<p>{open.length.toLocaleString("en-US")} businesses are open right now, from the hours on their listings.</p>} />
       <div className="bg-[#f6f5f1]">
-        <main className="mx-auto max-w-[1000px] px-4 py-9">
-          <div className="flex flex-wrap gap-2">
-            <a href={`/directory/${params.city}/open-now`} className={`rounded-full border px-3 py-1.5 text-[14px] font-bold ${only ? "border-gray-300 bg-white" : "border-gray-900 bg-gray-900 text-white"}`}>All · {open.length}</a>
-            {cats.map((c) => <a key={c.slug} href={`/directory/${params.city}/open-now?c=${c.slug}`} className={`rounded-full border px-3 py-1.5 text-[14px] font-bold ${only === c.slug ? "border-gray-900 bg-gray-900 text-white" : "border-gray-300 bg-white"}`}>{c.icon} {c.name} · {byCat.get(c.slug)!.length}</a>)}
+        <main className="mx-auto max-w-[1160px] px-4 py-9">
+          <div className="sticky top-0 z-20 -mx-4 flex gap-2 overflow-x-auto bg-[#f6f5f1]/95 px-4 py-3 backdrop-blur [scrollbar-width:none]">
+            <a href={`/directory/${params.city}/open-now`} className={`shrink-0 rounded-full border px-3.5 py-1.5 text-[14px] font-bold ${only ? "border-gray-300 bg-white" : "border-gray-900 bg-gray-900 text-white"}`}>All · {open.length}</a>
+            {cats.map((c) => <a key={c.slug} href={`/directory/${params.city}/open-now?c=${c.slug}`} className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[14px] font-bold ${only === c.slug ? "border-gray-900 bg-gray-900 text-white" : "border-gray-300 bg-white"}`}>{c.icon} {c.name} · {byCat.get(c.slug)!.length}</a>)}
           </div>
           {!open.length && <p className="mt-8 rounded-2xl bg-white p-5 text-[16px] shadow-sm">Nothing with listed hours is open in {town} right now.</p>}
           {shown.map((c) => (
             <section key={c.slug} className="mt-8">
-              <h2 className="text-[21px] font-black">{c.icon} {c.name} open now</h2>
-              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-                {byCat.get(c.slug)!.slice(0, only ? 200 : 8).map(({ b, st }) => (
-                  <li key={b.id} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
-                    <a href={`/directory/listing/${b.slug}`} className="text-[16.5px] font-extrabold hover:underline">{b.name}</a>
-                    <p className="text-[13px] font-bold text-emerald-700">{st.label}</p>
-                    {b.address && <p className="text-[13px] text-gray-500">{b.address}</p>}
-                    {b.phone && <a href={`tel:${b.phone.replace(/[^\d+]/g, "")}`} className="mt-1 inline-block text-[14px] font-bold" style={{ color: acc }}>☎ {b.phone}</a>}
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="pf-display text-[24px] font-black md:text-[28px]"><span aria-hidden>{c.icon} </span>{c.name} open now <span className="font-sans text-[15px] font-bold text-gray-400">{byCat.get(c.slug)!.length}</span></h2>
+                {!only && byCat.get(c.slug)!.length > 9 && <a href={`/directory/${params.city}/open-now?c=${c.slug}`} className="shrink-0 text-[14px] font-bold hover:underline" style={{ color: acc }}>See all ›</a>}
+              </div>
+              <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {byCat.get(c.slug)!.slice(0, only ? 200 : 9).map(({ b, st }) => (
+                  <li key={b.id} className="group flex flex-col rounded-2xl bg-white p-4 shadow-[0_8px_24px_-14px_rgba(0,0,0,.18)] ring-1 ring-black/5 transition hover:-translate-y-0.5">
+                    <a href={`/directory/listing/${b.slug}`} className="pf-display text-[18px] font-black leading-snug decoration-2 underline-offset-4 hover:underline">{b.name}</a>
+                    {b.address && <p className="mt-0.5 truncate text-[13.5px] text-gray-500">{b.address}</p>}
+                    <div className="mt-3 flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[12.5px] font-bold text-emerald-800"><span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" /></span>{st.label}</span>
+                      {b.phone && <a href={`tel:${b.phone.replace(/[^\d+]/g, "")}`} className="shrink-0 rounded-full px-3 py-1 text-[13px] font-bold text-white" style={{ background: acc }}>Call</a>}
+                    </div>
                   </li>
                 ))}
               </ul>
-              {!only && byCat.get(c.slug)!.length > 8 && <p className="mt-2"><a href={`/directory/${params.city}/open-now?c=${c.slug}`} className="text-[14.5px] font-bold underline">All {byCat.get(c.slug)!.length} {c.name.toLowerCase()} open now ›</a></p>}
             </section>
           ))}
-          <section className="mt-10 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-            {faq.map(([q, a]) => <div key={q} className="mb-3"><h2 className="text-[16px] font-bold">{q}</h2><p className="text-[15px] text-gray-700">{a}</p></div>)}
+          <section className="mt-12">
+            <h2 className="pf-display text-[24px] font-black md:text-[28px]">Questions people ask</h2>
+            <div className="mt-4 divide-y divide-gray-200 rounded-2xl bg-white px-5 shadow-sm ring-1 ring-black/5">
+              {faq.map(([q, a]) => <details key={q} className="group py-4"><summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[16px] font-bold">{q}<span className="text-[20px] transition group-open:rotate-45" style={{ color: acc }}>+</span></summary><p className="mt-2 text-[15px] text-gray-700">{a}</p></details>)}
+            </div>
           </section>
           <OsmCredit />
         </main>

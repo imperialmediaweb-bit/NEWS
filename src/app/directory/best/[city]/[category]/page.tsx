@@ -2,13 +2,13 @@ import DirectoryNav from "@/components/directory/DirectoryNav";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteFromHeaders } from "@/lib/topic-page";
-import { bizHref, ratingOf, isSpotlight, rank, categoryPhoto } from "@/lib/directory";
+import { bizHref, rank, categoryPhoto } from "@/lib/directory";
 import { catBySlug } from "@/lib/directory-categories";
 import { mockupOf } from "@/config/design-cfg";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
-import { Crumbs, OsmCredit, Stars, PhotoHero } from "@/components/directory/parts";
+import { Crumbs, OsmCredit, PhotoHero, BizCard } from "@/components/directory/parts";
 
 /**
  * "Best {category} in {town} ({Month Year})": a ranking computed from data,
@@ -77,26 +77,13 @@ export default async function Best({ params }: { params: { city: string; categor
         <p className="mb-6 rounded-2xl bg-white p-4 text-[16px] leading-relaxed text-gray-800 shadow-sm ring-1 ring-black/5"><b>Short answer:</b> {answer}</p>
         <ol className="space-y-4">
           {list.map((b, i) => (
-            <li key={b.id} className={`best-row flex gap-4 rounded-3xl bg-white p-4 shadow-[0_10px_30px_-18px_rgba(0,0,0,.35)] md:p-5 ${i === 0 ? "ring-2 ring-amber-300" : "ring-1 ring-black/5"}`}>
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-[20px] font-black text-white shadow-md" style={{ background: i < 3 ? ["linear-gradient(145deg,#d4af37,#b08d1f)", "linear-gradient(145deg,#c0c4cc,#8f949c)", "linear-gradient(145deg,#c98b4f,#9a6233)"][i] : ink }}>{i + 1}</span>
-              <div className="min-w-0 flex-1">
-                <h2 className="text-[20px] font-extrabold leading-snug"><a href={bizHref(b)} className="hover:underline">{b.name}</a>{isSpotlight(b) && <span className="ml-2 align-middle text-[11px] font-black uppercase tracking-wider" style={{ color: acc }}>Featured</span>}</h2>
-                <p className="text-[13.5px] text-gray-500">{[b.address, b.city].filter(Boolean).join(", ")}</p>
-                <div className="mt-1"><Stars value={ratingOf(b)} count={b.rating_count} /></div>
-                {b.description && <p className="mt-1.5 line-clamp-2 text-[14.5px] text-gray-700">{b.description}</p>}
-                {(b.rating_count > 0 || b.claimed) && <div className="mt-2 flex flex-wrap items-center gap-2 text-[12.5px]">
-                  <span className="rounded bg-gray-900 px-2 py-0.5 font-black text-white" title="Express Score, 0-100">Express Score {b.express.total}</span>
-                  {b.express.parts.map((p) => <span key={p.label} className="rounded border border-gray-300 px-2 py-0.5 text-gray-600">{p.label}: {p.points}/{p.max}</span>)}
-                </div>}
-                <p className="mt-2 flex flex-wrap gap-4 text-[14px] font-bold">
-                  {b.phone && <a href={`tel:${b.phone.replace(/[^\d+]/g, "")}`} style={{ color: acc }}>☎ {b.phone}</a>}
-                  <a href={bizHref(b)} className="text-gray-700">Hours, map &amp; reviews ›</a>
-                </p>
-              </div>
+            <li key={b.id} className="relative pl-14 md:pl-16">
+              <span className="absolute left-0 top-6 z-10 grid h-11 w-11 shrink-0 md:h-12 md:w-12 place-items-center rounded-full text-[20px] font-black text-white shadow-md" style={{ background: i < 3 ? ["linear-gradient(145deg,#d4af37,#b08d1f)", "linear-gradient(145deg,#c0c4cc,#8f949c)", "linear-gradient(145deg,#c98b4f,#9a6233)"][i] : ink }}>{i + 1}</span>
+              <BizCard b={b} acc={acc} />
             </li>
           ))}
         </ol>
-        <section className="mt-10 bg-white p-5 shadow-sm">
+        <section className="mt-10 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-black/5">
           <h2 className="text-[18px] font-black">How we rank</h2>
           <p className="mt-2 text-[15px] text-gray-700">Each business gets a score from verified reader reviews (weighted, so a single 5-star review doesn&apos;t outrank many good ones) plus points for a complete, current listing: opening hours, phone, website, a description and a verified owner. Paid placement does not change this ranking. The list updates every time a review is published. Own one of these businesses? <a href="/directory/join" className="font-bold underline">Claim your listing free</a> and ask your customers for honest reviews.</p>
         </section>

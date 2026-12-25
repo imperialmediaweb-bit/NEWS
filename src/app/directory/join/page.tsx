@@ -29,15 +29,29 @@ export default async function JoinDirectory({ searchParams }: { searchParams: { 
     <>
       <Header site={site} />
       <DirectoryNav site={site} />
-      <AiReadyStrip acc={aiMock(site.slug)?.acc || "#b91c1c"} ink={aiMock(site.slug)?.ink || "#14213d"} siteName={site.name} />
-      <main className="mx-auto max-w-[920px] px-4 py-10">
-        <h1 className="text-[32px] font-black leading-tight md:text-[46px]">{b ? `Claim ${b.name}` : `Put your business on ${site.name}`}</h1>
-        <p className="mt-3 text-[17px] text-gray-700">Get found by {site.state} readers looking for local services. A free listing takes two minutes. <b>Business Spotlight</b> puts you at the top of your town&apos;s list for 12 months and publishes a profile article about your business, for a single payment.</p>
-        {searchParams.paid && <p className="mt-6 bg-green-50 p-5 text-[16px] font-semibold text-green-800">Thank you! Your payment went through. Your listing is upgraded now, and your Spotlight article goes live within 24 hours. We&apos;ll email you the link.</p>}
-        {searchParams.cancelled && <p className="mt-6 bg-amber-50 p-4 font-semibold text-amber-800">Payment cancelled. Nothing was charged.</p>}
-        {!searchParams.paid && <JoinForm siteName={site.name} state={site.state} cities={citiesOf(site.state).map(([n]) => n)} initial={initial || (pre as typeof initial)} prices={{ spotlight: usd(PRODUCTS.spotlight.cents), home: usd(PRODUCTS.spotlight_home.cents) }} />}
-        <GuideTestimonials siteSlug={site.slug} />
-      </main>
+      <section className="relative overflow-hidden text-white" style={{ background: `radial-gradient(900px 380px at 90% 0%, ${aiMock(site.slug)?.acc || "#b91c1c"}55, transparent 60%), ${aiMock(site.slug)?.ink || "#14213d"}` }}>
+        <div className="relative mx-auto max-w-[1000px] px-4 pb-24 pt-12 md:pt-16">
+          <p className="text-[12.5px] font-black uppercase tracking-[.22em] text-white/70">{site.name} · Business directory</p>
+          <h1 className="pf-display mt-3 text-[36px] font-black leading-[1.03] md:text-[56px]">{b ? <>Claim {b.name}</> : <>Put your business on {site.name}</>}</h1>
+          <p className="mt-4 max-w-[680px] text-[17px] leading-relaxed text-white/85">Get found by {site.state} readers, Google and AI assistants looking for local services. A free listing takes two minutes. <b className="text-white">Business Spotlight</b> puts you at the top of your town&apos;s list for 12 months and publishes a profile article, for a single payment.</p>
+          <div className="mt-6 flex flex-wrap gap-2.5">
+            {["✓ Free forever", "⏱ 2 minutes", "📞 Phone, hours, photos", "⭐ Reviews & quotes", "🤖 Read by ChatGPT"].map((t) => <span key={t} className="rounded-full bg-white/10 px-3.5 py-1.5 text-[13.5px] font-bold ring-1 ring-white/20">{t}</span>)}
+          </div>
+        </div>
+      </section>
+      <div className="bg-[#f6f5f1] pb-14">
+        <main className="relative mx-auto -mt-16 max-w-[1000px] px-4">
+          {searchParams.paid && <div className="rounded-3xl bg-white p-6 shadow-xl ring-1 ring-black/5 md:p-8"><p className="text-[40px]">🎉</p><h2 className="pf-display mt-1 text-[28px] font-black">Thank you! Your payment went through.</h2><p className="mt-2 text-[16.5px] text-gray-700">Your listing is upgraded now, and your Spotlight article goes live within 24 hours. We&apos;ll email you the link.</p></div>}
+          {searchParams.cancelled && <p className="mb-4 rounded-2xl bg-amber-50 p-4 font-semibold text-amber-800 shadow ring-1 ring-amber-200">Payment cancelled. Nothing was charged.</p>}
+          {!searchParams.paid && (
+            <div className="rounded-3xl bg-white p-5 shadow-[0_30px_80px_-30px_rgba(0,0,0,.35)] ring-1 ring-black/5 md:p-9">
+              <JoinForm siteName={site.name} state={site.state} cities={citiesOf(site.state).map(([n]) => n)} initial={initial || (pre as typeof initial)} prices={{ spotlight: usd(PRODUCTS.spotlight.cents), home: usd(PRODUCTS.spotlight_home.cents) }} />
+            </div>
+          )}
+          <div className="mt-8"><AiReadyStrip acc={aiMock(site.slug)?.acc || "#b91c1c"} ink={aiMock(site.slug)?.ink || "#14213d"} siteName={site.name} /></div>
+          <GuideTestimonials siteSlug={site.slug} />
+        </main>
+      </div>
       <Footer site={site} about={generateContent(site).footerAbout} />
     </>
   );
