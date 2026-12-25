@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
   const d = await loadDeal(Number(params.id), site.slug).catch(() => undefined);
   if (!d) return { title: "Coupon", robots: { index: false, follow: true } };
   return {
-    title: `${d.biz_name} Coupon: ${d.title}${d.code ? ` (code ${d.code})` : ""} | ${site.name}`,
+    title: `${d.biz_name} Coupon: ${d.title}${d.code ? ` (code ${d.code})` : ""}`,
     description: `${d.title} at ${d.biz_name}, ${d.city}. ${d.details ? d.details.slice(0, 110) + " " : ""}Valid until ${new Date(d.expires_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}. Printable coupon.`,
     alternates: { canonical: `https://${site.domain}/directory/coupon/${d.id}` },
     openGraph: { images: [{ url: `https://${site.domain}/api/directory/coupon-image?id=${d.id}`, width: 1200, height: 630 }] },

@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: { params: { city: string } })
   const deals = await liveDeals(site.slug, { city: params.city, limit: 20 }).catch(() => []);
   const town = deals[0]?.city || params.city.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
   return {
-    title: `Coupons and Deals in ${town}, ${site.state} | ${site.name}`,
+    title: `Coupons and Deals in ${town}, ${site.state}`,
     description: deals.length ? `${deals.length} current ${deals.length === 1 ? "coupon" : "coupons"} from ${town} businesses: ${deals.slice(0, 3).map((d) => d.biz_name).join(", ")}. Printable, with the code.` : `Coupons from ${town} businesses on ${site.name}.`,
     alternates: { canonical: `https://${site.domain}/directory/deals/${params.city}` },
     robots: deals.length ? undefined : { index: false, follow: true },
