@@ -67,6 +67,7 @@ export const DIR_CATEGORIES: DirCategory[] = [
   { slug: "tire-shops", name: "Tire Shops", one: "tire shop", group: "Auto", schema: "TireShop", osm: ["shop=tyres"], icon: "🛞" },
   { slug: "car-washes", name: "Car Washes", one: "car wash", group: "Auto", schema: "AutoWash", osm: ["amenity=car_wash"], icon: "🧽" },
   { slug: "auto-body", name: "Auto Body Shops", one: "body shop", group: "Auto", schema: "AutoBodyShop", osm: ["craft=car_painter", "shop=car_repair_body"], icon: "🚗" },
+  { slug: "auto-detailing", name: "Auto Detailing, Tint & Wraps", one: "auto detailing and tint shop", group: "Auto", schema: "AutomotiveBusiness", osm: [], icon: "✨" },
   { slug: "towing", name: "Towing", one: "towing company", group: "Auto", schema: "AutomotiveBusiness", osm: ["service=towing", "office=towing"], icon: "🛻" },
   { slug: "car-rental", name: "Car Rental", one: "car rental", group: "Auto", schema: "AutoRental", osm: ["amenity=car_rental"], icon: "🔑" },
   { slug: "bike-shops", name: "Bike & E-Scooter Shops", one: "bike shop", group: "Auto", schema: "BicycleStore", osm: ["shop=bicycle"], icon: "🚲" },
