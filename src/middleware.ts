@@ -339,6 +339,7 @@ export function middleware(req: NextRequest) {
   // identical for all visitors, so let the edge serve them for 10 minutes
   // and keep serving stale copies for an hour while revalidating.
   const isPrivatePath =
+    (pathname.startsWith("/guide/") && pathname.endsWith("/advertise")) ||
     pathname.startsWith("/admin") ||
     pathname.startsWith("/api/") ||
     pathname.startsWith("/_next/") ||
