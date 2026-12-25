@@ -99,6 +99,11 @@ export default async function Coupon({ params, searchParams }: { params: { id: s
           <a href={`/directory/coupon/${d.id}?n=4`} className={`rounded-full px-4 py-2.5 text-[14px] font-bold ring-1 ${four ? "bg-gray-900 text-white ring-gray-900" : "bg-white ring-gray-300"}`}>4 per page (cut out)</a>
           <span className="text-[13.5px] text-gray-500">Tip: choose “Save as PDF” in the print window to keep a copy.</span>
         </div>
+        <div className="mt-4 rounded-xl bg-white p-4 text-[14.5px] leading-relaxed text-gray-700 ring-1 ring-black/10 print:hidden">
+          <b className="text-gray-900">How to use it.</b> In store: show this page on your phone or print it. Online: enter the code at checkout on the business&rsquo;s website.
+          Valid until {new Date(d.expires_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}, under the conditions shown.
+          Offered by {d.biz_name}; the discount is given by the business.
+        </div>
       </div>
       <main className="mx-auto max-w-[900px] px-4 pb-10 print:max-w-none print:p-0">
         {four ? <div className="grid grid-cols-2 gap-4 print:gap-3">{[0, 1, 2, 3].map((i) => <div key={i}>{card(true)}</div>)}</div> : card(false)}

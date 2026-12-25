@@ -17,6 +17,16 @@ export default function DealForm({ slug, price, siteName, accent }: { slug: stri
   const input = "mt-1 w-full border border-gray-300 bg-white px-3 py-2.5 text-[16px] focus:border-gray-900 focus:outline-none";
   return (
     <form onSubmit={submit} className="mt-6 grid gap-4 bg-white p-6 shadow-sm md:grid-cols-2">
+      <div className="rounded-xl bg-gray-50 p-4 text-[14.5px] leading-relaxed text-gray-700 ring-1 ring-black/5 md:col-span-2">
+        <b className="block text-[15.5px] text-gray-900">How coupons work</b>
+        <ol className="mt-1 list-decimal space-y-0.5 pl-5">
+          <li>Write your offer and its conditions.</li>
+          <li>Choose where it&rsquo;s used: in store, online, or both.</li>
+          <li>You get a code for free, or use your own code ($19).</li>
+          <li>Customers show it at the counter, print it, or enter the code on your website.</li>
+          <li>By posting a coupon you agree to honor it while it runs, under the conditions you wrote.</li>
+        </ol>
+      </div>
       <label className="text-[14px] font-bold md:col-span-2">The deal, in a few words<input data-voice value={f.title || ""} onChange={set("title")} maxLength={90} required className={input} placeholder="20% off any oil change" /></label>
       <div className="md:col-span-2"><p className="text-[14px] font-bold">Where can customers use it?</p>
         <div className="mt-1.5 flex flex-wrap gap-2">{["In store", "Online", "In store and online"].map((w) => (
