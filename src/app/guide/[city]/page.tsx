@@ -9,7 +9,7 @@ import AskCity from "@/components/city-guide/AskCity";
 import Places from "@/components/city-guide/Places";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { mockupOf, shade } from "@/config/design-cfg";
-import { guideFor, partnerLinks, priceOf, usd, mapUrl } from "@/lib/city-guides";
+import { guideFor, partnerLinks, priceOf, usd, mapUrl, guideTopics } from "@/lib/city-guides";
 import { guideSponsor, guideBanners } from "@/lib/guide-ads";
 import GuideAdView, { OpenSpot } from "@/components/city-guide/GuideAd";
 import type { Row } from "@/lib/city-guides/types";
@@ -113,6 +113,11 @@ export default async function CityGuidePage({ params }: { params: { city: string
           <DirBannerView site={site.slug} city={g.slug} acc={acc} className="mt-8" />
         </section>
 
+        {!!guideTopics(g).length && (
+          <nav className="cg-wrap cg-topics" aria-label={`${g.name} pages`} style={{ paddingTop: 40 }}>
+            {guideTopics(g).map((t) => <a key={t.slug} href={`/guide/${g.slug}/${t.slug}`}><b>{t.label}</b>{t.about.replace(/^./, (x) => x.toUpperCase())}</a>)}
+          </nav>
+        )}
         <section id="see" className="cg-wrap">
           <h2>Things to do in {g.name}, with prices</h2>
           <p className="cg-lead">Every price shown was read on the official page on {g.checked}. Where a price changes by date, we say so.</p>

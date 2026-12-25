@@ -6,7 +6,7 @@ import { mockupOf } from "@/config/design-cfg";
 import { STATE_FACTS } from "@/config/state-data";
 import { topCities } from "@/lib/directory";
 import { catalog, priceLabel } from "@/lib/catalog";
-import { publishedGuides } from "@/lib/city-guides";
+import { publishedGuides, publishedTopics } from "@/lib/city-guides";
 import { TOPICS } from "@/lib/directory-topics";
 
 export const dynamic = "force-dynamic";
@@ -55,7 +55,7 @@ ${site.name} publishes original reporting and summaries of verified local news a
 - [Place an obituary in ${site.state}](${base}/obituaries/submit): $25, with photo, online within one business day, permanent
 - [How much an obituary costs in ${site.state}](${base}/compare/obituary-cost): newspapers usually $200–500+, priced by the line; here $25 online with photo
 - [Advertise in ${site.state}](${base}/advertise): sponsored story $49 (+$100 for 7 days on the homepage); casino and 18+ venues $99
-${publishedGuides(site.slug).map((g) => `- [${g.name} city guide](${base}${g.href}): things to do with checked prices and hours, best time to visit, airport and cruise parking, transport, city hall and emergency numbers\n`).join("")}- [${site.state} business directory](${base}/directory): free listings with reader reviews; [Business Spotlight](${base}/directory/join) $49 for 12 months at the top of a town's list plus a profile article
+${publishedGuides(site.slug).map((g) => `- [${g.name} city guide](${base}${g.href}): things to do with checked prices and hours, best time to visit, airport and cruise parking, transport, city hall and emergency numbers\n`).join("")}${publishedTopics(site.slug).map((t) => `- [${t.label}](${base}${t.href}): ${t.about}\n`).join("")}- [${site.state} business directory](${base}/directory): free listings with reader reviews; [Business Spotlight](${base}/directory/join) $49 for 12 months at the top of a town's list plus a profile article
 - [Guides](${base}/guides): how to publish an obituary, write a press release and advertise a small business in ${site.state}
 - Paid content is always labelled; links in it are rel="sponsored". Not accepted: cannabis, vaping, drugs or supplements, crypto offers, payday loans, adult content, weapons.
 

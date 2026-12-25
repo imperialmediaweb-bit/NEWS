@@ -6,6 +6,7 @@ import { citiesOf } from "@/lib/local-data";
 import { siteStories } from "@/lib/related-stories";
 import { ensureSubmissionsTable } from "@/lib/submissions";
 import { SpecialPage } from "@/lib/special-page";
+import { publishedTopics } from "@/lib/city-guides";
 
 /**
  * "Things to do in {City} this weekend": the paper's own recent stories about
@@ -18,6 +19,7 @@ const EVENT = "(festival|fair|concert|parade|market|show|exhibit|museum|things t
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const patternFor = (city: string) => `(\\m${esc(city)}\\M.*\\m${EVENT}|\\m${EVENT}.*\\m${esc(city)}\\M)`;
 
+const guidePage = (siteSlug: string, city: string) => publishedTopics(siteSlug).find((t) => t.href === `/guide/${city}/this-weekend`)?.href;
 function cityFrom(slug: string) {
   const site = siteFromHeaders();
   const c = citiesOf(site.state).find(([n]) => slugOf(n) === slug);
@@ -31,7 +33,7 @@ export async function generateMetadata({ params }: { params: { city: string } })
   return {
     title: `Things to Do in ${city} This Weekend`,
     description: `Events in ${city}, ${site.state} this weekend: festivals, concerts, markets, holiday events and community happenings, from ${site.name}.`,
-    alternates: { canonical: `https://${site.domain}/things-to-do/${params.city}` },
+    alternates: { canonical: `https://${site.domain}${guidePage(site.slug, params.city) || `/things-to-do/${params.city}`}` },
     robots: n >= 3 ? undefined : { index: false, follow: true },
   };
 }
@@ -62,6 +64,7 @@ export default async function CityWeekend({ params }: { params: { city: string }
         [`Are these events free?`, `Some are and some are not. Each story and listing gives the details the organizer published; confirm prices with them directly.`],
       ]}
     >
+      {guidePage(site.slug, params.city) && <p className="text-[18px] font-bold"><a className="underline" href={guidePage(site.slug, params.city)}>See this weekend&apos;s events day by day in the {city} Express Guide</a></p>}
       {events.length > 0 && (
         <section>
           <h2 className="text-[24px] font-black">Sent in by {city} organizers</h2>

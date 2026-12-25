@@ -6,6 +6,14 @@ export const guideFor = (siteSlug: string, city: string) => GUIDES.find((g) => g
 /** The guides a paper shows in its menu, footer, sitemap and llms.txt. */
 export const publishedGuides = (siteSlug: string) => GUIDES.filter((g) => g.siteSlug === siteSlug && g.published).map((g) => ({ name: g.name, href: `/guide/${g.slug}` }));
 
+/** Sub-pages a guide has facts for, each built on one thing people search. */
+export const guideTopics = (g: CityGuide) => [
+  ...(g.calendar ? [{ slug: "this-weekend", menu: "This weekend", label: `Things to do in ${g.name} this weekend`, about: "events by day from the official calendar, weather and what is open" }] : []),
+  ...(g.free ? [{ slug: "free", menu: "Free", label: `Free things to do in ${g.name}`, about: "free places, free days and what is not free" }] : []),
+  ...(g.cruise ? [{ slug: "cruise-parking", menu: "Cruise parking", label: `${g.name} cruise port parking`, about: "official garage, nearby lots with prices, terminals and who parks free" }] : []),
+];
+export const publishedTopics = (siteSlug: string) => GUIDES.filter((g) => g.siteSlug === siteSlug && g.published).flatMap((g) => guideTopics(g).map((t) => ({ ...t, href: `/guide/${g.slug}/${t.slug}` })));
+
 export const usd = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
 export const priceOf = (p: Place) => (p.adult === null ? "Check price" : p.adult === 0 ? "Free" : `${p.from ? "from " : ""}${usd(p.adult)}`);
 export const mapUrl = (q: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;

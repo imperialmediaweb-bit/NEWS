@@ -23,4 +23,17 @@ export type CityGuide = {
   /** Normal high °F, low °F and inches of rain per month, January first, with the source page. */
   climate?: { months: Array<[number, number, number]>; best: string; url: string };
   faqs: Array<[string, string]>;
+  /** Official events calendar with schema.org Event data: turns on /this-weekend. */
+  calendar?: { name: string; url: string };
+  weekly?: Array<{ day: number; name: string; when: string; text: string; url: string }>;
+  /** Extra facts for /free: more free places, free on the right day, and what is not free after all. */
+  free?: { more: Row[]; days: Row[]; not: Array<[string, string]>; faqs: Array<[string, string]> };
+  /** Facts for /cruise-parking. A price nobody publishes stays out. */
+  cruise?: {
+    port: string; checked: string; answer: string;
+    garage: Row[]; terminals: Row[];
+    /** advance prices by number of nights, as listed by the lot */
+    lot: { name: string; url: string; note: string; nights: Array<[number, number, number]> };
+    other: Row[]; exempt: string[]; steps: Array<[string, string]>; faqs: Array<[string, string]>;
+  };
 };
