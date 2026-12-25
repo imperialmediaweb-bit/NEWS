@@ -9,19 +9,31 @@ import PrintButton from "@/components/directory/PrintButton";
 
 /** Printable coupon for a live (paid) deal: 1 large or 4 per letter page, with a QR to the listing. */
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { robots: { index: false, follow: true }, title: "Printable coupon" };
+async function loadDeal(id: number, siteSlug: string) {
+  if (!Number.isInteger(id) || id <= 0) return undefined;
+  await dirSchema();
+  const { rows } = await pool.query(`SELECT d.id, d.title, d.details, d.code, d.expires_at, b.name AS biz_name, b.slug AS biz_slug, b.address, b.city, b.city_slug, b.phone, b.logo_url, b.photo_url, b.website, d.created_at
+    FROM business_deals d JOIN businesses b ON b.id = d.business_id
+    WHERE d.id = $1 AND d.site_slug = $2 AND d.status = 'live' AND d.expires_at >= current_date AND b.status = 'active'`, [id, siteSlug]);
+  return rows[0] as Row | undefined;
+}
+export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+  const site = siteFromHeaders();
+  const d = await loadDeal(Number(params.id), site.slug).catch(() => undefined);
+  if (!d) return { title: "Coupon", robots: { index: false, follow: true } };
+  return {
+    title: `${d.biz_name} Coupon: ${d.title}${d.code ? ` (code ${d.code})` : ""} | ${site.name}`,
+    description: `${d.title} at ${d.biz_name}, ${d.city}. ${d.details ? d.details.slice(0, 110) + " " : ""}Valid until ${new Date(d.expires_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}. Printable coupon.`,
+    alternates: { canonical: `https://${site.domain}/directory/coupon/${d.id}` },
+    openGraph: { images: [{ url: `https://${site.domain}/api/directory/coupon-image?id=${d.id}`, width: 1200, height: 630 }] },
+  };
+}
 
-type Row = { id: number; title: string; details: string | null; code: string | null; expires_at: string; biz_name: string; biz_slug: string; address: string | null; city: string; phone: string | null; logo_url: string | null; photo_url: string | null; website: string | null; created_at: string };
+type Row = { id: number; title: string; details: string | null; code: string | null; expires_at: string; biz_name: string; biz_slug: string; address: string | null; city: string; city_slug: string; phone: string | null; logo_url: string | null; photo_url: string | null; website: string | null; created_at: string };
 
 export default async function Coupon({ params, searchParams }: { params: { id: string }; searchParams: { n?: string } }) {
   const site = siteFromHeaders();
-  const id = Number(params.id);
-  if (!Number.isInteger(id) || id <= 0) notFound();
-  await dirSchema();
-  const { rows } = await pool.query(`SELECT d.id, d.title, d.details, d.code, d.expires_at, b.name AS biz_name, b.slug AS biz_slug, b.address, b.city, b.phone, b.logo_url, b.photo_url, b.website, d.created_at
-    FROM business_deals d JOIN businesses b ON b.id = d.business_id
-    WHERE d.id = $1 AND d.site_slug = $2 AND d.status = 'live' AND d.expires_at >= current_date AND b.status = 'active'`, [id, site.slug]);
-  const d = rows[0] as Row | undefined;
+  const d = await loadDeal(Number(params.id), site.slug);
   if (!d) notFound();
   const m = mockupOf(site.slug);
   const ink = m?.ink || "#14213d", acc = m?.acc || site.accent || "#b91c1c";
@@ -77,9 +89,10 @@ export default async function Coupon({ params, searchParams }: { params: { id: s
 
   return (
     <div className="min-h-screen bg-[#f6f5f1] print:bg-white">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Offer", name: d.title, description: d.details || d.title, url: `https://${site.domain}/directory/coupon/${d.id}`, validThrough: new Date(d.expires_at).toISOString().slice(0, 10), offeredBy: { "@type": "LocalBusiness", name: d.biz_name, address: [d.address, d.city].filter(Boolean).join(", "), telephone: d.phone || undefined, url }, ...(d.code ? { serialNumber: d.code } : {}) }) }} />
       <style>{`@media print{@page{size:letter;margin:.4in}.coupon{break-inside:avoid}}`}</style>
       <div className="mx-auto max-w-[900px] px-4 py-6 print:hidden">
-        <a href={`/directory/listing/${d.biz_slug}`} className="text-[14px] font-bold hover:underline">‹ {d.biz_name}</a>
+        <p className="text-[14px] font-bold"><a href={`/directory/listing/${d.biz_slug}`} className="hover:underline">‹ {d.biz_name}</a> · <a href={`/directory/deals/${d.city_slug}`} className="hover:underline">More coupons in {d.city}</a></p>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <PrintButton className="rounded-full px-6 py-3 text-[15px] font-black text-white shadow" style={{ background: acc }} />
           <a href={`/directory/coupon/${d.id}`} className={`rounded-full px-4 py-2.5 text-[14px] font-bold ring-1 ${four ? "bg-white ring-gray-300" : "bg-gray-900 text-white ring-gray-900"}`}>1 per page</a>

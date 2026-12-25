@@ -37,6 +37,11 @@ export async function GET(req: NextRequest) {
     for (const c of cc) urls.push(`${base}/directory/${c.city_slug}/${c.category}`);
     for (const c of cc) if (c.n >= 5 && c.reviewed >= 3) urls.push(`${base}/directory/best/${c.city_slug}/${c.category}`);
     for (const b of biz) urls.push(`${base}/directory/listing/${b.slug}`);
+    // coupons: the deals page, each town with a live coupon, each live coupon
+    const { rows: dl } = await pool.query(`SELECT d.id, b.city_slug FROM business_deals d JOIN businesses b ON b.id = d.business_id WHERE d.site_slug = $1 AND d.status = 'live' AND d.expires_at >= current_date AND b.status = 'active'`, [site.slug]).catch(() => ({ rows: [] as { id: number; city_slug: string }[] }));
+    urls.push(`${base}/directory/deals`);
+    for (const c of Array.from(new Set(dl.map((x: { city_slug: string }) => x.city_slug)))) urls.push(`${base}/directory/deals/${c}`);
+    for (const x of dl) urls.push(`${base}/directory/coupon/${(x as { id: number }).id}`);
     // Spanish profiles with a translated description
     if (esOn(site.stateAbbr)) for (const b of biz) if (b.has_text) urls.push(`${base}/directory/listing/${b.slug}/es`);
     // Readers' Choice: the state page and each town with a contest

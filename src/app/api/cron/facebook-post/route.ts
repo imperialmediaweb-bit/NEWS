@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
-import { ensureSchema, rolloutNextPage, postArticleToFacebookPage, postToPage, ArticleForFb } from "@/lib/facebook";
+import { ensureSchema, rolloutNextPage, postArticleToFacebookPage, postToPage, postPhotoToPage, ArticleForFb } from "@/lib/facebook";
 import { brandNextPage } from "@/lib/fb-branding";
 import { catBySlug } from "@/lib/directory-categories";
 import { sites } from "@/config/sites";
@@ -83,6 +83,34 @@ function isSensitiveContent(title: string, excerpt: string | null): boolean {
  * the same one within 90 days), else, at most weekly, the guide itself. A plain fact line and a link,
  * nothing that asks for likes or shares.
  */
+async function postCouponPhoto(page: PageRow, siteSlug: string): Promise<{ ok: boolean; reason: string; details?: unknown } | null> {
+  const site = sites[siteSlug];
+  if (!site) return null;
+  await query(`ALTER TABLE facebook_posts ADD COLUMN IF NOT EXISTS business_id INTEGER, ADD COLUMN IF NOT EXISTS kind VARCHAR(20), ADD COLUMN IF NOT EXISTS deal_id INTEGER`);
+  const { rows: today } = await query(`SELECT 1 FROM facebook_posts WHERE page_id = $1 AND kind = 'coupon' AND status = 'success' AND posted_at > NOW() - INTERVAL '20 hours' LIMIT 1`, [page.page_id]);
+  if (today[0]) return null;
+  const { rows } = await query(
+    `SELECT d.id, d.title, d.code, d.expires_at, b.id AS business_id, b.name, b.city FROM business_deals d JOIN businesses b ON b.id = d.business_id
+      WHERE d.site_slug = $1 AND d.status = 'live' AND d.expires_at >= current_date + 2 AND b.status = 'active'
+        AND NOT EXISTS (SELECT 1 FROM facebook_posts fp WHERE fp.kind = 'coupon' AND fp.deal_id = d.id AND fp.page_id = $2 AND fp.status = 'success')
+      ORDER BY d.created_at ASC LIMIT 1`, [siteSlug, page.page_id]);
+  const d = rows[0] as { id: number; title: string; code: string | null; expires_at: string; business_id: number; name: string; city: string } | undefined;
+  if (!d) return null;
+  const until = new Date(d.expires_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  const msg = `🏷️ ${d.name} in ${d.city}: ${d.title}${d.code ? ` with code ${d.code}` : ""}. Valid until ${until}.\n\nPrint the coupon or show it on your phone: https://${site.domain}/directory/coupon/${d.id}`;
+  const rec = (status: "success" | "error", postId: string | null, err: string | null) =>
+    query(`INSERT INTO facebook_posts (deal_id, business_id, kind, site_slug, page_id, fb_post_id, status, error) VALUES ($1, $2, 'coupon', $3, $4, $5, $6, $7)`, [d.id, d.business_id, siteSlug, page.page_id, postId, status, err]);
+  try {
+    const r = await postPhotoToPage(page.page_id, page.access_token, `https://${site.domain}/api/directory/coupon-image?id=${d.id}`, msg);
+    await rec("success", r.post_id, null);
+    return { ok: true, reason: "posted_coupon", details: { post_id: r.post_id } };
+  } catch (e) {
+    const m = e instanceof Error ? e.message : String(e);
+    await rec("error", null, m);
+    return { ok: false, reason: "post_failed", details: m };
+  }
+}
+
 async function postDirectoryPromo(page: PageRow, siteSlug: string): Promise<{ ok: boolean; reason: string; details?: unknown } | null> {
   await query(`ALTER TABLE facebook_posts ADD COLUMN IF NOT EXISTS business_id INTEGER, ADD COLUMN IF NOT EXISTS kind VARCHAR(20)`);
   const site = sites[siteSlug];
@@ -210,6 +238,13 @@ async function postOneArticleForSite(siteSlug: string, maxPerHour: number): Prom
   }
   if ((used.today || 0) >= MAX_PER_DAY) {
     return { ok: false, reason: `daily_quota_reached (${used.today}/${MAX_PER_DAY})` };
+  }
+
+  // Coupons (owner's call, Dec 2026): a new live coupon goes out once, as a photo post (the coupon
+  // picture), at most one a day, after the day's first news story.
+  if ((used.today || 0) >= 1) {
+    const c = await postCouponPhoto(page, siteSlug).catch(() => null);
+    if (c) return c;
   }
 
   // Owner's call: only news stories on the pages (each with a photo, the
