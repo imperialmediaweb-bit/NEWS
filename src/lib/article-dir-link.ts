@@ -1,5 +1,6 @@
 import pool from "@/lib/db";
 import { catBySlug } from "@/lib/directory-categories";
+import { guideFor, pageFor } from "@/lib/city-guides";
 
 /**
  * A story about a town gets one useful link into that town's business guide:
@@ -94,4 +95,19 @@ async function rateBox(siteSlug: string, citySlug: string, title: string, conten
     const now = b.rating_count ? ` Rated ${(b.rating_sum / b.rating_count).toFixed(1)} by ${b.rating_count} reader${b.rating_count === 1 ? "" : "s"}.` : " Be the first to review it.";
     return `\n<aside class="pr-offer"><b>Know ${e(b.name)}?</b> Rate it: ${stars}<br><span style="font-size:14px">Your review helps your neighbors.${now} <a href="/directory/listing/${b.slug}">See its page</a></span></aside>`;
   }).join("");
+}
+
+/**
+ * A story about a town with a city guide gets one link into it: the page the headline is about
+ * (Gasparilla, the airport, manatees...), or the guide itself. After bad news only the guide itself is offered.
+ */
+export function guideLinkBox(siteSlug: string, place: string | null, title: string): string {
+  const named = /\b(tampa)\b/i.exec(title)?.[1] || (/\b(gasparilla|ybor city)\b/i.test(title) ? "tampa" : "");
+  const g = guideFor(siteSlug, (place || named).toLowerCase().replace(/[^a-z0-9]+/g, "-"));
+  if (!g?.published) return "";
+  const grim = /\b(kill\w*|dead|dies|died|death|shoot\w*|shot|stab\w*|murder\w*|homicide|crash\w*|drown\w*|assault\w*|arrest\w*|charged|rape\w*|victim\w*|missing|fatal\w*|hurricane|evacuat\w*)\b/i.test(title);
+  const p = grim ? null : pageFor(g, title), e = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return p && !["adults", "indoor"].includes(p.slug)
+    ? `\n<aside class="pr-offer"><b>${e(p.label)}:</b> ${e(p.about)}. <a href="/guide/${g.slug}/${p.slug}">Open the page in the ${e(g.name)} Express Guide ›</a></aside>`
+    : `\n<aside class="pr-offer"><b>${e(g.name)} Express Guide:</b> transport, parking, city hall and emergency numbers, and what is on. <a href="/guide/${g.slug}">Open the guide ›</a></aside>`;
 }

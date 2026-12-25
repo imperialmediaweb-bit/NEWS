@@ -52,7 +52,7 @@ async function paintCovers() {
     try {
       const res = await fetch("https://api.openai.com/v1/images/generations", {
         method: "POST", headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: process.env.KIT_IMAGE_MODEL || "gpt-image-2", prompt: packPrompt(r, r.site_slug), size: "1536x1024", quality: process.env.BOTW_PAINT_QUALITY || "medium", n: 1 }),
+        body: JSON.stringify({ model: process.env.KIT_IMAGE_MODEL || "gpt-image-2.5-flare", prompt: packPrompt(r, r.site_slug), size: "1536x1024", quality: process.env.BOTW_PAINT_QUALITY || "medium", n: 1 }),
         signal: AbortSignal.timeout(240000),
       });
       const j = (await res.json().catch(() => ({}))) as { data?: Array<{ b64_json?: string }> };

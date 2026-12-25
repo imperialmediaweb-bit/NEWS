@@ -39,7 +39,7 @@ export async function makePack(businessId: number) {
     if (!key) throw new Error("OPENAI_API_KEY not set");
     const res = await fetch("https://api.openai.com/v1/images/generations", {
       method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: process.env.KIT_IMAGE_MODEL || "gpt-image-2", prompt: packPrompt(b, b.site_slug), size: "1536x1024", quality: process.env.PHOTO_PACK_QUALITY || "medium", n: 1 }),
+      body: JSON.stringify({ model: process.env.KIT_IMAGE_MODEL || "gpt-image-2.5-flare", prompt: packPrompt(b, b.site_slug), size: "1536x1024", quality: process.env.PHOTO_PACK_QUALITY || "medium", n: 1 }),
       signal: AbortSignal.timeout(240000),
     });
     const j = (await res.json().catch(() => ({}))) as { data?: Array<{ b64_json?: string }>; error?: { message?: string } };

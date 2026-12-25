@@ -137,7 +137,7 @@ export async function makeAiCover(slug: string, stateName: string): Promise<Buff
   const prompt = `Photorealistic wide editorial photograph for the ${stateName} local news brand cover: ${scene}. The setting must be clearly and recognizably ${stateName}. Natural light, documentary style, real people, no text, no letters, no logos, no watermarks. Leave calmer, less busy space on the left third.`;
   const res = await fetch("https://api.openai.com/v1/images/generations", {
     method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: process.env.KIT_IMAGE_MODEL || "gpt-image-2", prompt, size: "1536x1024", quality: "medium", n: 1 }),
+    body: JSON.stringify({ model: process.env.KIT_IMAGE_MODEL || "gpt-image-2.5-flare", prompt, size: "1536x1024", quality: "medium", n: 1 }),
   });
   const j = (await res.json().catch(() => ({}))) as { data?: Array<{ b64_json?: string }>; error?: { message?: string } };
   const b64 = j.data?.[0]?.b64_json;

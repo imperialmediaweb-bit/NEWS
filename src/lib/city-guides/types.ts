@@ -9,7 +9,34 @@ export type Place = {
   /** a real, licensed photo with its credit */
   photo?: { src: string; credit: string; url: string };
 };
+/** One section of a data-driven page. Two `half` blocks in a row sit side by side. */
+export type Block = {
+  h: string; half?: boolean; lead?: string; rows?: Row[]; steps?: Array<[string, string]>; bullets?: string[]; list?: Array<[string, string]>;
+  /** stops along a walk: name, distance, what is there */
+  stops?: Array<[string, string, string]>;
+  table?: { head: string[]; rows: string[][]; caption: string };
+};
+/** A page built on one thing people search. Every figure comes from a page linked on it. */
+export type TopicPage = {
+  slug: string; menu: string; label: string; about: string; title: string; description: string; h1: string; small: string; img: string; checked: string;
+  /** the direct answer in two or three sentences, readable on its own */
+  answer: string;
+  facts: Array<[string, string]>;
+  widget?: { kind: "parking" } | { kind: "water"; stations: Array<[string, string]>; warmAt?: number } | { kind: "countdown"; date: string; name: string };
+  blocks: Block[];
+  /** businesses from our directory around a point */
+  near?: { title: string; lead: string; lat: number; lon: number; miles: number; cats: string[] };
+  /** schema.org events on fixed dates */
+  events?: Array<{ name: string; start: string; end: string; place: string; address: string; url: string; organizer: string }>;
+  /** the thing the page is about, for schema.org */
+  about_ld?: Record<string, unknown>;
+  /** words in a question or a headline that point to this page */
+  match: string; faqs: Array<[string, string]>; sources: Array<[string, string]>;
+};
 export type CityGuide = {
+  pages?: TopicPage[];
+  /** garages for the airport parking calculator: name, price per 24 hours, note; taxi = flat fare one way */
+  parking?: { garages: Array<[string, number, string]>; taxi: number; url: string };
   slug: string; name: string; siteSlug: string; state: string; abbr: string; county: string; lat: number; lon: number; checked: string;
   /** false: reachable by link only, noindex, in no sitemap or menu */
   published: boolean;

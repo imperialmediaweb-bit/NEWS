@@ -36,12 +36,12 @@ Absolutely no text, no letters, no numbers, no words, no logos, no QR codes, no 
 }
 
 /** Ask OpenAI for one piece and keep it in R2. */
-export async function makeKitArt(siteSlug: string, piece: KitPiece, quality = "high"): Promise<string> {
+export async function makeKitArt(siteSlug: string, piece: KitPiece, quality = "medium"): Promise<string> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) throw new Error("OPENAI_API_KEY not set");
   const res = await fetch("https://api.openai.com/v1/images/generations", {
     method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: process.env.KIT_IMAGE_MODEL || "gpt-image-2", prompt: kitPrompt(siteSlug, piece), size: KIT_PIECES[piece].size, quality, n: 1 }),
+    body: JSON.stringify({ model: process.env.KIT_IMAGE_MODEL || "gpt-image-2.5-flare", prompt: kitPrompt(siteSlug, piece), size: KIT_PIECES[piece].size, quality, n: 1 }),
   });
   const j = (await res.json().catch(() => ({}))) as { data?: Array<{ b64_json?: string }>; error?: { message?: string } };
   const b64 = j.data?.[0]?.b64_json;

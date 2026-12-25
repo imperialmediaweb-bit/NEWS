@@ -29,6 +29,17 @@ export async function GET(req: NextRequest) {
         AND source_info ~* '${AI}'
       ORDER BY at DESC`, [String(days)]).catch(() => ({ rows: [] as Record<string, unknown>[] }));
 
+  // city guide pages, by where the reader came from
+  const guide = await pool.query(
+    `SELECT s.slug AS site, split_part(split_part(v.path, '?', 1), '#', 1) AS page,
+            COUNT(*) FILTER (WHERE v.referrer ~* '${AI}')::int AS ai,
+            COUNT(*) FILTER (WHERE v.referrer ~* 'google\\.' AND v.referrer !~* '${AI}')::int AS google,
+            COUNT(*) FILTER (WHERE v.referrer ~* '(bing|duckduckgo|yahoo)\\.' AND v.referrer !~* '${AI}')::int AS other_search,
+            COUNT(*)::int AS total
+       FROM page_views v LEFT JOIN sites s ON s.id = v.site_id
+      WHERE v.created_at > now() - ($1 || ' days')::interval AND v.is_bot = false AND v.path LIKE '/guide/%'
+      GROUP BY 1, 2 ORDER BY total DESC LIMIT 100`, [String(days)]).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+
   const bySource: Record<string, number> = {};
   for (const r of visits.rows as { source: string; n: number }[]) bySource[r.source.toLowerCase()] = (bySource[r.source.toLowerCase()] || 0) + r.n;
   const revenue = (sales.rows as { cents: number }[]).reduce((a, r) => a + r.cents, 0);
@@ -39,6 +50,7 @@ export async function GET(req: NextRequest) {
     sales: sales.rows.length,
     revenue_usd: revenue / 100,
     orders: sales.rows,
+    cityGuides: guide.rows,
     topPages: visits.rows.slice(0, 40),
   });
 }

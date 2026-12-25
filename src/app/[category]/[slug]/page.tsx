@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { directoryLinkBox } from "@/lib/article-dir-link";
+import { directoryLinkBox, guideLinkBox } from "@/lib/article-dir-link";
 import { sites } from "@/config/sites";
 import ArticleReactions from "@/components/design/ArticleReactions";
 import { Metadata } from "next";
@@ -261,6 +261,8 @@ const getArticleData = cache(async (siteSlug: string, articleSlug: string, domai
     // one useful link into the town's business guide (not on paid placements)
     const dirBox = isSponsored ? "" : await directoryLinkBox(siteSlug, place, String(article.title || ""), String(article.content || ""), placeLabel).catch(() => "");
 
+    const guideBox = isSponsored ? "" : guideLinkBox(siteSlug, place, String(article.title || ""));
+
     // where it happened: a small map of the town the story names (centre taken from the town's listings)
     let mapBox = "";
     if (!isSponsored && place && !/ (county|parish)$/i.test(place)) {
@@ -279,7 +281,7 @@ const getArticleData = cache(async (siteSlug: string, articleSlug: string, domai
     const format = (row: Record<string, unknown>, useEnrichedContent = false) => ({
       title: row.title as string,
       slug: row.slug as string,
-      content: useEnrichedContent ? readingExtras(enrichedContent, article, place) + mapBox + placeBox + dirBox + prBox + creditLine : ((row.content as string) || ""),
+      content: useEnrichedContent ? readingExtras(enrichedContent, article, place) + mapBox + placeBox + guideBox + dirBox + prBox + creditLine : ((row.content as string) || ""),
       summary: (row.summary as string) || "",
       category: (row.category as string) || "news",
       author: (row.author as string) || "Staff Reporter",

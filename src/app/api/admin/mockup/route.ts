@@ -31,8 +31,8 @@ export async function POST(req: NextRequest) {
   // Size and model are passed through: newer image models accept larger and
   // taller canvases than gpt-image-1, and OpenAI rejects what a model cannot do.
   const size = /^\d{3,4}x\d{3,4}$|^auto$/.test(String(body.size || "")) ? String(body.size) : "1024x1536";
-  const quality = ["low", "medium", "high", "auto"].includes(body.quality) ? body.quality : "high";
-  const model = /^[a-z0-9.\-]{3,40}$/.test(String(body.model || "")) ? String(body.model) : "gpt-image-1";
+  const quality = ["low", "medium", "high", "auto"].includes(body.quality) ? body.quality : "medium";
+  const model = /^[a-z0-9.\-]{3,40}$/.test(String(body.model || "")) ? String(body.model) : "gpt-image-2.5-flare";
 
   const started = Date.now();
   let res: Response;
@@ -81,5 +81,5 @@ export async function GET(req: NextRequest) {
     .filter((m: { id: string }) => /image|dall-e/i.test(m.id))
     .sort((a: { created: number }, b: { created: number }) => b.created - a.created)
     .map((m: { id: string; created: number }) => ({ id: m.id, created: new Date(m.created * 1000).toISOString().slice(0, 10) }));
-  return NextResponse.json({ status: r.status, models });
+  return NextResponse.json({ imageModel: process.env.KIT_IMAGE_MODEL || "gpt-image-2.5-flare", status: r.status, models });
 }

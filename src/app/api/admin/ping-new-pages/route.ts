@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sites } from "@/config/sites";
 import { submitToIndexNow } from "@/lib/indexnow";
+import { publishedGuides, publishedTopics } from "@/lib/city-guides";
 import { citiesOf } from "@/lib/local-data";
 import { specialPagesFor } from "@/config/special-pages";
 
@@ -23,7 +24,8 @@ export async function GET(req: NextRequest) {
     const base = `https://${s.domain}`;
     const urls = ["/gas-prices", "/things-to-do", "/alerts", "/submit", "/promote", "/obituaries/submit"].map((p) => base + p)
       .concat(citiesOf(s.state).map(([c]) => `${base}/weather/${slug(c)}`))
-      .concat(specialPagesFor(s.stateAbbr).map((p) => base + p));
+      .concat(specialPagesFor(s.stateAbbr).map((p) => base + p))
+      .concat([...publishedGuides(s.slug), ...publishedTopics(s.slug)].map((p) => base + p.href));
     if (await submitToIndexNow(s.domain, urls)) ok++;
     else failed.push(s.domain);
   }

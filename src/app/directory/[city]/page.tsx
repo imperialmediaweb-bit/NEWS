@@ -14,6 +14,7 @@ import { generateContent } from "@/data/generate-content";
 import { BizCard, Crumbs, OsmCredit } from "@/components/directory/parts";
 import { CityHero, LeaderBoards, HowRanked } from "@/components/directory/CityGuide";
 import pool from "@/lib/db";
+import { guideFor, guideTopics } from "@/lib/city-guides";
 
 /** "Local businesses in {City}": every category with listings in that town. */
 export const dynamic = "force-dynamic";
@@ -59,6 +60,7 @@ export default async function CityDirectory({ params }: { params: { city: string
   if (!d) notFound();
   const { site, counts, total, top, leaders, verified, cityName, facts, trending, events } = d;
   const m = mockupOf(site.slug);
+  const guide = guideFor(site.slug, params.city);
   const ink = m?.ink || "#14213d", acc = m?.acc || site.accent || "#b91c1c";
   return (
     <>
@@ -91,6 +93,15 @@ export default async function CityDirectory({ params }: { params: { city: string
           ))}
         </div>
         <div className="mx-auto max-w-[1160px] px-4 pb-10"><DirBannerView site={site.slug} city={params.city} acc={acc} /></div>
+        {guide?.published && (
+          <section className="mx-auto max-w-[1160px] px-4 pb-10">
+            <h2 className="font-serif text-[26px] font-black md:text-[32px]"><a href={`/guide/${guide.slug}`}>{guide.name} Express Guide</a></h2>
+            <p className="mt-1 text-[15px] text-gray-600">Visiting, or showing someone around? Prices, parking and what is on.</p>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {guideTopics(guide).map((t) => <li key={t.slug}><a href={`/guide/${guide.slug}/${t.slug}`} className="block rounded-md border border-gray-300 bg-white px-4 py-2.5 text-[15px] font-bold hover:border-black">{t.label}</a></li>)}
+            </ul>
+          </section>
+        )}
         <div id="boards" className="scroll-mt-24" />
         <LeaderBoards leaders={leaders} city={cityName} citySlug={params.city} acc={acc} shop={(c) => <Shopfront site={site.slug} cat={c} name={DIR_CATEGORIES.find((x) => x.slug === c)?.name || c} />} />
         {trending.length >= 2 && (

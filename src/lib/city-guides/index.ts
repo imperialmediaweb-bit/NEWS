@@ -8,10 +8,15 @@ export const publishedGuides = (siteSlug: string) => GUIDES.filter((g) => g.site
 
 /** Sub-pages a guide has facts for, each built on one thing people search. */
 export const guideTopics = (g: CityGuide) => [
+  ...(g.calendar ? [{ slug: "today", menu: "Today", label: `Things to do in ${g.name} today`, about: "what is on today and tonight, the weather and what is open right now" }] : []),
   ...(g.calendar ? [{ slug: "this-weekend", menu: "This weekend", label: `Things to do in ${g.name} this weekend`, about: "events by day from the official calendar, weather and what is open" }] : []),
   ...(g.free ? [{ slug: "free", menu: "Free", label: `Free things to do in ${g.name}`, about: "free places, free days and what is not free" }] : []),
   ...(g.cruise ? [{ slug: "cruise-parking", menu: "Cruise parking", label: `${g.name} cruise port parking`, about: "official garage, nearby lots with prices, terminals and who parks free" }] : []),
+  ...(g.pages || []).map(({ slug, menu, label, about }) => ({ slug, menu, label, about })),
 ];
+export const pageOf = (g: CityGuide, slug: string) => g.pages?.find((p) => p.slug === slug);
+/** The page of a published guide that fits a headline or a question, or null. */
+export const pageFor = (g: CityGuide, text: string) => g.pages?.find((p) => new RegExp(`\\b(${p.match})`, "i").test(text)) || null;
 export const publishedTopics = (siteSlug: string) => GUIDES.filter((g) => g.siteSlug === siteSlug && g.published).flatMap((g) => guideTopics(g).map((t) => ({ ...t, href: `/guide/${g.slug}/${t.slug}` })));
 
 export const usd = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;

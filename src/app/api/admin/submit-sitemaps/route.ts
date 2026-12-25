@@ -3,6 +3,7 @@ import { sites } from "@/config/sites";
 import pool from "@/lib/db";
 import { getGoogleAccessToken } from "@/lib/google-auth";
 import { submitToIndexNow } from "@/lib/indexnow";
+import { publishedTopics } from "@/lib/city-guides";
 
 /**
  * Submit all 50 site sitemaps to search engines.
@@ -142,7 +143,9 @@ async function submitSitemaps() {
 
     // 1. IndexNow — submit sitemap URL to Bing/Yandex (per-domain key, then legacy)
     try {
-      const ok = await submitToIndexNow(domain, [`https://${domain}/sitemap.xml`, `https://${domain}/news-sitemap.xml`, `https://${domain}/directory-sitemap.xml`, `https://${domain}/directory`]);
+      const ok = await submitToIndexNow(domain, [`https://${domain}/sitemap.xml`, `https://${domain}/news-sitemap.xml`, `https://${domain}/directory-sitemap.xml`, `https://${domain}/directory`,
+        // guide pages whose text changes with the date
+        ...publishedTopics(site.slug).filter((t) => t.slug === "today" || t.slug === "this-weekend").map((t) => `https://${domain}${t.href}`)]);
       if (!ok) indexnowStatus = "FAILED";
     } catch (err) {
       indexnowStatus = `ERROR: ${String(err).slice(0, 80)}`;

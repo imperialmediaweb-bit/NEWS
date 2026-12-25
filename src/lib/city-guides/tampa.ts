@@ -1,9 +1,10 @@
 import type { CityGuide } from "./types";
+import { tampaPages, tampaParking } from "./tampa-pages";
 
 /** Every fact here was read on the linked official page on the `checked` date. Nothing from memory: a price we could not read says so. */
 export const tampa: CityGuide = {
   slug: "tampa", name: "Tampa", siteSlug: "florida-express", state: "Florida", abbr: "FL", county: "Hillsborough",
-  lat: 27.9506, lon: -82.4572, checked: "December 25, 2026", published: true,
+  lat: 27.9506, lon: -82.4572, checked: "December 25, 2026", published: true, pages: tampaPages, parking: tampaParking,
   airport: ["TPA", "Tampa"],
   areas: [
     { id: "downtown", name: "Downtown & Riverwalk", lat: 27.9475, lon: -82.4584, text: "The 2.6-mile Riverwalk ties together the museums, the parks, Sparkman's Wharf and the aquarium. The best base if you don't want a car." },
@@ -16,9 +17,9 @@ export const tampa: CityGuide = {
     { id: "streetcar", name: "TECO Line Streetcar", area: "ybor", adult: 0, child: 0, tags: ["free", "kids", "rain"], days: [0, 1, 2, 3, 4, 5, 6], hours: "Mon–Thu 7am–11pm, Fri 7am–2am, Sat 9am–2am, Sun 8:30am–11pm", hoursNeeded: 1, text: "Free, every 15 minutes, between downtown, the Channel District and Ybor City. No ticket needed.", url: "https://www.tecolinestreetcar.org/" },
     { id: "newman", name: "J.C. Newman Cigar Museum", area: "ybor", address: "2701 N. 16th St", adult: 0, child: 0, tags: ["free", "history", "rain"], days: [1, 2, 3, 4, 5], hours: "Mon–Fri 9am–5:30pm", hoursNeeded: 1, text: "The museum inside a working cigar factory. Museum entry is free.", url: "https://ybor.org/" },
     { id: "manatees", name: "Manatee Viewing Center", area: "south", address: "Apollo Beach", adult: 0, child: 0, tags: ["free", "outdoors", "kids"], days: [0, 1, 2, 3, 4, 5, 6], season: ["11-01", "04-15"], closed: ["thanksgiving", "12-25", "easter"], hours: "Daily 10am–5pm, Nov 1–Apr 15", hoursNeeded: 2, car: true, text: "Wild manatees gather in the warm water by the power plant in winter. Free entry and parking. The tower and trails close at 4pm.", url: "https://www.tampaelectric.com/mvc/" },
-    { id: "yborm", name: "Ybor City Museum State Park", area: "ybor", adult: 4, child: 4, childNote: "5 and under free", tags: ["history", "rain", "cheap"], days: [0, 3, 4, 5, 6], hours: "Wed–Sun 9am–4pm", hoursNeeded: 1, text: "How cigars, Cuban, Spanish and Italian families built Ybor City.", url: "https://www.floridastateparks.org/parks-and-trails/ybor-city-museum-state-park" },
+    { id: "yborm", name: "Ybor City Museum State Park", area: "ybor", adult: 4, child: 4, childNote: "5 and under free", tags: ["history", "rain", "cheap"], days: [0, 3, 4, 5, 6], closed: ["thanksgiving", "12-25", "01-01"], hours: "Wed–Sun 9am–4pm", hoursNeeded: 1, text: "How cigars, Cuban, Spanish and Italian families built Ybor City.", url: "https://www.floridastateparks.org/parks-and-trails/ybor-city-museum-state-park" },
     { id: "plant", name: "Henry B. Plant Museum", area: "downtown", adult: 12, child: 7, childNote: "ages 4–12", tags: ["history", "rain", "cheap"], days: [0, 2, 3, 4, 5, 6], hours: "Tue–Sat 10am–5pm, Sun noon–5pm", hoursNeeded: 1.5, text: "The old railroad hotel with the silver minarets you see from the Riverwalk. Seniors $10, students $9.", url: "https://www.plantmuseum.com/discover/visit-accessibility" },
-    { id: "history", name: "Tampa Bay History Center", area: "downtown", address: "801 Water St", adult: 18.95, child: 14.95, childNote: "ages 7–17; 6 and under free", tags: ["history", "rain", "kids"], days: [0, 1, 2, 3, 4, 5, 6], hours: "Daily 10am–5pm", hoursNeeded: 2, text: "Pirates, cigars and Native history on the Riverwalk. Free with SNAP, and county libraries lend free passes.", url: "https://tampabayhistorycenter.org/" },
+    { id: "history", name: "Tampa Bay History Center", area: "downtown", address: "801 Water St", adult: 18.95, child: 14.95, childNote: "ages 7–17; 6 and under free", tags: ["history", "rain", "kids"], days: [0, 1, 2, 3, 4, 5, 6], closed: ["thanksgiving", "12-25"], hours: "Daily 10am–5pm", hoursNeeded: 2, text: "Pirates, cigars and Native history on the Riverwalk. Free with SNAP, and county libraries lend free passes.", url: "https://tampabayhistorycenter.org/" },
     { id: "art", name: "Tampa Museum of Art", area: "downtown", address: "120 W. Gasparilla Plaza", adult: 25, child: 5, childNote: "K–12; 6 and under free", tags: ["rain", "couples"], days: [0, 1, 2, 3, 4, 5, 6], hours: "Daily 10am–5pm, Thu until 8pm", hoursNeeded: 1.5, text: "Go Thursday 4–8pm and pay what you wish. College students get in free.", url: "https://tampamuseum.org/" },
     { id: "watertaxi", name: "Pirate Water Taxi", area: "downtown", adult: 34, child: 24, childNote: "ages 2–12", tags: ["outdoors", "kids", "couples"], days: [0, 1, 2, 3, 4, 5, 6], hours: "Check the day's schedule", hoursNeeded: 2, text: "All-day hop-on, hop-off boat along the Riverwalk. Tax and fees are extra; the pass also gives discounts at attractions.", url: "https://www.piratewatertaxi.com/" },
     { id: "aquarium", name: "The Florida Aquarium", area: "downtown", adult: 42.45, child: 36.2, from: true, tags: ["kids", "rain"], days: [0, 1, 2, 3, 4, 5, 6], closed: ["thanksgiving", "12-25"], hours: "Daily 9am–5pm (until 6pm June–July)", hoursNeeded: 3, text: "Price changes by date, and booking ahead is cheaper. The streetcar stops nearby.", url: "https://www.flaquarium.org/visit/tickets-pricing/tickets/" },
@@ -81,7 +82,7 @@ export const tampa: CityGuide = {
   },
   // questions taken from what people type into Google about Tampa
   faqs: [
-    ["Does Tampa have a beach?", "Yes, small bay beaches: Ben T. Davis Beach on the Courtney Campbell Causeway (parking $2.50 an hour) and one on Davis Islands. The city posts water-quality warnings, so check before you swim. The white-sand Gulf beaches are in Clearwater and St. Pete, 20 miles or more away."],
+    ["Does Tampa have a beach?", "Yes, small bay beaches: Ben T. Davis Beach on the Courtney Campbell Causeway (parking $2 to $2.50 an hour: two city pages give different rates) and one on Davis Islands. The city posts water-quality warnings, so check before you swim. The white-sand Gulf beaches are in Clearwater and St. Pete, 20 miles or more away."],
     ["How many days do you need in Tampa?", "Two days cover downtown, the Riverwalk and Ybor City. Add one for Busch Gardens and one for a Gulf beach such as Clearwater."],
     ["What is the best time to visit Tampa?", "November, March and April: normal highs of 78 to 83°F and little rain. June to September is hot and wet; August alone averages 9 inches of rain."],
     ["What is the weather like in Tampa in December?", "A normal December day reaches 74°F and drops to 56°F at night, with about 2.6 inches of rain in the month. January is slightly cooler, 71°F and 53°F."],
@@ -119,7 +120,7 @@ export const tampa: CityGuide = {
     ],
     not: [
       ["Lettuce Lake Park", "The county charges a small entry fee, and it is cash only."],
-      ["Ben T. Davis Beach", "The beach has no ticket, but parking is $2.50 an hour."],
+      ["Ben T. Davis Beach", "The beach has no ticket, but parking is $2 to $2.50 an hour; two city pages give different rates."],
       ["Pirate Water Taxi", "It runs along the free Riverwalk, but a day pass is $34 for adults. The streetcar is the free ride."],
       ["Food at Armature Works", "Walking in is free. The food is not."],
     ],
