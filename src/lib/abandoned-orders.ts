@@ -29,7 +29,7 @@ export async function remindAbandoned(limit = 10): Promise<number> {
     SELECT o.id, o.site_slug, o.product, o.title, o.email, o.name, o.cents FROM paid_orders o
      WHERE o.status = 'awaiting_payment' AND o.reminded_at IS NULL AND o.cents > 0
        AND o.created_at BETWEEN now() - interval '48 hours' AND now() - interval '1 hour'
-       AND o.product <> 'listing' AND COALESCE(o.source_info, '') NOT LIKE 'agency:%'
+       AND o.product <> 'listing' AND o.product NOT LIKE 'guide\\_%' AND COALESCE(o.source_info, '') NOT LIKE 'agency:%'
        -- not if the same person paid for something since, or was reminded this week
        AND NOT EXISTS (SELECT 1 FROM paid_orders p WHERE lower(p.email) = lower(o.email) AND p.status <> 'awaiting_payment' AND p.created_at >= o.created_at)
        AND NOT EXISTS (SELECT 1 FROM paid_orders r WHERE lower(r.email) = lower(o.email) AND r.reminded_at > now() - interval '7 days')

@@ -10,6 +10,8 @@ import Places from "@/components/city-guide/Places";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { mockupOf, shade } from "@/config/design-cfg";
 import { guideFor, partnerLinks, priceOf, usd, mapUrl } from "@/lib/city-guides";
+import { guideSponsor, guideBanners } from "@/lib/guide-ads";
+import GuideAdView, { OpenSpot } from "@/components/city-guide/GuideAd";
 import type { Row } from "@/lib/city-guides/types";
 import { getForecastPeriods, getAirportStatus, getGasPrices, getAllStateAlerts } from "@/lib/local-data";
 import { listBusinesses, liveDeals, bizHref } from "@/lib/directory";
@@ -55,10 +57,10 @@ export default async function CityGuidePage({ params }: { params: { city: string
   const { site, g } = load(params.city);
   if (!g) notFound();
   const m = mockupOf(site.slug), ink = m?.ink || "#14213d", acc = m?.acc || site.accent || "#b91c1c";
-  const [fc, air, gas, alerts, deals, hotels, eats, news] = await Promise.all([
+  const [fc, air, gas, alerts, deals, hotels, eats, news, sponsor, ads] = await Promise.all([
     soft(getForecastPeriods(g.name, g.lat, g.lon)), soft(getAirportStatus([g.airport])), soft(getGasPrices(g.state)), soft(getAllStateAlerts(g.abbr)),
     soft(liveDeals(site.slug, { city: g.slug, limit: 6 })), soft(listBusinesses(site.slug, { city: g.slug, category: "hotels", limit: 8 })),
-    soft(listBusinesses(site.slug, { city: g.slug, category: "restaurants", limit: 8 })), soft(getTagArticles(site.slug, g.name)),
+    soft(listBusinesses(site.slug, { city: g.slug, category: "restaurants", limit: 8 })), soft(getTagArticles(site.slug, g.name)), soft(guideSponsor(site.slug, g.slug)), soft(guideBanners(site.slug, g.slug, 2)),
   ]);
   const now = fc?.[0], next = fc?.[1], port = air?.[0], reg = gas?.grades?.[0];
   const local = (alerts || []).filter((a) => a.area.includes(g.county));
@@ -99,6 +101,7 @@ export default async function CityGuidePage({ params }: { params: { city: string
         </div>
 
         <section id="today" className="cg-wrap">
+          {sponsor && <div style={{ marginBottom: 44 }}><GuideAdView ad={sponsor} sponsor guide={g.name} /></div>}
           <h2>Today in {g.name}</h2>
           {local[0] && <a className="cg-alert" href="/alerts">{local[0].event} for {g.county} County. Read the official alert</a>}
           <div className="cg-today">
@@ -126,6 +129,8 @@ export default async function CityGuidePage({ params }: { params: { city: string
             })}
           </ul>
         </section>
+
+        <div className="cg-wrap" style={{ paddingTop: 0 }}>{ads?.[0] ? <GuideAdView ad={ads[0]} guide={g.name} /> : <OpenSpot guide={g.name} slug={g.slug} />}</div>
 
         {g.climate && (
           <section id="when" className="cg-wrap">
@@ -181,6 +186,7 @@ export default async function CityGuidePage({ params }: { params: { city: string
             <div className="cg-two">{deals.map((d) => <article key={d.id} className="cg-ticket"><h3>{d.title}</h3><p><a href={`/directory/listing/${d.biz_slug}`}>{d.biz_name}</a></p>{d.details && <p className="cg-small">{d.details}</p>}<p style={{ marginTop: 8 }}><a href={`/directory/coupon/${d.id}`}><b>Open the coupon</b></a></p></article>)}</div>
           ) : <p className="cg-lead">No {g.name} business has a live coupon today. Own one? <a href="/directory/deal"><b>Post a coupon free</b></a> and it shows here and in the directory.</p>}
           <Partner items={tours} />
+          {ads?.[1] && <GuideAdView ad={ads[1]} guide={g.name} />}
         </section>
 
         <section id="city-hall" className="cg-wrap">
@@ -208,6 +214,7 @@ export default async function CityGuidePage({ params }: { params: { city: string
             <div className="cg-head"><Icon n="ask" /><h2>Ask {g.name}</h2></div>
             <p className="cg-lead">Type or speak. Answers come from the checked facts in this guide and from our business directory. If we don&apos;t know, it says so and tells you who to call.</p>
             <AskCity city={g.slug} name={g.name} chips={["What can I do for free with kids?", "How do I get from the airport to downtown?", "My trash wasn't picked up. Who do I call?", "Where can I get coffee?"]} />
+            {sponsor && <GuideAdView ad={sponsor} sponsor guide={g.name} />}
           </div>
         </section>
 
@@ -216,7 +223,7 @@ export default async function CityGuidePage({ params }: { params: { city: string
           <div style={{ marginTop: 18 }}>{g.faqs.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
         </section>
         <section className="cg-wrap" style={{ paddingBottom: 72 }}>
-          <p className="cg-partner"><b>Run a business in {g.name}?</b> <a href="/directory/join">List it free</a> and visitors using this guide can find it, or <a href="/directory/for-owners">see how to be featured</a>.</p>
+          <p className="cg-partner"><b>Run a business in {g.name}?</b> <a href="/directory/join">List it free</a> and visitors using this guide can find it, <a href="/directory/for-owners">be featured in the lists</a>, or <a href={`/guide/${g.slug}/advertise`}>advertise in this guide</a> from $19.</p>
           <p className="cg-small" style={{ marginTop: 14 }}>Checked {g.checked}. The illustrations are drawings made with AI, not photos of the places. Paid spots are marked Sponsored, Featured or Partner link.</p>
         </section>
       </main>

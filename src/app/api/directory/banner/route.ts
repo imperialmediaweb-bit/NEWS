@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
   await ensurePaidTable();
   const p = PRODUCTS[product];
   const { rows: o } = await pool.query(
-    `INSERT INTO paid_orders (site_slug, product, title, body, business, website, email, cents, city, business_id) VALUES ($1,$2,$3,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
+    `INSERT INTO paid_orders (site_slug, product, title, body, business, website, name, email, cents, city, business_id) VALUES ($1,$2,$3,$3,$4,$5,$4,$6,$7,$8,$9) RETURNING id`,
     [site.slug, product, line, biz.name, biz.website, email, p.cents, biz.city, biz.id]
   );
   const session = await stripe<{ id: string; url: string }>("checkout/sessions", {

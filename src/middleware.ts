@@ -367,6 +367,7 @@ export function middleware(req: NextRequest) {
   // week. The client watching their campaign go live would have seen
   // yesterday.
   const isControlPath =
+    (pathname.startsWith("/guide/") && pathname.endsWith("/advertise")) || // shows the state of a paid order
     pathname.startsWith("/api/admin") ||
     pathname.startsWith("/api/pipeline") ||
     pathname.startsWith("/report/") ||

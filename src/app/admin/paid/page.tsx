@@ -40,9 +40,18 @@ async function act(formData: FormData) {
     return;
   }
   // directory listings: publish = live in /directory; decline = cancel + refund; end = cancel from now on
-  if (o.product === "listing") {
-    if (action === "publish" && o.status === "paid") await pool.query("UPDATE paid_orders SET status = 'published', published_at = now() WHERE id = $1", [id]);
-    if ((action === "decline" && o.status === "paid") || (action === "end" && o.status === "published")) {
+  if (o.product.startsWith("guide_banner")) {
+    if (action === "decline" && o.status === "paid") {
+      const s = await fetch(`https://api.stripe.com/v1/checkout/sessions/${o.stripe_session}`, { headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` } }).then((r) => r.json());
+      if (s.payment_intent) await stripe("refunds", { payment_intent: s.payment_intent });
+      await pool.query("UPDATE paid_orders SET status = 'refunded' WHERE id = $1", [id]);
+    }
+    revalidatePath("/admin/paid");
+    return;
+  }
+  if (o.product === "listing" || o.product === "guide_sponsor") {
+    if (o.product === "listing" && action === "publish" && o.status === "paid") await pool.query("UPDATE paid_orders SET status = 'published', published_at = now() WHERE id = $1", [id]);
+    if ((action === "decline" && o.status === "paid") || (action === "end" && (o.status === "published" || o.product === "guide_sponsor"))) {
       if (o.stripe_subscription) {
         const sub = await fetch(`https://api.stripe.com/v1/subscriptions/${o.stripe_subscription}?expand[]=latest_invoice`, { headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` } }).then((r) => r.json()).catch(() => null);
         await fetch(`https://api.stripe.com/v1/subscriptions/${o.stripe_subscription}`, { method: "DELETE", headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` } }).catch(() => null);
@@ -112,7 +121,8 @@ export default async function PaidPage({ searchParams }: { searchParams: { statu
             {status === "paid" && (
               <form action={act} className="mt-4 flex gap-2">
                 <input type="hidden" name="id" value={o.id} />
-                <button name="action" value="publish" className="rounded bg-green-700 px-4 py-1.5 text-sm font-bold text-white">Publish</button>
+                {!o.product.startsWith("guide_") && <button name="action" value="publish" className="rounded bg-green-700 px-4 py-1.5 text-sm font-bold text-white">Publish</button>}
+                {o.product === "guide_sponsor" && <button name="action" value="end" className="rounded bg-gray-700 px-4 py-1.5 text-sm font-bold text-white">End now (no refund)</button>}
                 <button name="action" value="decline" className="rounded bg-gray-600 px-4 py-1.5 text-sm font-bold text-white">Decline &amp; refund</button>
               </form>
             )}

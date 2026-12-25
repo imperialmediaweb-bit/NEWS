@@ -21,7 +21,7 @@ export default function AskCity({ city, name, chips }: { city: string; name: str
           <div key={i} className="cg-turn">
             <p className="cg-q">{x.q}</p>
             <p className="cg-a">{x.a}</p>
-            {x.biz.map((b) => <a key={b.href} href={b.href} className="cg-biz"><b>{b.name}</b>{b.featured && <em className="cg-feat">★ Featured</em>}<span>{[b.kind, b.address, b.phone].filter(Boolean).join(", ")}</span></a>)}
+            {x.biz.map((b) => <a key={b.href} href={b.href} className="cg-biz"><b>{b.name}</b>{b.featured && <em className="cg-feat">Sponsored</em>}<span>{[b.kind, b.address, b.phone].filter(Boolean).join(", ")}</span></a>)}
           </div>
         ))}
         {busy && <p className="cg-a">Looking it up…</p>}

@@ -1,0 +1,83 @@
+import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
+import pool from "@/lib/db";
+import { getSiteByDomain } from "@/config/sites";
+import { guideFor } from "@/lib/city-guides";
+import { ensurePaidTable, PRODUCTS, stripe, bannedReason } from "@/lib/paid";
+import { sponsorTaken } from "@/lib/guide-ads";
+import { r2Put, r2Ready, r2Url } from "@/lib/r2";
+
+/**
+ * Buy a spot in a city guide (form fields: city, spot, business, line, url, email, image) -> Stripe Checkout.
+ * With {action:"cancel", session}: stop the sponsor's renewal; the spot stays until the paid month ends.
+ */
+export const dynamic = "force-dynamic";
+const SPOTS = { sponsor: "guide_sponsor", "3": "guide_banner_3", "7": "guide_banner_7" } as const;
+const bad = (error: string, status = 400) => NextResponse.json({ error }, { status });
+
+export async function POST(req: NextRequest) {
+  const site = getSiteByDomain((req.headers.get("host") || "").split(":")[0].replace(/^www\./, ""));
+  if (!site) return bad("Unknown site");
+  const f = await req.formData().catch(() => null);
+  if (!f) return bad("Please fill in the form.");
+  const v = (k: string, n: number) => { const x = f.get(k); return typeof x === "string" ? x.replace(/\s+/g, " ").trim().slice(0, n) : ""; };
+  await ensurePaidTable();
+
+  if (v("action", 10) === "cancel") {
+    const { rows } = await pool.query(`SELECT stripe_subscription AS sub FROM paid_orders WHERE stripe_session = $1 AND product = 'guide_sponsor' AND status IN ('paid','past_due') AND site_slug = $2`, [v("session", 200), site.slug]);
+    if (!rows[0]?.sub) return bad("We couldn't find this sponsorship.", 404);
+    const s = await stripe<{ cancel_at?: number | null; current_period_end?: number }>(`subscriptions/${rows[0].sub}`, { cancel_at_period_end: "true" }).catch(() => null);
+    if (!s) return bad("That didn't work. Please try again in a minute.", 502);
+    return NextResponse.json({ ok: true, until: s.cancel_at || s.current_period_end || null });
+  }
+
+  if (v("company_fax", 50)) return NextResponse.json({ ok: true }); // honeypot
+  const g = guideFor(site.slug, v("city", 60));
+  if (!g?.published) return bad("No guide for this city yet.", 404);
+  const spot = v("spot", 10) as keyof typeof SPOTS;
+  if (!Object.hasOwn(SPOTS, spot)) return bad("Choose a spot.");
+  const product = SPOTS[spot], p = PRODUCTS[product], monthly = product === "guide_sponsor";
+  const business = v("business", 80), line = v("line", 90), email = v("email", 200);
+  if (business.length < 2) return bad("Enter your business name.");
+  if (line.length < 8) return bad("Write one short line, for example: Boat tours from the Riverwalk, every day at 5pm.");
+  let url: URL;
+  try { const raw = v("url", 400); url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`); } catch { return bad("Enter your website address."); }
+  if (!/^https?:$/.test(url.protocol) || !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(url.hostname) || url.username || url.password) return bad("Enter your website address.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad("Enter a valid email for your receipt.");
+  const banned = bannedReason(line, url.href.replace(/[-_/.]/g, " "), business);
+  if (banned) return bad(`We can't run ads related to ${banned}. Nothing was charged.`);
+  if (!process.env.STRIPE_SECRET_KEY) return bad("Payments are not set up yet.", 503);
+  if (monthly) {
+    const t = await sponsorTaken(site.slug, g.slug, email);
+    if (t) return bad(t === "sold" ? "The sponsor spot is taken right now. A banner is still open." : "Someone is paying for the sponsor spot right now. Try again in half an hour, or take a banner.", 409);
+  }
+  let img: string | null = null;
+  const pic = f.get("image");
+  if (pic && typeof pic !== "string" && pic.size > 0) {
+    if (pic.size > 4 * 1024 * 1024 || !/^image\/(jpeg|png|webp)$/.test(pic.type)) return bad("The picture must be JPG, PNG or WebP, up to 4 MB.");
+    if (r2Ready()) {
+      const key = `guide-ads/${site.slug}/${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${pic.type.split("/")[1].replace("jpeg", "jpg")}`;
+      try { await r2Put(key, new Uint8Array(await pic.arrayBuffer()), pic.type); img = r2Url(key); }
+      catch (e) { console.error("[guide-ads] upload failed:", (e as Error).message); return bad("The picture didn't upload. Try again, or continue without it.", 502); }
+    }
+  }
+  const { rows: o } = await pool.query(
+    `INSERT INTO paid_orders (site_slug, product, title, body, business, website, name, email, photo_url, cents, city, listing_category) VALUES ($1,$2,$3,$4,$5,$6,$5,$7,$8,$9,$10,$11) RETURNING id`,
+    [site.slug, product, line, `${p.name}: https://${site.domain}/guide/${g.slug}`, business, url.href, email, img, p.cents, g.name, g.slug]);
+  const page = `https://${site.domain}/guide/${g.slug}/advertise`;
+  try {
+    const session = await stripe<{ id: string; url: string }>("checkout/sessions", {
+      mode: monthly ? "subscription" : "payment", customer_email: email,
+      "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "usd", "line_items[0][price_data][unit_amount]": String(p.cents),
+      ...(monthly ? { "line_items[0][price_data][recurring][interval]": "month", "subscription_data[metadata][kind]": "guide_sponsor", "subscription_data[metadata][order_id]": String(o[0].id), expires_at: String(Math.floor(Date.now() / 1000) + 1830) } : {}),
+      "line_items[0][price_data][product_data][name]": `${g.name} Express Guide: ${p.name.replace(/^City guide /, "")} – ${business}`.slice(0, 250),
+      "metadata[order_id]": String(o[0].id), "metadata[site]": site.slug,
+      success_url: `${page}?order={CHECKOUT_SESSION_ID}`, cancel_url: page,
+    });
+    await pool.query("UPDATE paid_orders SET stripe_session = $2 WHERE id = $1", [o[0].id, session.id]);
+    return NextResponse.json({ url: session.url });
+  } catch (e) {
+    console.error("[guide-ads] checkout failed:", (e as Error).message);
+    return bad("The payment page didn't open. Nothing was charged. Please try again.", 502);
+  }
+}
