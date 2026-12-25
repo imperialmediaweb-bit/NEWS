@@ -19,6 +19,7 @@ export const PRODUCTS = {
   dir_banner_3: { name: "Directory banner, 3 days", cents: Number(process.env.PRICE_DIR_BANNER_3_CENTS || 1900) },
   dir_banner_7: { name: "Directory banner, 7 days", cents: Number(process.env.PRICE_DIR_BANNER_7_CENTS || 3900) },
   guide_sponsor: { name: "City guide sponsor, monthly", cents: Number(process.env.PRICE_GUIDE_SPONSOR_CENTS || 9900) },
+  guide_stop: { name: "Coin hunt stop in the city guide, monthly", cents: Number(process.env.PRICE_GUIDE_STOP_CENTS || 4900) },
   guide_banner_3: { name: "City guide banner, 3 days", cents: Number(process.env.PRICE_GUIDE_BANNER_3_CENTS || 1900) },
   guide_banner_7: { name: "City guide banner, 7 days", cents: Number(process.env.PRICE_GUIDE_BANNER_7_CENTS || 3900) },
   plaque_badge: { name: "Readers' Choice award badge (digital)", cents: Number(process.env.PRICE_PLAQUE_BADGE_CENTS || 2900) },
@@ -65,7 +66,8 @@ export function ensurePaidTable() {
        ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS auto_publish_at TIMESTAMPTZ;
        ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS source_info TEXT;
        ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS report_at TIMESTAMPTZ;
-       ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS addon_spotlight TEXT;`
+       ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS addon_spotlight TEXT;
+       ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS stop_info JSONB;`
     )
     .catch((e) => {
       ready = null;

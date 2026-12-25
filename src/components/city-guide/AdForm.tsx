@@ -5,11 +5,11 @@ import { useEffect, useState } from "react";
 type Spot = { id: string; name: string; price: string; per: string; text: string; taken: boolean };
 
 /** Order form for a guide spot, with a live preview of the ad as visitors will see it. */
-export default function AdForm({ city, guide, spots }: { city: string; guide: string; spots: Spot[] }) {
-  const [spot, setSpot] = useState(spots.find((s) => !s.taken)?.id || "7");
-  const [business, setBusiness] = useState(""), [line, setLine] = useState(""), [pic, setPic] = useState("");
+export default function AdForm({ city, guide, spots, first }: { city: string; guide: string; spots: Spot[]; first?: string }) {
+  const [spot, setSpot] = useState(spots.find((s) => s.id === first && !s.taken)?.id || spots.find((s) => !s.taken)?.id || "7");
+  const [business, setBusiness] = useState(""), [line, setLine] = useState(""), [pic, setPic] = useState(""), [offer, setOffer] = useState("");
   const [busy, setBusy] = useState(false), [err, setErr] = useState("");
-  const on = spots.find((s) => s.id === spot)!;
+  const on = spots.find((s) => s.id === spot)!, stop = spot === "stop", monthly = stop || spot === "sponsor";
   useEffect(() => () => { if (pic) URL.revokeObjectURL(pic); }, [pic]);
   async function go(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); setBusy(true); setErr("");
@@ -32,9 +32,14 @@ export default function AdForm({ city, guide, spots }: { city: string; guide: st
         </div>
       </fieldset>
       <fieldset>
-        <legend>2. Write your ad</legend>
+        <legend>{stop ? "2. Describe your stop" : "2. Write your ad"}</legend>
         <label>Business name<input name="business" required maxLength={80} value={business} onChange={(e) => setBusiness(e.target.value)} autoComplete="organization" /></label>
-        <label>One line about it<input name="line" required minLength={8} maxLength={90} data-voice value={line} onChange={(e) => setLine(e.target.value)} placeholder="Boat tours from the Riverwalk, every day at 5pm" /></label>
+        <label>{stop ? "Why should people stop here?" : "One line about it"}<input name="line" required minLength={8} maxLength={90} data-voice value={line} onChange={(e) => setLine(e.target.value)} placeholder={stop ? "Fresh Cuban bread, baked every morning" : "Boat tours from the Riverwalk, every day at 5pm"} /></label>
+        {stop && <>
+          <label>Street address<input name="address" required maxLength={120} autoComplete="street-address" placeholder="1600 E 8th Ave" /></label>
+          <label>Your coupon<input name="offer" required minLength={5} maxLength={60} data-voice value={offer} onChange={(e) => setOffer(e.target.value)} placeholder="10% off lunch" /></label>
+          <label>Conditions (optional)<input name="terms" maxLength={140} data-voice placeholder="One per table, Monday to Friday" /></label>
+        </>}
         <label>Website it opens<input name="url" required maxLength={400} inputMode="url" autoComplete="url" placeholder="yourbusiness.com" /></label>
         <label>Logo or photo (optional)<input name="image" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => { const f = e.target.files?.[0]; setPic(f ? URL.createObjectURL(f) : ""); }} /></label>
         <label>Email for the receipt<input name="email" type="email" required maxLength={200} autoComplete="email" /></label>
@@ -45,12 +50,12 @@ export default function AdForm({ city, guide, spots }: { city: string; guide: st
         <div className={`cg-ad${spot === "sponsor" ? " cg-ad-main" : ""}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {pic && <img src={pic} alt="" />}
-          <span><small>{spot === "sponsor" ? `Sponsored. ${guide} Express Guide sponsor` : "Sponsored"}</small><b>{business || "Your business"}</b>{line || "Your line goes here"}</span><i>Visit website</i>
+          <span><small>{spot === "sponsor" ? `Sponsored. ${guide} Express Guide sponsor` : "Sponsored"}</small><b>{business || "Your business"}</b>{line || "Your line goes here"}{stop && <><br />Coupon after the visit: {offer || "your coupon"}</>}</span><i>{stop ? "I'm here" : "Visit website"}</i>
         </div>
       </div>
-      <button className="cg-pay" disabled={busy}>{busy ? "Opening the payment page…" : `Pay ${on.price}${spot === "sponsor" ? " a month" : ""} by card`}</button>
+      <button className="cg-pay" disabled={busy}>{busy ? "Opening the payment page…" : `Pay ${on.price}${monthly ? " a month" : ""} by card`}</button>
       {err && <p className="cg-err" role="alert">{err}</p>}
-      <p className="cg-small">{spot === "sponsor" ? `Renews every month at ${on.price} until you cancel. You can cancel online at any time and keep the spot until the month you paid for ends.` : "One payment, no renewal."} Secure checkout by Stripe. We can decline an ad and refund it in full. <a href="/directory/terms">Terms</a></p>
+      <p className="cg-small">{stop ? "You must honor the coupon while your stop is live. " : ""}{monthly ? `Renews every month at ${on.price} until you cancel. You can cancel online at any time and keep the spot until the month you paid for ends.` : "One payment, no renewal."} Secure checkout by Stripe. We can decline an ad and refund it in full. <a href="/directory/terms">Terms</a></p>
     </form>
   );
 }

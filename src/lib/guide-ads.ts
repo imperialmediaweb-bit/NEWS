@@ -4,6 +4,7 @@ import { ensurePaidTable } from "@/lib/paid";
 /**
  * Paid spots inside a city guide, bought at /guide/{city}/advertise and live from the moment of payment:
  *   guide_sponsor  one per guide, monthly subscription: the strip under the planner and the one by the assistant
+ *   guide_stop     a business as a stop of the coin hunt with its own coupon, monthly subscription
  *   guide_banner_3 / guide_banner_7  the banner spots further down, in rotation
  * An order keeps the guide's slug in listing_category. Every spot is labelled Sponsored.
  */
@@ -34,4 +35,26 @@ export async function guideBanners(site: string, guide: string, n: number): Prom
         AND ((product = 'guide_banner_3' AND paid_at > now() - interval '3 days') OR (product = 'guide_banner_7' AND paid_at > now() - interval '7 days'))
       ORDER BY random() LIMIT $3`, [site, guide, n]);
   return rows;
+}
+
+export type StopInfo = { address: string; lat: number; lon: number; offer: string; terms: string };
+export type PaidStop = GuideAd & StopInfo;
+export const MAX_STOPS = 20;
+
+/** Businesses that pay to be a stop of the coin hunt. */
+export async function guideStops(site: string, guide: string): Promise<PaidStop[]> {
+  await ensurePaidTable();
+  const { rows } = await pool.query<GuideAd & { stop_info: StopInfo }>(
+    `SELECT ${COLS}, stop_info FROM paid_orders WHERE product = 'guide_stop' AND status = 'paid' AND stop_info IS NOT NULL AND site_slug = $1 AND listing_category = $2 ORDER BY paid_at LIMIT ${MAX_STOPS}`, [site, guide]);
+  return rows.map(({ stop_info, ...x }) => ({ ...x, ...stop_info }));
+}
+
+/** Coordinates of a street address, from the US Census geocoder. undefined = the service didn't answer. */
+export async function geocode(address: string): Promise<{ lat: number; lon: number; found: string } | null | undefined> {
+  try {
+    const r = await fetch(`https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=json&address=${encodeURIComponent(address)}`, { signal: AbortSignal.timeout(12000), cache: "no-store" });
+    if (!r.ok) return undefined;
+    const m = (await r.json())?.result?.addressMatches?.[0];
+    return m ? { lat: Number(m.coordinates.y), lon: Number(m.coordinates.x), found: String(m.matchedAddress) } : null;
+  } catch { return undefined; }
 }

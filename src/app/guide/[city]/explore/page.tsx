@@ -6,6 +6,8 @@ import ToolShell, { toolMeta } from "@/components/city-guide/ToolShell";
 import { guideFor, mapUrl } from "@/lib/city-guides";
 import type { CityGuide } from "@/lib/city-guides/types";
 import { liveDeals } from "@/lib/directory";
+import { guideStops } from "@/lib/guide-ads";
+import { PRODUCTS } from "@/lib/paid";
 import { siteFromHeaders } from "@/lib/topic-page";
 
 /** Photo helper, talking walk and coin hunt. */
@@ -26,7 +28,7 @@ export async function generateMetadata({ params }: { params: { city: string } })
 export default async function ExplorePage({ params }: { params: { city: string } }) {
   const { site, g } = load(params.city);
   if (!g?.landmarks) notFound();
-  const deals = await liveDeals(site.slug, { city: g.slug, limit: 3 }).catch(() => []);
+  const [deals, paid] = await Promise.all([liveDeals(site.slug, { city: g.slug, limit: 3 }).catch(() => []), guideStops(site.slug, g.slug).catch(() => [])]);
   const base = `https://${site.domain}`;
   const faqs: Array<[string, string]> = [
     [`How do I find out what building I'm looking at in ${g.name}?`, "Open this page on your phone, tap Take a photo and point it at the building. You get its name and its story in a few seconds, in the language your phone uses."],
@@ -37,7 +39,8 @@ export default async function ExplorePage({ params }: { params: { city: string }
   ];
   return (
     <ToolShell site={site} g={g} h={head(g)} faqs={faqs} ld={[{ "@context": "https://schema.org", "@type": "ItemList", name: `${g.name} landmarks`, itemListElement: g.landmarks.filter((l) => l.lat !== null).map((l, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "TouristAttraction", name: l.name, description: l.story, address: `${l.at}, ${g.name}, ${g.abbr}`, geo: { "@type": "GeoCoordinates", latitude: l.lat, longitude: l.lon }, url: `${base}/guide/${g.slug}/explore#stop-${l.id}` } })) }]}>
-      <Explore city={g.slug} name={g.name}
+      <Explore city={g.slug} name={g.name} price={`$${PRODUCTS.guide_stop.cents / 100}`}
+        partners={paid.map((s) => ({ id: `p${s.id}`, name: s.business, line: s.line, url: s.url, img: s.img, at: s.address, lat: s.lat, lon: s.lon, offer: s.offer, terms: s.terms, map: mapUrl(`${s.address}, ${g.name}, ${g.abbr}`) }))}
         stops={g.landmarks.map((l) => ({ id: l.id, name: l.name, at: l.at, lat: l.lat, lon: l.lon, story: l.story, source: l.source, coin: l.coin, map: mapUrl(`${l.lat === null ? "Tarpon Weigh Station, Bayshore Blvd" : `${l.name}, ${l.at}`}, ${g.name}, ${g.abbr}`) }))}
         coupons={deals.map((d) => ({ id: d.id, title: d.title, biz: d.biz_name, href: `/directory/listing/${d.biz_slug}`, until: new Date(d.expires_at).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" }) }))} />
     </ToolShell>

@@ -6,6 +6,7 @@ import { Scratch } from "@/components/OfferTickets";
 import "@/components/partner-offers.css";
 
 type Stop = Omit<Landmark, "look"> & { map: string };
+export type Partner = { id: string; name: string; line: string; url: string; img: string | null; at: string; lat: number; lon: number; offer: string; terms: string; map: string };
 type Found = { id: string | null; name: string; about: string; checked: boolean; source?: [string, string]; lang: string };
 type Coupon = { id: number; title: string; biz: string; href: string; until: string };
 const NEAR = 130; // meters
@@ -23,17 +24,17 @@ async function shrink(f: File): Promise<string> {
   return c.toDataURL("image/jpeg", 0.8);
 }
 
-export default function Explore({ city, name, stops, coupons, children }: { city: string; name: string; stops: Stop[]; coupons: Coupon[]; children?: React.ReactNode }) {
+export default function Explore({ city, name, stops, partners, price, coupons, children }: { city: string; name: string; stops: Stop[]; partners: Partner[]; price: string; coupons: Coupon[]; children?: React.ReactNode }) {
   const [coins, setCoins] = useState<string[]>([]), [pic, setPic] = useState(""), [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [found, setFound] = useState<Found | null>(null);
-  const [talking, setTalking] = useState(""), [walk, setWalk] = useState(false), [near, setNear] = useState<{ id: string; m: number } | null>(null), [walkMsg, setWalkMsg] = useState(""), [open, setOpen] = useState<number[]>([]);
+  const [talking, setTalking] = useState(""), [walk, setWalk] = useState(false), [near, setNear] = useState<{ id: string; m: number } | null>(null), [walkMsg, setWalkMsg] = useState(""), [open, setOpen] = useState<Array<number | string>>([]), [here, setHere] = useState<{ id: string; text: string } | null>(null);
   const watch = useRef<number | null>(null), told = useRef(new Set<string>()), lock = useRef<{ release: () => Promise<void> } | null>(null), key = `guide-coins-${city}`;
   const [voice, setVoice] = useState(false);
 
   useEffect(() => {
     setVoice("speechSynthesis" in window);
-    try { const s = JSON.parse(localStorage.getItem(key) || "[]"); if (Array.isArray(s)) setCoins(s.filter((x) => stops.some((y) => y.id === x))); } catch { /* storage is off */ }
+    try { const s = JSON.parse(localStorage.getItem(key) || "[]"); if (Array.isArray(s)) setCoins(s.filter((x) => stops.some((y) => y.id === x) || partners.some((y) => y.id === x))); } catch { /* storage is off */ }
     return () => { if (watch.current !== null) navigator.geolocation.clearWatch(watch.current); window.speechSynthesis?.cancel(); lock.current?.release().catch(() => null); };
-  }, [key, stops]);
+  }, [key, stops, partners]);
   const earn = useCallback((id: string) => setCoins((c) => { if (c.includes(id)) return c; const n = [...c, id]; try { localStorage.setItem(key, JSON.stringify(n)); } catch { /* storage is off */ } return n; }), [key]);
   const say = useCallback((id: string, text: string, lang = "en-US") => {
     const s = window.speechSynthesis; if (!s) return;
@@ -68,14 +69,23 @@ export default function Explore({ city, name, stops, coupons, children }: { city
     (navigator as unknown as { wakeLock?: { request: (t: string) => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request("screen").then((l) => { lock.current = l; }).catch(() => null);
     watch.current = navigator.geolocation.watchPosition((p) => {
       const { latitude, longitude, accuracy } = p.coords;
-      const l = stops.filter((s) => s.lat !== null).map((s) => ({ s, m: meters(latitude, longitude, s.lat!, s.lon!) })).sort((a, b) => a.m - b.m)[0];
+      const l = [...stops.filter((s) => s.lat !== null).map((s) => ({ id: s.id, name: s.name, lat: s.lat!, lon: s.lon!, say: `You found ${s.name}. ${s.story}` })), ...partners.map((s) => ({ id: s.id, name: s.name, lat: s.lat, lon: s.lon, say: `Sponsored stop: ${s.name}. ${s.line}. Your coupon is on the screen.` }))].map((s) => ({ s, m: meters(latitude, longitude, s.lat, s.lon) })).sort((a, b) => a.m - b.m)[0];
       if (!l) return;
       setNear({ id: l.s.id, m: Math.round(l.m) }); setWalkMsg("");
-      if (accuracy < 150 && l.m < NEAR) { earn(l.s.id); if (!told.current.has(l.s.id)) { told.current.add(l.s.id); say(l.s.id, `You found ${l.s.name}. ${l.s.story}`); } }
+      if (accuracy < 150 && l.m < NEAR) { earn(l.s.id); if (!told.current.has(l.s.id)) { told.current.add(l.s.id); say(l.s.id, l.s.say); } }
     }, (e) => { stopWalk(); setWalkMsg(e.code === 1 ? "Location is off for this site. Turn it on in your browser, or tap Listen on any stop below." : "We can't find your location right now. Try again outdoors."); }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
   }
   const feet = (m: number) => (m < 400 ? `${Math.round((m * 3.281) / 50) * 50 || 50} feet` : `${(m / 1609).toFixed(1)} miles`);
-  const nearStop = near && stops.find((s) => s.id === near.id), rank = RANK.find(([n]) => coins.length >= n)?.[1];
+  const nearStop = near && (stops.find((s) => s.id === near.id) || partners.find((s) => s.id === near.id)), mine = coins.filter((c) => stops.some((s) => s.id === c)).length, rank = RANK.find(([n]) => mine >= n)?.[1];
+  /** One location reading at a partner's door; wider than the walk, because GPS drifts indoors. */
+  function arrive(p: Partner) {
+    if (!("geolocation" in navigator)) { setHere({ id: p.id, text: "This phone doesn't share its location with websites." }); return; }
+    setHere({ id: p.id, text: "Checking where you are…" });
+    navigator.geolocation.getCurrentPosition(({ coords: c }) => {
+      const m = meters(c.latitude, c.longitude, p.lat, p.lon);
+      if (m < 250 + Math.min(c.accuracy, 150)) { earn(p.id); setHere(null); } else setHere({ id: p.id, text: `You are ${feet(m)} away. Tap again when you get there.` });
+    }, (e) => setHere({ id: p.id, text: e.code === 1 ? "Turn on location for this site in your browser, then tap again." : "We can't find your location right now. Try again by the door." }), { enableHighAccuracy: true, maximumAge: 20000, timeout: 20000 });
+  }
 
   return (
     <>
@@ -118,7 +128,7 @@ export default function Explore({ city, name, stops, coupons, children }: { city
 
       <section className="cg-wrap" id="coins">
         <h2>The {name} coin hunt</h2>
-        <p className="cg-lead">Twelve places, twelve coins. Earn one by taking a photo of the place above, or by standing there with the walk on. {coins.length ? <b>You have {coins.length} of {stops.length}. Rank: {rank}.</b> : "It's free and there is no sign-up."}</p>
+        <p className="cg-lead">Twelve places, twelve coins. Earn one by taking a photo of the place above, or by standing there with the walk on. {mine ? <b>You have {mine} of {stops.length}. Rank: {rank}.</b> : "It's free and there is no sign-up."}</p>
         <ol className="cg-coins">
           {stops.map((s) => {
             const got = coins.includes(s.id);
@@ -135,6 +145,32 @@ export default function Explore({ city, name, stops, coupons, children }: { city
             );
           })}
         </ol>
+      </section>
+
+      <section className="cg-wrap" id="partners">
+        {!!partners.length && <>
+          <h2>Partner stops with a coupon</h2>
+          <p className="cg-lead">These businesses pay to be here. Go in, tap I&apos;m here, and their coin and coupon open on your phone.</p>
+          <ul className="cg-coins">{partners.map((p) => {
+            const got = coins.includes(p.id);
+            return (
+              <li key={p.id}>
+                <span className="cg-coin" data-got={got || undefined} aria-label={got ? "Coin earned" : "Coin not found yet"}>{got ? p.name.slice(0, 22) : "?"}</span>
+                <div>
+                  <p className="cg-small" style={{ marginTop: 0 }}><b>Sponsored</b></p>
+                  <h3>{p.name}</h3>
+                  <p className="cg-small">{p.at}</p>
+                  <p>{p.line}</p>
+                  {got ? <div className="cg-won"><div className="po-stub" data-big>{open.includes(p.id) ? <span className="po-amount"><span>{p.offer}</span></span> : <Scratch amount="" seller={p.name} onDone={() => setOpen((o) => [...o, p.id])} />}</div><p>{open.includes(p.id) ? `Show this screen before you pay.${p.terms ? ` ${p.terms.replace(/[.\s]*$/, ".")}` : ""}` : "Scratch it to see your coupon."}</p></div>
+                    : <button type="button" className="cg-listen" onClick={() => arrive(p)}>I&apos;m here</button>}
+                  {here?.id === p.id && <p role="status"><b>{here.text}</b></p>}
+                  <p className="cg-small"><a href={p.map} target="_blank" rel="noopener">Directions</a><a href={p.url} target="_blank" rel="sponsored nofollow noopener" data-track="guide_stop">Website</a></p>
+                </div>
+              </li>
+            );
+          })}</ul>
+        </>}
+        <p className="cg-partner">Own a place in {name}? <a href={`/guide/${city}/advertise?spot=stop`}>Become a stop with your own coin and coupon, {price} a month</a></p>
       </section>
 
       {!!coupons.length && (

@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
   if (event.type === "customer.subscription.deleted") {
     await pool.query("UPDATE businesses SET pro_status = 'canceled' WHERE pro_sub = $1", [event.data.object.id]).catch(() => null);
     await pool.query("UPDATE businesses SET ai_status = 'canceled' WHERE ai_sub = $1", [event.data.object.id]).catch(() => null);
-    await pool.query("UPDATE paid_orders SET status = 'ended' WHERE stripe_subscription = $1 AND product IN ('listing','guide_sponsor') AND status <> 'refunded'", [event.data.object.id]);
+    await pool.query("UPDATE paid_orders SET status = 'ended' WHERE stripe_subscription = $1 AND product IN ('listing','guide_sponsor','guide_stop') AND status <> 'refunded'", [event.data.object.id]);
     await pool.query("UPDATE business_sites SET status = 'canceled' WHERE stripe_subscription = $1", [event.data.object.id]).catch(() => null);
     const b = await siteBySub(event.data.object.id);
     if (b) await notify(ADMIN_TO(), `[Website] Canceled: ${b.name} (${b.city})`, `<p>The ${esc(b.level)} subscription of <b>${esc(b.name)}</b>, ${esc(b.city)} (${esc(sites[b.site_slug]?.name)}) ended. The website is offline.</p>`);
@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
     const sub = inv.subscription;
     if (sub) await pool.query("UPDATE business_sites SET status = 'past_due' WHERE stripe_subscription = $1", [sub]).catch(() => null);
     if (sub) await pool.query("UPDATE businesses SET pro_status = 'past_due' WHERE pro_sub = $1", [sub]).catch(() => null);
-    if (sub) await pool.query("UPDATE paid_orders SET status = 'past_due' WHERE stripe_subscription = $1 AND product = 'guide_sponsor' AND status = 'paid'", [sub]).catch(() => null);
+    if (sub) await pool.query("UPDATE paid_orders SET status = 'past_due' WHERE stripe_subscription = $1 AND product IN ('guide_sponsor','guide_stop') AND status = 'paid'", [sub]).catch(() => null);
     if (sub) await pool.query("UPDATE businesses SET ai_status = 'past_due' WHERE ai_sub = $1", [sub]).catch(() => null);
     // an agency plan whose renewal failed is paused until it is paid (no new articles meanwhile)
     if (sub) {
@@ -84,7 +84,7 @@ export async function POST(req: NextRequest) {
     const sub = (event.data.object as unknown as { subscription?: string }).subscription;
     if (sub) await pool.query("UPDATE business_sites SET status = 'active' WHERE stripe_subscription = $1 AND status IN ('past_due', 'active')", [sub]).catch(() => null);
     if (sub) await pool.query("UPDATE businesses SET pro_status = 'active' WHERE pro_sub = $1 AND pro_status = 'past_due'", [sub]).catch(() => null);
-    if (sub) await pool.query("UPDATE paid_orders SET status = 'paid' WHERE stripe_subscription = $1 AND product = 'guide_sponsor' AND status = 'past_due'", [sub]).catch(() => null);
+    if (sub) await pool.query("UPDATE paid_orders SET status = 'paid' WHERE stripe_subscription = $1 AND product IN ('guide_sponsor','guide_stop') AND status = 'past_due'", [sub]).catch(() => null);
     if (sub) await pool.query("UPDATE businesses SET ai_status = 'active' WHERE ai_sub = $1 AND ai_status = 'past_due'", [sub]).catch(() => null);
     if (sub) await pool.query("UPDATE agency_subs SET status = 'active' WHERE stripe_subscription = $1 AND status = 'past_due'", [sub]).catch(() => null);
     const b = sub ? await siteBySub(sub) : undefined;
@@ -225,7 +225,7 @@ export async function POST(req: NextRequest) {
       .send({
         from: `${site?.name || "Express"} <contact@alabama-express.com>`,
         to: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
-        subject: `[PAID $${(o.cents / 100).toFixed(2)}${o.product === "listing" || o.product === "guide_sponsor" ? "/month" : ""}] ${PRODUCTS[o.product as Product]?.name}: ${o.title}`.slice(0, 180),
+        subject: `[PAID $${(o.cents / 100).toFixed(2)}${["listing", "guide_sponsor", "guide_stop"].includes(o.product) ? "/month" : ""}] ${PRODUCTS[o.product as Product]?.name}: ${o.title}`.slice(0, 180),
         html: o.product === "spotlight" || o.product === "spotlight_home" || o.product === "spotlight_bundle"
           ? `<p>New Business Spotlight on ${site?.name}: <b>${o.business || o.title}</b> (${o.name} &lt;${o.email}&gt;).</p><p>The listing is upgraded now. The profile article <b>goes live automatically in 24 hours</b>. To stop it, open <a href="https://${site?.domain}/admin/paid">admin / paid</a> and press "Decline &amp; refund".</p>`
           : o.product.startsWith("guide_") ? `<p>New ad in the ${esc(o.city)} guide on ${site?.name}: <b>${esc(o.business)}</b>, “${esc(o.title)}”, <a href="${esc(o.website)}">${esc(o.website)}</a> (${esc(o.email)}).</p><p>It is live now. To remove it, open <a href="https://${site?.domain}/admin/paid">admin / paid</a> and press "Decline &amp; refund".</p>`

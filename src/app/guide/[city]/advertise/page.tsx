@@ -8,7 +8,7 @@ import { siteFromHeaders } from "@/lib/topic-page";
 import { mockupOf, shade } from "@/config/design-cfg";
 import { guideFor } from "@/lib/city-guides";
 import { ensurePaidTable, PRODUCTS } from "@/lib/paid";
-import { sponsorTaken } from "@/lib/guide-ads";
+import { guideStops, MAX_STOPS, sponsorTaken } from "@/lib/guide-ads";
 import AdForm, { CancelSponsor } from "@/components/city-guide/AdForm";
 
 /** Buy a spot in the city guide. After payment (?order=) it shows the order and, for the sponsor, the cancel button. */
@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 const load = (city: string) => { const site = siteFromHeaders(); return { site, g: guideFor(site.slug, city) }; };
 const usd = (c: number) => `$${(c / 100).toFixed(0)}`;
 
-export async function generateMetadata({ params, searchParams }: { params: { city: string }; searchParams: { order?: string } }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: { params: { city: string }; searchParams: { order?: string; spot?: string } }): Promise<Metadata> {
   const { site, g } = load(params.city);
   if (!g) return {};
   return {
@@ -27,7 +27,7 @@ export async function generateMetadata({ params, searchParams }: { params: { cit
   };
 }
 
-export default async function GuideAdsPage({ params, searchParams }: { params: { city: string }; searchParams: { order?: string } }) {
+export default async function GuideAdsPage({ params, searchParams }: { params: { city: string }; searchParams: { order?: string; spot?: string } }) {
   const { site, g } = load(params.city);
   if (!g?.published) notFound();
   const m = mockupOf(site.slug), ink = m?.ink || "#14213d", acc = m?.acc || site.accent || "#b91c1c";
@@ -36,8 +36,8 @@ export default async function GuideAdsPage({ params, searchParams }: { params: {
   const { rows } = session ? await pool.query<{ product: string; status: string; business: string; until: string | null }>(
     `SELECT product, status, business, to_char(paid_at + CASE product WHEN 'guide_banner_3' THEN interval '3 days' ELSE interval '7 days' END, 'FMMonth FMDD') AS until
        FROM paid_orders WHERE stripe_session = $1 AND product LIKE 'guide\\_%' AND site_slug = $2 AND listing_category = $3`, [session, site.slug, g.slug]) : { rows: [] };
-  const order = rows[0], monthly = order?.product === "guide_sponsor";
-  const taken = !!(await sponsorTaken(site.slug, g.slug));
+  const order = rows[0], isStop = order?.product === "guide_stop", monthly = isStop || order?.product === "guide_sponsor";
+  const taken = !!(await sponsorTaken(site.slug, g.slug)), stopsFull = !!g.landmarks && (await guideStops(site.slug, g.slug)).length >= MAX_STOPS;
   return (
     <div className="cg" style={{ "--ink": ink, "--acc": acc, "--acc-dark": shade(acc, 0.24) } as React.CSSProperties}>
       <header className="cg-top"><div>
@@ -49,16 +49,18 @@ export default async function GuideAdsPage({ params, searchParams }: { params: {
         {order ? (
           <section style={{ maxWidth: 720 }}>
             <h1 style={{ fontSize: "clamp(32px,4.6vw,52px)" }}>{order.status === "awaiting_payment" ? "Your payment is being confirmed" : order.status === "paid" ? `${order.business} is in the guide` : order.status === "past_due" ? "Your last payment didn't go through" : "This order has ended"}</h1>
-            <p className="cg-lead">{order.status === "awaiting_payment" ? "Refresh this page in a minute." : order.status === "paid" ? `Thank you. Your ad appears within about 10 minutes${monthly ? " and stays while you subscribe" : ` and runs until ${order.until}`}.` : order.status === "past_due" ? "The ad is paused. It comes back as soon as Stripe collects the payment." : "Nothing more will be charged for it."}</p>
+            <p className="cg-lead">{order.status === "awaiting_payment" ? "Refresh this page in a minute." : order.status === "paid" ? `Thank you. Your ${isStop ? "stop and coupon appear" : "ad appears"} within about 10 minutes${monthly ? ` and ${isStop ? "stay" : "stays"} while you subscribe` : ` and runs until ${order.until}`}.` : order.status === "past_due" ? "The ad is paused. It comes back as soon as Stripe collects the payment." : "Nothing more will be charged for it."}</p>
             <p style={{ marginTop: 20 }}><a href={`/guide/${g.slug}`}><b>See the guide</b></a></p>
+            {isStop && order.status === "paid" && <p style={{ marginTop: 14 }}>Tell your staff: a visitor shows the coupon on their phone, on the <a href={`/guide/${g.slug}/explore#partners`}>coin hunt page</a>.</p>}
             {monthly && ["paid", "past_due"].includes(order.status) && <div className="cg-partner"><p style={{ marginBottom: 12 }}>Save the address of this page. It is where you can stop the monthly renewal.</p><CancelSponsor session={session} /></div>}
           </section>
         ) : (
           <>
             <h1 style={{ fontSize: "clamp(34px,5vw,58px)" }}>Be seen by people planning {g.name}</h1>
             <p className="cg-lead">The guide helps visitors and locals choose what to do, where to eat and where to stay. Your ad is labelled Sponsored and links straight to your website. It goes live as soon as you pay.</p>
-            <AdForm city={g.slug} guide={g.name} spots={[
+            <AdForm city={g.slug} guide={g.name} first={g.landmarks && searchParams.spot === "stop" ? "stop" : undefined} spots={[
               { id: "sponsor", name: "Guide sponsor", price: usd(PRODUCTS.guide_sponsor.cents), per: "a month", text: "Only one. Right under the trip planner and next to the AI assistant.", taken },
+              ...(g.landmarks ? [{ id: "stop", name: "Coin hunt stop", price: usd(PRODUCTS.guide_stop.cents), per: "a month", text: "Visitors come to your door to earn your coin and open your coupon.", taken: stopsFull }] : []),
               { id: "7", name: "Banner, 7 days", price: usd(PRODUCTS.guide_banner_7.cents), per: "once", text: "Inside the guide, in rotation with other banners.", taken: false },
               { id: "3", name: "Banner, 3 days", price: usd(PRODUCTS.guide_banner_3.cents), per: "once", text: "The same spots, for a weekend or an event.", taken: false },
             ]} />
