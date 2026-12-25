@@ -1,4 +1,5 @@
 import DirectoryNav from "@/components/directory/DirectoryNav";
+import DirBannerView from "@/components/directory/DirBannerView";
 import { mdStrip } from "@/lib/markdown-lite";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -527,7 +528,8 @@ export default async function BusinessPage({ params, searchParams }: { params: {
                 <div className="mt-6"><WriteReview acc={acc}><ReviewForm slug={b.slug} name={b.name} acc={acc} /></WriteReview></div>
               </div>
               {/* customers who like the place pass it on: the cheapest new customers there are */}
-              <aside className="self-start rounded-2xl p-6 text-white shadow-lg lg:sticky lg:top-24" style={{ background: ink }} aria-label="Help this business">
+              <div className="self-start lg:sticky lg:top-24"><DirBannerView site={site.slug} city={b.city_slug} excludeId={b.id} excludeCategory={b.category} acc={acc} variant="side" className="mb-5" />
+              <aside className="rounded-2xl p-6 text-white shadow-lg" style={{ background: ink }} aria-label="Help this business">
                 <p className="pf-display text-[26px] font-black leading-tight">Been here? Help {b.name.length > 26 ? "them" : b.name} grow</p>
                 <p className="mt-2 text-[14.5px] text-white/80">{rcOpen ? "A vote, a review or a share takes a minute and brings them new customers." : "A review or a share takes a minute and brings them new customers."}</p>
                 <div className="mt-5 grid gap-2.5 text-[14.5px] font-black">
@@ -540,7 +542,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
                   <a data-track="share_sms" href={`sms:?&body=${encodeURIComponent(shareText)}`} className="biz-btn rounded-lg bg-white/10 py-2.5 text-center ring-1 ring-white/25 hover:bg-white/20">Text</a>
                   <a data-track="share_email" href={`mailto:?subject=${encodeURIComponent(b.name)}&body=${encodeURIComponent(shareText)}`} className="biz-btn rounded-lg bg-white/10 py-2.5 text-center ring-1 ring-white/25 hover:bg-white/20">Email</a>
                 </div>
-              </aside>
+              </aside></div>
             </div>
           </div>
         </section>

@@ -1,4 +1,5 @@
 import DirectoryNav from "@/components/directory/DirectoryNav";
+import DirBannerView from "@/components/directory/DirBannerView";
 import DotMap from "@/components/directory/DotMap";
 import { upcomingEvents, eventLd } from "@/lib/business-events";
 import type { Metadata } from "next";
@@ -95,6 +96,7 @@ export default async function CityDirectory({ params }: { params: { city: string
             </a>
           ))}
         </div>
+        <div className="mx-auto max-w-[1160px] px-4 pb-10"><DirBannerView site={site.slug} city={params.city} acc={acc} /></div>
         <div id="boards" className="scroll-mt-24" />
         <LeaderBoards leaders={leaders} city={cityName} citySlug={params.city} acc={acc} photos={photos} />
         {trending.length >= 2 && (

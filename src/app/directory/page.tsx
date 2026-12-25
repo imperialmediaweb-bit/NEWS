@@ -1,4 +1,5 @@
 import DirectoryNav from "@/components/directory/DirectoryNav";
+import DirBannerView from "@/components/directory/DirBannerView";
 import DotMap from "@/components/directory/DotMap";
 import type { Metadata } from "next";
 import ProfileFx from "@/components/directory/ProfileFx";
@@ -105,6 +106,7 @@ export default async function DirectoryHub({ searchParams }: { searchParams: { q
       </section>
       <div className="bg-[#f6f5f1]">
       <main className="mx-auto max-w-[1150px] px-4 py-10">
+        <DirBannerView site={site.slug} acc={acc} className="mb-10" />
         {q && (
           <section className="mb-12">
             <H2>{results.length} result{results.length === 1 ? "" : "s"} for “{q}”{where ? ` in ${where}` : ""}</H2>

@@ -1,4 +1,5 @@
 import DirectoryNav from "@/components/directory/DirectoryNav";
+import DirBannerView from "@/components/directory/DirBannerView";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteFromHeaders } from "@/lib/topic-page";
@@ -113,6 +114,7 @@ export default async function CityCategory({ params, searchParams }: { params: {
         </>} />
       <div className="bg-[#f6f5f1] pb-16">
       <main className="mx-auto max-w-[1280px] px-4 py-7">
+        <DirBannerView site={site.slug} city={params.city} excludeCategory={cat.slug} acc={acc} className="mb-6" />
         <nav className="-mx-4 mb-6 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" aria-label="Filter">
           <span className="mr-1 shrink-0 text-[12px] font-black uppercase tracking-[.18em] text-gray-500">Filter</span>
           <a href={`/directory/${params.city}/${cat.slug}`} className={`shrink-0 rounded-full border px-4 py-1.5 text-[14px] font-bold ${active ? "border-gray-300 bg-white" : "border-gray-900 bg-gray-900 text-white"}`}>All · {list.length}</a>

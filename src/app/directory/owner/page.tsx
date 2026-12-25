@@ -210,6 +210,13 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                   { label: "Business Spotlight: top of your field + profile article", done: isSpotlight(b as never), href: edit, paid: "$49" },
                 ]} />;
               })()}
+              <a href={`/directory/banner?b=${b.slug}`} className="mt-5 flex items-center gap-4 rounded-3xl bg-white p-5 shadow-[0_20px_50px_-30px_rgba(0,0,0,.3)] ring-1 ring-black/5 transition hover:-translate-y-0.5 md:p-6">
+                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-[26px]" style={{ background: `${acc}18` }}>📣</span>
+                <span className="min-w-0">
+                  <span className="pf-display block text-[20px] font-black leading-tight text-gray-900">Put a banner in the {String(b.city)} guide</span>
+                  <span className="mt-1 block text-[14px] text-gray-600">On the guide&rsquo;s pages for your town, never next to competitors. 3 days $19 · 7 days $39 ›</span>
+                </span>
+              </a>
               {plaque && (
                 <a href={`/directory/plaque/${b.slug}`} className="mt-5 flex items-center gap-4 rounded-3xl p-5 text-white shadow-lg md:p-6" style={{ background: "linear-gradient(135deg,#2a2118,#1a1511)" }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
