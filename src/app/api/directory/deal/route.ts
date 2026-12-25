@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
   if (banned) return NextResponse.json({ error: `We can't publish deals related to ${banned}. Nothing was charged.` }, { status: 400 });
   await dirSchema();
   // Free Express coupon: our code (EXPRESS10/15/25 or the site-name code), confirmed owner only, 14 days, one at a time.
-  if (isExpressCode(code, site.name)) {
+  if (isExpressCode(code, site.stateAbbr, site.name)) {
     const owner = (biz as { owner_email?: string | null }).owner_email;
     if (!owner) return NextResponse.json({ error: "Free Express coupons are for confirmed owners. Claim your listing first (free), then post it." }, { status: 400 });
     if (owner.toLowerCase() !== email.toLowerCase()) return NextResponse.json({ error: "Use the email on your listing: we send the confirmation link there." }, { status: 400 });
