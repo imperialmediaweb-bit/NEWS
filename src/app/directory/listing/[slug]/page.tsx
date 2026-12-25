@@ -21,7 +21,7 @@ import ReviewForm from "@/components/directory/ReviewForm";
 import AskQuestion from "@/components/directory/AskQuestion";
 import { answeredQuestions } from "@/lib/business-qa";
 import { approvedPhotos } from "@/lib/customer-photos";
-import { badgesFor } from "@/lib/business-badges";
+import { badgesFor } from "@/lib/badge-list";
 import { upcomingEvents, eventLd } from "@/lib/business-events";
 import CustomerPhotoUpload from "@/components/directory/CustomerPhotoUpload";
 import WriteReview from "@/components/directory/WriteReview";

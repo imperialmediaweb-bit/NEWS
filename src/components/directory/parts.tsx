@@ -1,6 +1,6 @@
 import type { Business } from "@/lib/directory";
 import { expressScore } from "@/lib/express-score";
-import { badgesFor } from "@/lib/business-badges";
+import { badgesFor } from "@/lib/badge-list";
 import { parseHours, openNow } from "@/lib/opening-hours";
 import Ic from "@/components/directory/Ic";
 import { isSpotlight, ratingOf, bizHref } from "@/lib/directory";

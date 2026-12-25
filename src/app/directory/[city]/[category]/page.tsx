@@ -8,7 +8,7 @@ import { parseHours, openNow } from "@/lib/opening-hours";
 import { TZ } from "@/config/timezones";
 import ProfileFx from "@/components/directory/ProfileFx";
 import CompareTray from "@/components/directory/CompareTray";
-import { BADGES, badgesFor } from "@/lib/business-badges";
+import { BADGES, badgesFor } from "@/lib/badge-list";
 import Ic from "@/components/directory/Ic";
 import pool from "@/lib/db";
 import { rcPhase, rcPath, RC_YEAR, RC_MIN_LISTED } from "@/lib/readers-choice";

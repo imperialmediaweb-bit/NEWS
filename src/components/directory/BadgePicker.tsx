@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { BADGES } from "@/lib/business-badges";
+import { BADGES } from "@/lib/badge-list";
 
 /** Owner dashboard: tick up to 8 badges; customers can filter by them. */
 export default function BadgePicker({ token, businessId, current }: { token: string; businessId: number; current: string[] }) {
