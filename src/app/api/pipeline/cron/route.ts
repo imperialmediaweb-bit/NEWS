@@ -1,3 +1,4 @@
+import { importCj } from "@/lib/cj";
 import { NextRequest, NextResponse } from "next/server";
 import { isPublishingHours, STATE_BATCHES } from "@/config/feeds";
 import { isPipelineEnabled } from "@/lib/pipeline/scheduler";
@@ -166,6 +167,12 @@ export async function POST(req: NextRequest) {
   if ((await claimJob("push_auto", 20 * 60)).claimed) {
     fireAndForgetGet(baseUrl, "pipeline/push-auto", secret);
     actions.push("push_auto");
+  }
+
+  // ─── CJ partner offers: every 6 hours, only on a service copy that has the token ───
+  if (process.env.CJ_TOKEN && (await claimJob("cj_import", 6 * 60 * 60)).claimed) {
+    void importCj().then((r) => { if (!r.ok) console.error("[cj]", r.error); }).catch((e) => console.error("[cj]", e));
+    actions.push("cj_import");
   }
 
   // ─── Submit sitemaps to Google & Bing: daily ───

@@ -5,6 +5,7 @@ import { siteFromHeaders, slugOf } from "@/lib/topic-page";
 import { citiesOf } from "@/lib/local-data";
 import { siteStories } from "@/lib/related-stories";
 import { ensureSubmissionsTable } from "@/lib/submissions";
+import PartnerOffers from "@/components/PartnerOffers";
 import { SpecialPage } from "@/lib/special-page";
 import { publishedTopics } from "@/lib/city-guides";
 
@@ -85,6 +86,7 @@ export default async function CityWeekend({ params }: { params: { city: string }
           </div>
         </section>
       )}
+      <PartnerOffers site={site.slug} state={site.state} city={city} citySlug={params.city} page="things-to-do" max={4} />
       <nav aria-label="Other cities" className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
         <b>This weekend in:</b>
         {others.map((n) => <a key={n} href={`/things-to-do/${slugOf(n)}`} className="underline-offset-2 hover:underline">{n}</a>)}

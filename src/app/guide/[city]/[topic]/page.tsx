@@ -7,6 +7,7 @@ import ParkingCalc from "@/components/city-guide/ParkingCalc";
 import { generateContent } from "@/data/generate-content";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { mockupOf, shade } from "@/config/design-cfg";
+import PartnerOffers from "@/components/PartnerOffers";
 import { closedOn, guideFor, guideTopics, mapUrl, pageOf, partnerLinks, priceOf, usd } from "@/lib/city-guides";
 import type { Block, CityGuide, Row } from "@/lib/city-guides/types";
 import { cityEvents, dateLabel, rangeLabel, sortWeekend, todayIn, weekendOf, type CityEvent } from "@/lib/city-guides/weekend";
@@ -307,7 +308,8 @@ export default async function GuideTopicPage({ params }: { params: { city: strin
           </section>
         </>}
 
-        {!!partners.length && <div className="cg-wrap" style={{ paddingTop: 30 }}><p className="cg-partner">{partners.map((p) => <a key={p.href} href={p.href} target="_blank" rel="sponsored noopener" data-track="guide_partner">{p.label}</a>)} <span className="cg-small">Partner link: if you book, we may earn a commission, at no extra cost to you.</span></p></div>}
+        <PartnerOffers site={site.slug} state={g.state} city={g.name} citySlug={g.slug} page={topic.slug} max={2} wrap="cg-wrap" />
+        {!!partners.length && <div className="cg-wrap" style={{ paddingTop: 30 }}><p className="cg-partner">{partners.map((p) => <a key={p.href} href={p.href} target="_blank" rel="sponsored nofollow noopener" data-track="guide_partner">{p.label}</a>)} <span className="cg-small">Partner link: if you book, we may earn a commission, at no extra cost to you.</span></p></div>}
         <Faq faqs={faqs} />
         {pg && <p className="cg-wrap cg-small" style={{ paddingTop: 30 }}>Sources: {pg.sources.map(([a, u], i) => <span key={u + a}>{i ? ", " : ""}<a href={u} target="_blank" rel="noopener">{a}</a></span>)}.</p>}
         <nav id="pages" className="cg-wrap cg-topics" aria-label="More pages">

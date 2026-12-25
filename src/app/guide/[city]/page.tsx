@@ -10,6 +10,7 @@ import Places from "@/components/city-guide/Places";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { mockupOf, shade } from "@/config/design-cfg";
 import { guideFor, partnerLinks, priceOf, usd, mapUrl, guideTopics } from "@/lib/city-guides";
+import PartnerOffers from "@/components/PartnerOffers";
 import { guideSponsor, guideBanners } from "@/lib/guide-ads";
 import GuideAdView, { OpenSpot } from "@/components/city-guide/GuideAd";
 import type { Row } from "@/lib/city-guides/types";
@@ -74,7 +75,7 @@ export default async function CityGuidePage({ params }: { params: { city: string
     { "@context": "https://schema.org", "@type": "ItemList", name: `Things to do in ${g.name}`, itemListElement: g.places.map((p, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "TouristAttraction", name: p.name, description: p.text, url: p.url, isAccessibleForFree: p.adult === null ? undefined : p.adult === 0 } })) },
   ];
   const Partner = ({ items }: { items: typeof partners }) => items.length ? (
-    <p className="cg-partner">{items.map((p) => <a key={p.href} href={p.href} target="_blank" rel="sponsored noopener" data-track="guide_partner">{p.label}</a>)} <span className="cg-small">Partner link: if you book, we may earn a commission, at no extra cost to you.</span></p>
+    <p className="cg-partner">{items.map((p) => <a key={p.href} href={p.href} target="_blank" rel="sponsored nofollow noopener" data-track="guide_partner">{p.label}</a>)} <span className="cg-small">Partner link: if you book, we may earn a commission, at no extra cost to you.</span></p>
   ) : null;
 
   return (
@@ -191,6 +192,7 @@ export default async function CityGuidePage({ params }: { params: { city: string
             <div className="cg-two">{deals.map((d) => <article key={d.id} className="cg-ticket"><h3>{d.title}</h3><p><a href={`/directory/listing/${d.biz_slug}`}>{d.biz_name}</a></p>{d.details && <p className="cg-small">{d.details}</p>}<p style={{ marginTop: 8 }}><a href={`/directory/coupon/${d.id}`}><b>Open the coupon</b></a></p></article>)}</div>
           ) : <p className="cg-lead">No {g.name} business has a live coupon today. Own one? <a href="/directory/deal"><b>Post a coupon free</b></a> and it shows here and in the directory.</p>}
           <Partner items={tours} />
+          <PartnerOffers site={site.slug} state={g.state} city={g.name} citySlug={g.slug} page="guide-deals" />
           {ads?.[1] && <GuideAdView ad={ads[1]} guide={g.name} />}
         </section>
 

@@ -1,0 +1,138 @@
+import { XMLParser } from "fast-xml-parser";
+import pool from "@/lib/db";
+import { US_STATES } from "@/lib/cj-places";
+import { PAGE_PROGRAMS, affiliatePids, affiliateRule, programOf, type Program } from "@/config/affiliates";
+
+/**
+ * Offers from the CJ programs that accepted us (Link Search API, 25 calls a minute).
+ * CJ_TOKEN = personal access token, only in Railway. Programs, pages, places and PIDs: src/config/affiliates.ts
+ * https://developers.cj.com/docs/rest-apis/link-search
+ */
+const API = "https://link-search.api.cj.com/v2/link-search";
+const PER_PAGE = 100, MAX_PAGES = 15;
+
+export type CjLink = {
+  id: string; advertiser: string; category: string; kind: "offer" | "link"; title: string; code: string | null;
+  url: string; starts: string | null; ends: string | null; program: Program | null;
+};
+
+const clean = (v: unknown) => {
+  const s = String(v ?? "").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  return /^(null|n\/a|none)$/i.test(s) ? "" : s;
+};
+/** CJ dates are UTC. undefined = there is a date we cannot read, so the offer is left out. */
+function when(v: unknown): string | null | undefined {
+  const s = clean(v);
+  if (!s || /^ongoing$/i.test(s)) return null;
+  const iso = s.match(/^(\d{4})-(\d\d)-(\d\d)(?:[ T](\d\d):(\d\d))?/), us = s.match(/^(\d\d?)\/(\d\d?)\/(\d{4})/);
+  const t = iso ? Date.UTC(+iso[1], +iso[2] - 1, +iso[3], +(iso[4] ?? 0), +(iso[5] ?? 0)) : us ? Date.UTC(+us[3], +us[1] - 1, +us[2]) : NaN;
+  return isNaN(t) ? undefined : new Date(t).toISOString();
+}
+
+const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@", parseTagValue: false, stopNodes: ["*.link-code-html", "*.link-code-javascript", "*.ad-content"] });
+const PROMO = /coupon|sale|discount|free shipping|seasonal/i;
+
+export function parseLinks(xml: string): { total: number; count: number; links: CjLink[] } {
+  const doc = parser.parse(xml), root = doc?.["cj-api"]?.links;
+  if (root === undefined) throw new Error(`CJ answered without a list: ${clean(xml).slice(0, 160)}`);
+  const found: Record<string, unknown>[] = [];
+  const walk = (n: unknown) => {
+    if (Array.isArray(n)) return n.forEach(walk);
+    if (!n || typeof n !== "object") return;
+    const o = n as Record<string, unknown>;
+    if (o["link-id"]) found.push(o); else Object.values(o).forEach(walk);
+  };
+  walk(root);
+  const links = found.flatMap((o): CjLink[] => {
+    const url = String(o.clickUrl ?? o.clickURL ?? "").replace(/&amp;/g, "&").trim(), advertiser = clean(o["advertiser-name"]), name = clean(o["link-name"]), about = clean(o.description);
+    const starts = when(o["promotion-start-date"]), ends = when(o["promotion-end-date"]), countries = clean(o["targeted-countries"]), language = clean(o.language);
+    if (!/^https:\/\//.test(url) || !advertiser || !name || starts === undefined || ends === undefined) return [];
+    if (clean(o["relationship-status"]).toLowerCase() !== "joined" || (language && !/^en/i.test(language)) || (countries && !/\b(US|USA|United States)\b/i.test(countries))) return [];
+    const code = clean(o["coupon-code"]) || null, category = clean(o.category);
+    return [{
+      id: clean(o["link-id"]), advertiser, category, kind: code || PROMO.test(clean(o["promotion-type"])) ? "offer" : "link",
+      title: (about.length >= 15 && about.length <= 160 ? about : name).slice(0, 200), code, url, starts, ends, program: programOf(advertiser),
+    }];
+  });
+  return { total: Number(root?.["@total-matched"]) || 0, count: found.length, links };
+}
+
+let ready: Promise<unknown> | null = null;
+const schema = () => (ready ??= pool.query(`CREATE TABLE IF NOT EXISTS cj_offers (
+  pid VARCHAR(20) NOT NULL, id VARCHAR(40) NOT NULL, advertiser VARCHAR(200) NOT NULL, category VARCHAR(200) NOT NULL DEFAULT '', kind VARCHAR(10) NOT NULL, title TEXT NOT NULL, code VARCHAR(100),
+  url TEXT NOT NULL, starts_at TIMESTAMPTZ, ends_at TIMESTAMPTZ, program VARCHAR(20) NOT NULL, seen_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (pid, id))`).catch((e) => { ready = null; throw e; }));
+
+async function importPid(pid: string, token: string) {
+  const all = new Map<string, CjLink>();
+  let total = 0, read = 0, complete = false;
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const q = new URLSearchParams({ "website-id": pid, "advertiser-ids": "joined", "link-type": "Text Link", "records-per-page": String(PER_PAGE), "page-number": String(page) });
+    const res = await fetch(`${API}?${q}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal: AbortSignal.timeout(30000) });
+    const body = await res.text();
+    if (!res.ok) throw new Error(`CJ ${res.status}: ${clean(body).split(token).join("***").slice(0, 200)}`);
+    const r = parseLinks(body);
+    total = r.total; read += r.count;
+    r.links.forEach((l) => all.set(l.id, l));
+    if (!r.count || read >= total) { complete = true; break; }
+    await new Promise((ok) => setTimeout(ok, 2600)); // CJ allows 25 calls a minute
+  }
+  const found = Array.from(all.values()), list = found.filter((l) => l.program);
+  // nothing is removed unless CJ answered; a cut-off list only drops what has been gone for two days
+  const c = await pool.connect();
+  try {
+    await c.query("BEGIN");
+    if (list.length) await c.query(
+      `INSERT INTO cj_offers (pid, id, advertiser, category, kind, title, code, url, starts_at, ends_at, program, seen_at)
+       SELECT $2, x.id, left(x.advertiser,200), left(x.category,200), x.kind, x.title, left(x.code,100), x.url, x.starts, x.ends, x.program, now()
+         FROM jsonb_to_recordset($1::jsonb) AS x(id text, advertiser text, category text, kind text, title text, code text, url text, starts timestamptz, ends timestamptz, program text)
+       ON CONFLICT (pid, id) DO UPDATE SET advertiser=EXCLUDED.advertiser, category=EXCLUDED.category, kind=EXCLUDED.kind, title=EXCLUDED.title, code=EXCLUDED.code, url=EXCLUDED.url,
+         starts_at=EXCLUDED.starts_at, ends_at=EXCLUDED.ends_at, program=EXCLUDED.program, seen_at=now()`, [JSON.stringify(list), pid]);
+    await c.query(`DELETE FROM cj_offers WHERE pid = $1 AND seen_at < now()${complete ? "" : " - interval '2 days'"}`, [pid]);
+    await c.query("COMMIT");
+  } catch (e) { await c.query("ROLLBACK").catch(() => null); throw e; } finally { c.release(); }
+  const approved: Record<string, { offers: number; links: number; program: string }> = {};
+  for (const l of found) { const b = (approved[l.advertiser] ??= { offers: 0, links: 0, program: l.program || "not in src/config/affiliates.ts, so not shown" }); if (l.kind === "offer") b.offers++; else b.links++; }
+  return { pid, matched: total, kept: list.length, complete, approved };
+}
+
+export async function importCj() {
+  const token = process.env.CJ_TOKEN?.trim();
+  if (!token) return { ok: false as const, error: "CJ_TOKEN is not set on this service" };
+  await schema();
+  const properties = [];
+  for (const pid of affiliatePids()) properties.push(await importPid(pid, token));
+  return { ok: true as const, properties };
+}
+
+/** site_city_page, so CJ's reports say which page earned. CJ cuts at 64 characters; letters, digits, - and _ are safe. */
+export function withSid(url: string, site: string, city: string, page: string) {
+  const u = new URL(url);
+  u.searchParams.set("sid", [site, city, page].map((x) => x.toLowerCase().replace(/[^a-z0-9-]+/g, "-")).join("_").slice(0, 64));
+  return u.toString();
+}
+
+/** An offer that names another place ("CityPASS New York") does not belong in this city's guide. */
+export function fitsPlace(title: string, city: string, state: string) {
+  if (new RegExp(`\\b(${city}|${state})\\b`, "i").test(title)) return true;
+  return !US_STATES.some((p) => p !== state && new RegExp(`\\b${p}\\b`, "i").test(title));
+}
+
+export type PartnerOffer = { id: string; advertiser: string; title: string; code: string | null; url: string; ends_at: string | null };
+/** Live offers of approved partners for one page: at most two per advertiser, plus one plain link for partners with no offer now. */
+export async function partnerOffers(o: { site: string; state: string; city: string; citySlug: string; page: string; max?: number }): Promise<{ offers: PartnerOffer[]; links: PartnerOffer[] }> {
+  const none = { offers: [], links: [] }, rule = affiliateRule(o.site, o.citySlug), programs = PAGE_PROGRAMS[o.page];
+  if (!rule.on || !rule.pid || !programs || (rule.pages && !rule.pages.includes(o.page))) return none;
+  await schema();
+  const { rows } = await pool.query(
+    `SELECT id, advertiser, kind, title, code, url, ends_at FROM cj_offers
+      WHERE pid = $2 AND program = ANY($3) AND (starts_at IS NULL OR starts_at <= now()) AND (ends_at IS NULL OR ends_at > now()) AND seen_at > now() - interval '4 days'
+      ORDER BY array_position($3, program::text), (title ~* $1) DESC, (code IS NOT NULL) DESC, ends_at ASC NULLS LAST, length(title), id`, [`\\m(${o.city}|${o.state})\\M`, rule.pid, programs]);
+  const fit = (rows as Array<PartnerOffer & { kind: string }>)
+    .filter((r) => fitsPlace(r.title, o.city, o.state) && !rule.hide?.some((h) => r.advertiser.toLowerCase().includes(h.toLowerCase())))
+    .map((r) => ({ ...r, url: withSid(r.url, o.site, o.citySlug, o.page) }));
+  const n: Record<string, number> = {};
+  const offers = fit.filter((r) => r.kind === "offer" && (n[r.advertiser] = (n[r.advertiser] || 0) + 1) <= 2).slice(0, o.max ?? 6);
+  const have = new Set(offers.map((x) => x.advertiser)), links: PartnerOffer[] = [];
+  for (const r of fit) if (r.kind === "link" && !have.has(r.advertiser)) { have.add(r.advertiser); links.push(r); }
+  return { offers, links: links.slice(0, 8) };
+}
