@@ -60,7 +60,8 @@ export function parseLinks(xml: string): { total: number; count: number; links: 
 let ready: Promise<unknown> | null = null;
 const schema = () => (ready ??= pool.query(`CREATE TABLE IF NOT EXISTS cj_offers (
   pid VARCHAR(20) NOT NULL, id VARCHAR(40) NOT NULL, advertiser VARCHAR(200) NOT NULL, category VARCHAR(200) NOT NULL DEFAULT '', kind VARCHAR(10) NOT NULL, title TEXT NOT NULL, code VARCHAR(100),
-  url TEXT NOT NULL, starts_at TIMESTAMPTZ, ends_at TIMESTAMPTZ, program VARCHAR(20) NOT NULL, seen_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (pid, id))`).catch((e) => { ready = null; throw e; }));
+  url TEXT NOT NULL, starts_at TIMESTAMPTZ, ends_at TIMESTAMPTZ, program VARCHAR(20) NOT NULL, seen_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (pid, id));
+  CREATE TABLE IF NOT EXISTS cj_votes (offer_id VARCHAR(40) NOT NULL, voter VARCHAR(64) NOT NULL, worked BOOLEAN NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (offer_id, voter))`).catch((e) => { ready = null; throw e; }));
 
 async function importPid(pid: string, token: string) {
   const all = new Map<string, CjLink>();
@@ -117,22 +118,29 @@ export function fitsPlace(title: string, city: string, state: string) {
   return !US_STATES.some((p) => p !== state && new RegExp(`\\b${p}\\b`, "i").test(title));
 }
 
-export type PartnerOffer = { id: string; advertiser: string; title: string; code: string | null; url: string; ends_at: string | null };
+export type PartnerOffer = { id: string; advertiser: string; title: string; code: string | null; url: string; ends_at: string | null; program: Program; worked: number; failed: number };
 /** Live offers of approved partners for one page: at most two per advertiser, plus one plain link for partners with no offer now. */
-export async function partnerOffers(o: { site: string; state: string; city: string; citySlug: string; page: string; max?: number }): Promise<{ offers: PartnerOffer[]; links: PartnerOffer[] }> {
-  const none = { offers: [], links: [] }, rule = affiliateRule(o.site, o.citySlug), programs = PAGE_PROGRAMS[o.page];
+export async function partnerOffers(o: { site: string; state: string; city: string; citySlug: string; page: string; max?: number; perAdvertiser?: number }): Promise<{ offers: PartnerOffer[]; links: PartnerOffer[]; total: number }> {
+  const none = { offers: [], links: [], total: 0 }, rule = affiliateRule(o.site, o.citySlug), programs = PAGE_PROGRAMS[o.page];
   if (!rule.on || !rule.pid || !programs || (rule.pages && !rule.pages.includes(o.page))) return none;
   await schema();
   const { rows } = await pool.query(
-    `SELECT id, advertiser, kind, title, code, url, ends_at FROM cj_offers
+    `SELECT id, advertiser, kind, title, code, url, ends_at, program, coalesce(v.worked, 0)::int AS worked, coalesce(v.failed, 0)::int AS failed FROM cj_offers
+       LEFT JOIN (SELECT offer_id, count(*) FILTER (WHERE worked) AS worked, count(*) FILTER (WHERE NOT worked) AS failed FROM cj_votes WHERE at > now() - interval '30 days' GROUP BY 1) v ON v.offer_id = id
       WHERE pid = $2 AND program = ANY($3) AND (starts_at IS NULL OR starts_at <= now()) AND (ends_at IS NULL OR ends_at > now()) AND seen_at > now() - interval '4 days'
-      ORDER BY array_position($3, program::text), (title ~* $1) DESC, (code IS NOT NULL) DESC, ends_at ASC NULLS LAST, length(title), id`, [`\\m(${o.city}|${o.state})\\M`, rule.pid, programs]);
+      ORDER BY (coalesce(v.failed, 0) >= 3 AND coalesce(v.failed, 0) > coalesce(v.worked, 0)), array_position($3, program::text), (title ~* $1) DESC, (code IS NOT NULL) DESC, ends_at ASC NULLS LAST, length(title), id`, [`\\m(${o.city}|${o.state})\\M`, rule.pid, programs]);
   const fit = (rows as Array<PartnerOffer & { kind: string }>)
     .filter((r) => fitsPlace(r.title, o.city, o.state) && !rule.hide?.some((h) => r.advertiser.toLowerCase().includes(h.toLowerCase())))
     .map((r) => ({ ...r, url: withSid(r.url, o.site, o.citySlug, o.page) }));
   const n: Record<string, number> = {};
-  const offers = fit.filter((r) => r.kind === "offer" && (n[r.advertiser] = (n[r.advertiser] || 0) + 1) <= 2).slice(0, o.max ?? 6);
+  const live = fit.filter((r) => r.kind === "offer"), offers = live.filter((r) => (n[r.advertiser] = (n[r.advertiser] || 0) + 1) <= (o.perAdvertiser ?? 2)).slice(0, o.max ?? 6);
   const have = new Set(offers.map((x) => x.advertiser)), links: PartnerOffer[] = [];
   for (const r of fit) if (r.kind === "link" && !have.has(r.advertiser)) { have.add(r.advertiser); links.push(r); }
-  return { offers, links: links.slice(0, 8) };
+  return { offers, links: links.slice(0, 8), total: live.length };
+}
+
+/** One vote per reader and offer; the reader is a one-way hash, never an address. */
+export async function voteOffer(id: string, voter: string, worked: boolean) {
+  await schema();
+  await pool.query(`INSERT INTO cj_votes (offer_id, voter, worked) SELECT $1, $2, $3 WHERE EXISTS (SELECT 1 FROM cj_offers WHERE id = $1) ON CONFLICT (offer_id, voter) DO UPDATE SET worked = EXCLUDED.worked, at = now()`, [id, voter, worked]);
 }
