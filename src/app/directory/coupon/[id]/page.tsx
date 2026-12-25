@@ -94,7 +94,7 @@ export default async function Coupon({ params, searchParams }: { params: { id: s
       <div className="mx-auto max-w-[900px] px-4 py-6 print:hidden">
         <p className="text-[14px] font-bold"><a href={`/directory/listing/${d.biz_slug}`} className="hover:underline">‹ {d.biz_name}</a> · <a href={`/directory/deals/${d.city_slug}`} className="hover:underline">More coupons in {d.city}</a></p>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <PrintButton className="rounded-full px-6 py-3 text-[15px] font-black text-white shadow" style={{ background: acc }} />
+          <PrintButton label="Print coupon" className="rounded-full px-6 py-3 text-[15px] font-black text-white shadow" style={{ background: acc }} />
           <a href={`/directory/coupon/${d.id}`} className={`rounded-full px-4 py-2.5 text-[14px] font-bold ring-1 ${four ? "bg-white ring-gray-300" : "bg-gray-900 text-white ring-gray-900"}`}>1 per page</a>
           <a href={`/directory/coupon/${d.id}?n=4`} className={`rounded-full px-4 py-2.5 text-[14px] font-bold ring-1 ${four ? "bg-gray-900 text-white ring-gray-900" : "bg-white ring-gray-300"}`}>4 per page (cut out)</a>
           <span className="text-[13.5px] text-gray-500">Tip: choose “Save as PDF” in the print window to keep a copy.</span>
