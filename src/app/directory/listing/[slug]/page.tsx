@@ -3,6 +3,7 @@ import { mdStrip } from "@/lib/markdown-lite";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { rcPhase, voteLink, rcDate, RC_YEAR, RC_CLOSES } from "@/lib/readers-choice";
+import { plaqueTier, TIER_LABEL } from "@/lib/plaque";
 import { proActive, OWNED_LABEL, type Profile } from "@/lib/verified-pro";
 import { expressScore } from "@/lib/express-score";
 import pool from "@/lib/db";
@@ -178,6 +179,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
   const logo = (b as { logo_url?: string | null }).logo_url || null;
   const bookingUrl = pro ? (b as { booking_url?: string | null }).booking_url || null : null;
   const rcOpen = rcPhase() === "open";
+  const plaque = await plaqueTier(site.slug, b).catch(() => null);
   const tel = b.phone ? `tel:${b.phone.replace(/[^\d+]/g, "")}` : null;
   const shareText = `${b.name} in ${b.city}: phone, hours and reviews ${url}`;
   // a newspaper feature: full-width bands, alternating paper and cream, one rhythm for all
@@ -481,6 +483,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
                 <p className="mt-2 text-[16px] text-white/90">Readers&apos; Choice {RC_YEAR}: best {(cat?.name || "businesses").toLowerCase()} in {b.city}. Voting closes {rcDate(RC_CLOSES)}.</p>
               </div>
               <a href={voteLink(site.domain, b)} data-track="vote" className="biz-btn shrink-0 rounded-full bg-white px-8 py-4 text-[16px] font-black shadow-lg" style={{ color: acc }}><Ic n="trophy" size={18} className="mr-2 -translate-y-px" />Cast your vote</a>
+              {plaque && <a href={`/directory/plaque/${b.slug}`} data-track="plaque" className="text-[14px] font-bold text-white/90 underline underline-offset-4 hover:text-white md:max-w-[200px]">🏆 Owner? Get your {TIER_LABEL[plaque]} award plaque ›</a>}
             </div>
           </section>
         )}
