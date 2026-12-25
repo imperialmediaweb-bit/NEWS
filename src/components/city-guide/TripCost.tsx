@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import NumberField from "./NumberField";
 
 export type CostItem = { id: string; name: string; adult: number; child: number; note: string; from?: boolean; car?: boolean; url: string; on?: boolean };
 type Prices = { taxi: number; garageDay: number; busDay: number; zooPark: number };
@@ -18,7 +19,7 @@ export default function TripCost({ items, p, tax }: { items: CostItem[]; p: Pric
     ...(hotel && nights ? [{ n: "Hotel", v: hotel * nights, t: `${nights} ${nights === 1 ? "night" : "nights"} at your price` }] : []),
   ];
   const total = rows.reduce((a, r) => a + r.v, 0), max = Math.max(...rows.map((r) => r.v), 1);
-  const field = (label: string, v: number, set: (n: number) => void, lo: number, hi: number) => <label>{label}<input type="number" inputMode="numeric" min={lo} max={hi} value={v} onChange={(e) => set(Math.min(hi, Math.max(lo, Math.round(Number(e.target.value)) || lo)))} /></label>;
+  const field = (label: string, v: number, set: (n: number) => void, lo: number, hi: number) => <NumberField label={label} value={v} set={set} lo={lo} hi={hi} />;
   return (
     <div className="cg-calc">
       <h2>Add up your trip</h2>

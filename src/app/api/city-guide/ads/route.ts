@@ -84,7 +84,7 @@ export async function POST(req: NextRequest) {
       ...(monthly ? { "line_items[0][price_data][recurring][interval]": "month", "subscription_data[metadata][kind]": product, "subscription_data[metadata][order_id]": String(o[0].id), expires_at: String(Math.floor(Date.now() / 1000) + 1830) } : {}),
       "line_items[0][price_data][product_data][name]": `${g.name} Express Guide: ${(isStop ? "coin hunt stop, monthly" : p.name.replace(/^City guide /, ""))} – ${business}`.slice(0, 250),
       "metadata[order_id]": String(o[0].id), "metadata[site]": site.slug,
-      success_url: `${page}?order={CHECKOUT_SESSION_ID}`, cancel_url: page,
+      success_url: `${page}?order={CHECKOUT_SESSION_ID}`, cancel_url: isStop ? `${page}?spot=stop` : page,
     });
     await pool.query("UPDATE paid_orders SET stripe_session = $2 WHERE id = $1", [o[0].id, session.id]);
     return NextResponse.json({ url: session.url });

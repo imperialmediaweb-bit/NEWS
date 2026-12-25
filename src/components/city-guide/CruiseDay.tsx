@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import NumberField from "./NumberField";
 
 /** min = minutes to get there from the cruise terminals, an estimate with room to spare; hours[weekday] = opening and closing hour */
 export type CruiseStop = { id: string; name: string; zone: "port" | "ybor"; min: number; how: string; stay: number; hours: Array<[number, number] | null>; price: number; kidPrice: number; text: string; url: string; kids?: boolean };
@@ -40,8 +41,8 @@ export default function CruiseDay({ stops, parkHref }: { stops: CruiseStop[]; pa
         <label>Day<select value={day} onChange={(e) => setDay(Number(e.target.value))}>{DAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select></label>
         <label>Free from<input type="time" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
         <label>{mode === "before" ? "Last boarding time" : "Flight leaves at"}<input type="time" value={to} onChange={(e) => setTo(e.target.value)} /></label>
-        <label>Adults<input type="number" inputMode="numeric" min={1} max={9} value={adults} onChange={(e) => setAdults(Math.min(9, Math.max(1, Math.round(Number(e.target.value)) || 1)))} /></label>
-        <label>Children<input type="number" inputMode="numeric" min={0} max={9} value={children} onChange={(e) => { const x = Math.min(9, Math.max(0, Math.round(Number(e.target.value)) || 0)); setChildren(x); setKids(x > 0); }} /></label>
+        <NumberField label="Adults" value={adults} set={setAdults} lo={1} hi={9} />
+        <NumberField label="Children" value={children} set={(x) => { setChildren(x); setKids(x > 0); }} lo={0} hi={9} />
       </div>
       <label className="cg-check"><input type="checkbox" checked={bags} onChange={(e) => setBags(e.target.checked)} />We have our bags with us</label>
       <div aria-live="polite">
