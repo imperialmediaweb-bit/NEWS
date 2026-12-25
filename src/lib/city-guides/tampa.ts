@@ -82,7 +82,6 @@ export const tampa: CityGuide = {
   },
   // questions taken from what people type into Google about Tampa
   faqs: [
-    ["Does Tampa have a beach?", "Yes, small bay beaches: Ben T. Davis Beach on the Courtney Campbell Causeway (parking $2 to $2.50 an hour: two city pages give different rates) and one on Davis Islands. The city posts water-quality warnings, so check before you swim. The white-sand Gulf beaches are in Clearwater and St. Pete, 20 miles or more away."],
     ["How many days do you need in Tampa?", "Two days cover downtown, the Riverwalk and Ybor City. Add one for Busch Gardens and one for a Gulf beach such as Clearwater."],
     ["What is the best time to visit Tampa?", "November, March and April: normal highs of 78 to 83°F and little rain. June to September is hot and wet; August alone averages 9 inches of rain."],
     ["What is the weather like in Tampa in December?", "A normal December day reaches 74°F and drops to 56°F at night, with about 2.6 inches of rain in the month. January is slightly cooler, 71°F and 53°F."],
@@ -90,14 +89,12 @@ export const tampa: CityGuide = {
     ["Where do you park for a Tampa cruise?", "In the port's garage at 810 Channelside Drive, across from Terminal 3. You can prepay on the port's website; valet is $20 extra. A taxi from the airport is a flat $40, so compare the two."],
     ["How much is parking at Tampa airport?", "Per 24 hours, tax included: $22 in Economy, $26 in Long Term and $32 in Short Term. The first hour is free, and booking online can cost less."],
     ["How do you get from Tampa to Orlando without a car?", "FlixBus runs several trips a day; it lists a ride of about 1 hour 30 minutes from $18.48. Fares change with the date."],
-    ["What can you do in Tampa when it rains?", "The Tampa Bay History Center and the Tampa Museum of Art are both on the Riverwalk, and the free streetcar takes you to the cigar museum in Ybor City on weekdays."],
     ["What is Tampa known for?", "Cigars and Ybor City, the Cuban sandwich, the Gasparilla pirate parade in January, Busch Gardens and the Riverwalk."],
     ["Do you need a car in Tampa?", "Not if you stay downtown or in Ybor City: the streetcar between them is free and the Riverwalk connects the museums. You do need a car or a ride for Busch Gardens, ZooTampa, the manatees and the beaches."],
     ["What is free to do in Tampa?", "The Riverwalk, the TECO Line Streetcar, the J.C. Newman cigar museum (Monday to Friday) and, from November 1 to April 15, the Manatee Viewing Center in Apollo Beach."],
     ["How do you get from Tampa airport to downtown?", "A taxi is a flat $40. HART buses 10 and 30 cost $2. Uber and Lyft add a $6.50 airport fee to the fare."],
     ["How much is a bus ride in Tampa?", "$2 a ride with a daily cap of $4 when you tap the same card. Ages 6 to 18 and 65 and over pay $1 with proof."],
     ["When are the manatees in Tampa?", "The Tampa Electric viewing center is open November 1 to April 15, daily 10am to 5pm, and is closed on Thanksgiving, Christmas and Easter. Entry and parking are free."],
-    ["When is Gasparilla 2027?", "The Parade of Pirates is on Saturday, January 30, 2027."],
     ["What number do I call for the city of Tampa?", "City Hall is (813) 274-8211. For water bills and trash call (813) 274-8811. For police when it is not an emergency call (813) 231-6130."],
   ],
   calendar: { name: "Visit Tampa Bay", url: "https://www.visittampabay.com/tampa-events/" },
@@ -105,6 +102,13 @@ export const tampa: CityGuide = {
     { day: 6, name: "Ybor City Saturday Market", when: "Every Saturday, 9am–3pm, shorter hours in summer", text: "Outdoor market in Centennial Park. Free to walk in, and the free streetcar goes to Ybor City.", url: "https://ybormarket.com/" },
   ],
   free: {
+    tips: {
+      riverwalk: "The best free walk in the city. Start at Sparkman Wharf, stop at Curtis Hixon Park for the splash pad, and finish at Armature Works.",
+      streetcar: "Use it instead of paying to park twice: leave the car once and ride between downtown and Ybor City as often as you like.",
+      newman: "A free museum inside a working cigar factory. It is closed on Saturday and Sunday, so plan it for a weekday.",
+      manatees: "Best on a cold morning, when more of them come in from the bay. You need a car: it is in Apollo Beach, south of the city.",
+      armature: "Good for sitting by the river at sunset. Walk in, look around, and order only if something tempts you.",
+    },
     more: [
       ["Curtis Hixon Waterfront Park", "7am–10pm", "On the Riverwalk at 600 N Ashley Drive, with a splash pad and a dog park.", "https://www.tampa.gov/parks-and-recreation/featured-parks/curtis-hixon"],
       ["Water Works Park", "No admission fee", "1710 N Highland Ave, near Armature Works. Playground and splash pad for children.", "https://www.tampa.gov/parks-and-recreation/featured-parks/waterworks"],
@@ -127,7 +131,6 @@ export const tampa: CityGuide = {
     faqs: [
       ["What is free to do in Tampa today?", "The Riverwalk, the city parks and the TECO Line Streetcar are free every day. The J.C. Newman cigar museum is free Monday to Friday, and the Manatee Viewing Center is free from November 1 to April 15."],
       ["What is free in Tampa with kids?", "The splash pads and playgrounds at Water Works Park, Curtis Hixon and Julian B. Lane, a streetcar ride to Ybor City, and the manatees in winter."],
-      ["Is the Tampa Riverwalk free?", "Yes. It is a 2.6-mile public path along the water, always open to walk."],
       ["Is the Tampa streetcar free?", "Yes. The TECO Line Streetcar runs about every 15 minutes between downtown, the Channel District and Ybor City, with no ticket."],
       ["When is the Tampa Museum of Art free?", "Thursday from 4 to 8pm you pay what you wish. College students and children 6 and under get in free."],
       ["Is it free to see the manatees in Tampa?", "Yes. Entry and parking are free at the Tampa Electric viewing center in Apollo Beach, open daily 10am to 5pm from November 1 to April 15 and closed on Thanksgiving, Christmas and Easter."],

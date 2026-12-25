@@ -29,25 +29,25 @@ function head(g: CityGuide, slug: string) {
     const d = dateLabel(todayIn("America/New_York"));
     return {
       title: `Things to Do in ${g.name} Today: ${d}`,
-      description: `What to do in ${g.name} today and tonight, ${d}: events from the official calendar, the forecast, which attractions are open and what is free.`,
+      description: `What to do in ${g.name} today and tonight, ${d}: events, the forecast, which attractions are open and what is free.`,
       h1: `Things to do in ${g.name} today`, small: d, intro: "", img: "hero",
     };
   }
   if (slug === "this-weekend") return {
     title: `Things to Do in ${g.name} This Weekend: ${range}`,
-    description: `${g.name} events this weekend, ${range}: what is on Friday, Saturday and Sunday from the official calendar, the forecast, free ideas and which attractions are open.`,
+    description: `${g.name} events this weekend, ${range}: what is on Friday, Saturday and Sunday, the forecast and which attractions are open.`,
     h1: `Things to do in ${g.name} this weekend`, small: range,
     intro: `Events by day from the official ${g.calendar!.name} calendar, plus what is open and what is free. Times and tickets are on each event's page.`, img: "hero",
   };
   if (slug === "free") return {
     title: `Free Things to Do in ${g.name}, ${g.abbr}: Parks, Museums and Free Days`,
-    description: `Free things to do in ${g.name}, checked on official pages: the Riverwalk, the free streetcar, a free museum, splash pads, manatees in winter, and the days when paid museums cost less.`,
+    description: `Free things to do in ${g.name}, the Riverwalk, the streetcar, a museum, splash pads, manatees in winter, and the days when paid museums cost less.`,
     h1: `Free things to do in ${g.name}`, small: "Checked on the official pages",
     intro: "Places that cost nothing, museums that are free or cheap on the right day, and the ones people call free that are not.", img: "ybor",
   };
   return {
     title: `${g.name} Cruise Port Parking: Garage, Nearby Lots and Prices`,
-    description: `Where to park for a cruise from ${g.cruise!.port}: the official garage address, prices listed by nearby lots for 4, 5, 7 and 14 nights, terminals, valet, and who parks free.`,
+    description: `Where to park for a cruise from ${g.cruise!.port}: the official garage, nearby lot prices for 4, 5, 7 and 14 nights, terminals, valet and who parks free.`,
     h1: `${g.name} cruise port parking`, small: g.cruise!.port,
     intro: g.cruise!.answer, img: "downtown",
   };
@@ -204,7 +204,8 @@ export default async function GuideTopicPage({ params }: { params: { city: strin
               <ul className="cg-list">
                 {onToday.map((e) => <EventItem key={e.url} e={e} />)}
                 {marketToday.map((x) => <li key={x.name}><a href={x.url} target="_blank" rel="noopener">{x.name}</a><p><b>{x.when}</b><br />{x.text}</p></li>)}
-                {alsoToday.map((e) => <EventItem key={e.url} e={e} when={span(e)} />)}
+                {alsoToday.slice(0, onToday.length ? 2 : 4).map((e) => <EventItem key={e.url} e={e} when={span(e)} />)}
+                {alsoToday.length > (onToday.length ? 2 : 4) && <li><p><a href={`${path}/this-weekend`}>{alsoToday.length - (onToday.length ? 2 : 4)} more that run for several days</a></p></li>}
                 {!onToday.length && !alsoToday.length && !marketToday.length && <li><p>The calendar lists no event for today. See what is open below, or <a href={`${path}/this-weekend`}>this weekend</a>.</p></li>}
               </ul>
               <p className="cg-small" style={{ marginTop: 14 }}>Events: <a href={g.calendar!.url} target="_blank" rel="noopener">{g.calendar!.name}</a>. Confirm with the organizer before you go.</p>
@@ -270,7 +271,7 @@ export default async function GuideTopicPage({ params }: { params: { city: strin
             <h2>Free places</h2>
             <ul className="cg-places">
               {free.map((p) => (
-                <li key={p.id}><b className="cg-band">Free</b><h3><a href={p.url} target="_blank" rel="noopener">{p.name}</a></h3><p>{p.text}</p><p className="cg-small">{p.hours}. <a href={mapUrl(`${p.name} ${p.address || ""} ${g.name} ${g.abbr}`)} target="_blank" rel="noopener">Map</a></p></li>
+                <li key={p.id}><b className="cg-band">Free</b><h3><a href={p.url} target="_blank" rel="noopener">{p.name}</a></h3><p>{g.free?.tips?.[p.id] || p.text}</p><p className="cg-small">{p.hours}. <a href={mapUrl(`${p.name} ${p.address || ""} ${g.name} ${g.abbr}`)} target="_blank" rel="noopener">Map</a></p></li>
               ))}
             </ul>
           </section>

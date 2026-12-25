@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: { params: { city: string } })
   const { site, g } = load(params.city);
   if (!g) return {};
   const title = `Things to Do in ${g.name}, ${g.abbr}: Prices, Day Plans and City Info`;
-  const description = `${g.name} Express Guide: a free ${g.name}, ${g.state} guide with an AI trip planner: checked prices and hours, free things to do, airport and bus fares, city hall phone numbers and local businesses.`;
+  const description = `${g.name} Express Guide: a free ${g.name}, ${g.state} guide with an AI trip planner, checked prices and hours, free things to do, transport and city hall numbers.`;
   const url = `https://${site.domain}/guide/${g.slug}`;
   return {
     title: { absolute: title }, description, alternates: { canonical: url },

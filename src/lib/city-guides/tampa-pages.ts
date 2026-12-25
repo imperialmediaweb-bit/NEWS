@@ -22,7 +22,7 @@ export const tampaPages: TopicPage[] = [
   {
     slug: "airport-parking", menu: "Airport parking", label: "Tampa airport parking", about: "prices per day, a cost calculator, height limits and when a taxi is cheaper",
     title: "Tampa Airport Parking: Prices per Day, Long Term, Economy (TPA)",
-    description: "Tampa airport parking costs $22 a day in Economy, $26 in Long Term and $32 in Short Term, tax included. Work out your total, see height limits and when a taxi costs less.",
+    description: "Tampa airport parking costs $22 a day in Economy, $26 in Long Term and $32 in Short Term, tax included. Work out your total and see when a taxi costs less.",
     h1: "Tampa airport parking prices", small: "TPA, tax included", img: "airport", checked: CHECKED, match: "airport park|parking at (the )?airport|tpa park|long.?term|economy (garage|park)|cell phone lot",
     answer: "Parking at Tampa International Airport costs $22 for 24 hours in Economy, $26 in Long Term and $32 in Short Term, tax included. The first hour is free in all three garages. Booking online is always cheaper, the airport says, but you must book at least 24 hours before you park.",
     facts: [["$22", "Economy, per 24 hours"], ["$26", "Long Term, per 24 hours"], ["$32", "Short Term, per 24 hours"], ["Free", "first hour and the cell phone lot"]],
@@ -48,7 +48,7 @@ export const tampaPages: TopicPage[] = [
   {
     slug: "from-the-airport", menu: "From the airport", label: "From Tampa airport to downtown, the port and the beaches", about: "miles and taxi cost to the cruise port, Clearwater Beach, St. Pete, Sarasota and Disney",
     title: "Tampa Airport to Clearwater Beach, Cruise Port, Downtown: Miles and Cost",
-    description: "How far it is from Tampa airport (TPA) to downtown, the cruise port, Clearwater Beach, St. Pete Beach, Sarasota and Disney, what a taxi costs and where the $2 bus goes.",
+    description: "Miles and minutes from Tampa airport (TPA) to downtown, the cruise port, Clearwater Beach, Sarasota and Disney, with taxi prices and the $2 bus.",
     h1: "How to get from Tampa airport to the city, port and beaches", small: "Distances and taxi costs", img: "airport", checked: CHECKED, match: "from (the |tampa )?airport|airport to|taxi|uber|lyft|shuttle|clearwater from|get to (clearwater|st\\.? pete|disney|orlando|sarasota)",
     answer: `A taxi from Tampa airport to downtown or the cruise terminals is a flat $40 for about 9 miles. Clearwater Beach is 20 to 25 miles away, ${fare(20, 25)} on the taxi meter. A HART bus to downtown costs $2.`,
     facts: [["$40", "flat taxi fare to downtown or the cruise port"], ["9.5 miles", "to the cruise terminals"], ["20–25 miles", "to Clearwater Beach"], ["$2", "bus to downtown"]],
@@ -72,7 +72,7 @@ export const tampaPages: TopicPage[] = [
   {
     slug: "gasparilla", menu: "Gasparilla", label: "Gasparilla 2027", about: "dates, parade route and times, tickets, parking rules and what you can't bring",
     title: "Gasparilla 2027: Dates, Parade Route, Times, Tickets and Parking",
-    description: "Gasparilla 2027 is Saturday, January 30 in Tampa: invasion 11:30am, parade 2 to 6pm on Bayshore Boulevard. Children's Gasparilla is January 23. Route, tickets and rules.",
+    description: "Gasparilla 2027 is Saturday, January 30 in Tampa: invasion 11:30am, parade 2 to 6pm on Bayshore. Children's parade January 23. Route, tickets, rules.",
     h1: "Gasparilla 2027 in Tampa", small: "Saturday, January 30", img: "gasparilla", checked: CHECKED, match: "gasparilla|pirate (fest|parade|invasion)",
     answer: "Gasparilla Pirate Fest 2027 is on Saturday, January 30, from 10am to 8pm in Tampa. The pirate ship invades from 11:30am and the Parade of Pirates runs from 2 to 6pm along Bayshore Boulevard to downtown. It is free to attend; reserved parade seats start at $55. Children's Gasparilla, the alcohol-free family parade, is a week earlier, on January 23.",
     facts: [["Jan 30", "Pirate Fest and main parade"], ["2–6pm", "Parade of Pirates"], ["Jan 23", "Children's Gasparilla"], ["Free", "to stand and watch"]],
@@ -106,7 +106,7 @@ export const tampaPages: TopicPage[] = [
   {
     slug: "ybor-city", menu: "Ybor City", label: "Ybor City", about: "what to do, where to eat, parking prices, the museum and the free streetcar",
     title: "Ybor City, Tampa: Things to Do, Restaurants, Parking and Hours",
-    description: "Ybor City guide: the $4 museum, the free cigar factory visit, Columbia Restaurant and its flamenco show, Saturday Market, parking from free to $15, and the free streetcar.",
+    description: "Ybor City guide: the $4 museum, a free cigar factory, the Columbia and its flamenco show, Saturday Market, parking and the free streetcar.",
     h1: "Ybor City", small: "Tampa's cigar city", img: "ybor", checked: CHECKED, match: "ybor|7th ave|columbia restaurant|flamenco|cigar|centro",
     answer: "Ybor City is Tampa's historic cigar district, just northeast of downtown and a free streetcar ride away. Come for 7th Avenue's restaurants and bars, the $4 museum, a working cigar factory you can visit free, and the Saturday Market. City lots here give the first two hours of parking free.",
     facts: [["Free", "streetcar from downtown"], ["$4", "Ybor City Museum State Park"], ["2 hours", "free in the city's Ybor lots"], ["1905", "Columbia Restaurant opened"]],
@@ -135,7 +135,7 @@ export const tampaPages: TopicPage[] = [
   {
     slug: "riverwalk", menu: "Riverwalk", label: "Tampa Riverwalk", about: "map of stops with walking times, parking, boats, food and the drink rules",
     title: "Tampa Riverwalk: Map of Stops, Parking, Restaurants and Things to Do",
-    description: "The Tampa Riverwalk is 2.6 miles, free and always open. Every stop with miles and walking minutes, where to park and for how much, boats, food and the alcohol rules.",
+    description: "The Tampa Riverwalk is 2.6 miles, free and always open. Every stop with walking minutes, where to park and for how much, boats, food and alcohol rules.",
     h1: "Tampa Riverwalk", small: "2.6 miles, free, always open", img: "downtown", checked: CHECKED, match: "riverwalk|river walk|sparkman|water street|curtis hixon|armature",
     answer: "The Tampa Riverwalk is a free, 2.6-mile waterfront path through downtown, open 24 hours. It runs from Sparkman Wharf in the south to just past Armature Works in the north, about an hour's walk one way without stops. On the way are parks, four museums, places to eat and boat docks.",
     facts: [["2.6 miles", "end to end"], ["Free", "and open 24 hours"], ["1 hour", "one way without stops"], ["$18", "most you pay a day in a city garage downtown"]],
@@ -163,7 +163,7 @@ export const tampaPages: TopicPage[] = [
   {
     slug: "manatees", menu: "Manatees", label: "Manatee Viewing Center", about: "today's bay water temperature, hours, free entry, parking and the best day to go",
     title: "Manatee Viewing Center, Apollo Beach: Hours, Free Entry, Best Time",
-    description: "The Manatee Viewing Center near Tampa is free and open daily 10am to 5pm, November 1 to April 15. See today's bay water temperature: below 68°F means many manatees.",
+    description: "The Manatee Viewing Center near Tampa is free, daily 10am to 5pm, November 1 to April 15. See today's water temperature: below 68°F is best.",
     h1: "Manatee Viewing Center, Apollo Beach", small: "Free, November 1 to April 15", img: "manatee", checked: CHECKED, match: "manatee|apollo beach",
     answer: "The Manatee Viewing Center in Apollo Beach is free, with free parking, and opens daily from 10am to 5pm between November 1 and April 15. Go on a cold day: Tampa Electric says you are likely to see many manatees when the bay drops below 68°F, because they gather in the warm water by the power plant.",
     facts: [["Free", "entry and parking"], ["10am–5pm", "daily in season"], ["Nov 1–Apr 15", "season"], ["Below 68°F", "bay water means many manatees"]],
@@ -191,7 +191,7 @@ export const tampaPages: TopicPage[] = [
   {
     slug: "beaches", menu: "Beaches", label: "Beaches near Tampa", about: "distance, parking price per hour, dog beaches and today's Gulf temperature",
     title: "Best Beaches Near Tampa, Florida: Distance, Parking Prices, Dogs",
-    description: "Beaches near Tampa compared: Clearwater Beach, Fort De Soto, St. Pete Beach, Honeymoon Island and the city's own bay beaches, with parking prices and today's water temperature.",
+    description: "Beaches near Tampa compared: Clearwater, Fort De Soto, St. Pete Beach, Honeymoon Island and the bay beaches, with parking prices and today's water temperature.",
     h1: "Beaches near Tampa", small: "With parking prices", img: "beach", checked: CHECKED, match: "beach|clearwater|st\\.? pete|fort de ?soto|honeymoon island|sand key|treasure island|shelling|swim",
     answer: "The white-sand Gulf beaches closest to Tampa are in Pinellas County, 20 to 27 miles from the airport. Clearwater Beach is the easiest for a first visit, Fort De Soto has the most space, and parking there and at Sand Key is $3.50 an hour, $12 a day at most. Inside Tampa there are four small beaches on the bay, better for a sunset than a swim.",
     facts: [["20–25 miles", "airport to Clearwater Beach"], ["$12 a day", "most you pay at Fort De Soto and Sand Key"], ["$3.50 an hour", "city lots, Clearwater Beach"], ["4", "bay beaches inside Tampa"]],
@@ -218,7 +218,7 @@ export const tampaPages: TopicPage[] = [
   {
     slug: "indoor", menu: "Indoor", label: "Indoor things to do in Tampa", about: "for rain and heat: museums, prices, hours and what is open on Monday",
     title: "Indoor Things to Do in Tampa: Rainy Day Ideas With Prices",
-    description: "Things to do inside in Tampa when it rains or it is too hot: museums, the aquarium, a food hall and a cigar factory, with prices, hours and what is open on Monday.",
+    description: "Indoor things to do in Tampa when it rains or is too hot: museums, the aquarium, a food hall and a cigar factory, with prices and Monday hours.",
     h1: "Indoor things to do in Tampa", small: "For rain and heat", img: "heights", checked: CHECKED, match: "indoor|inside|rain|air.?condition|too hot|museum",
     answer: "On a rainy or very hot day in Tampa, go to the Florida Aquarium, the Tampa Bay History Center ($18.95), the Tampa Museum of Art or MOSI ($20 with a planetarium show). With small children pick the Glazer Children's Museum. For free, visit the cigar museum in Ybor City on a weekday or the food hall at Armature Works.",
     facts: [["$20", "MOSI, planetarium included"], ["$18.95", "History Center, 6 and under free"], ["Free", "cigar museum, Mon–Fri"], ["$4", "Ybor City Museum"]],
@@ -242,7 +242,7 @@ export const tampaPages: TopicPage[] = [
   {
     slug: "adults", menu: "For adults", label: "Things to do in Tampa for adults", about: "date night, live shows, nightlife, 21+ places and a late ride home",
     title: "Things to Do in Tampa for Adults: Date Night, Nightlife, Fun at Night",
-    description: "Fun things to do in Tampa for adults and couples: a flamenco dinner show, cigars in Ybor City, the Riverwalk at night, the casino, and the free streetcar until 2am.",
+    description: "Things to do in Tampa for adults and couples: a flamenco dinner show, cigars in Ybor City, the Riverwalk at night, and a free streetcar until 2am.",
     h1: "Things to do in Tampa for adults", small: "Couples, friends, night out", img: "night", checked: CHECKED, match: "adult|couple|date night|romantic|nightlife|club|bar|night|casino|bachelor",
     answer: "For a night out in Tampa, start with the flamenco dinner show at the Columbia Restaurant in Ybor City (7pm, $10 on top of dinner), then the bars on 7th Avenue. The streetcar back to downtown is free and runs until 2am on Friday and Saturday. For something quieter, walk the lit Riverwalk between Armature Works and Sparkman Wharf.",
     facts: [["$10", "flamenco show, on top of dinner"], ["2am", "last streetcars Fri and Sat, free"], ["21", "age to gamble at the casino"], ["$15", "flat evening parking in Ybor, Fri and Sat"]],

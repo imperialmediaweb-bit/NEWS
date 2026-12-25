@@ -54,7 +54,8 @@ export type CityGuide = {
   calendar?: { name: string; url: string };
   weekly?: Array<{ day: number; name: string; when: string; text: string; url: string }>;
   /** Extra facts for /free: more free places, free on the right day, and what is not free after all. */
-  free?: { more: Row[]; days: Row[]; not: Array<[string, string]>; faqs: Array<[string, string]> };
+  /** tips: what to say about a free place on /free, so the guide's own text is not repeated there. */
+  free?: { tips?: Record<string, string>; more: Row[]; days: Row[]; not: Array<[string, string]>; faqs: Array<[string, string]> };
   /** Facts for /cruise-parking. A price nobody publishes stays out. */
   cruise?: {
     port: string; checked: string; answer: string;
