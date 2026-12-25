@@ -9,7 +9,7 @@ export default function AdForm({ city, guide, spots, first }: { city: string; gu
   const [spot, setSpot] = useState(spots.find((s) => s.id === first && !s.taken)?.id || spots.find((s) => !s.taken)?.id || "7");
   const [business, setBusiness] = useState(""), [line, setLine] = useState(""), [pic, setPic] = useState(""), [offer, setOffer] = useState("");
   const [busy, setBusy] = useState(false), [err, setErr] = useState("");
-  const on = spots.find((s) => s.id === spot)!, stop = spot === "stop", monthly = stop || spot === "sponsor";
+  const on = spots.find((s) => s.id === spot)!, stop = spot === "stop", casino = spot === "casino", main = casino || spot === "sponsor", monthly = stop || main;
   useEffect(() => () => { if (pic) URL.revokeObjectURL(pic); }, [pic]);
   async function go(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); setBusy(true); setErr("");
@@ -40,6 +40,10 @@ export default function AdForm({ city, guide, spots, first }: { city: string; gu
           <label>Your coupon<input name="offer" required minLength={5} maxLength={60} data-voice value={offer} onChange={(e) => setOffer(e.target.value)} placeholder="10% off lunch" /></label>
           <label>Conditions (optional)<input name="terms" maxLength={140} data-voice placeholder="One per table, Monday to Friday" /></label>
         </>}
+        {casino && <>
+          <label>Street address of the casino<input name="address" required maxLength={120} autoComplete="street-address" /></label>
+          <label className="cg-check"><input name="licensed" type="checkbox" value="yes" required /><span>I represent a licensed casino people can walk into, not an online one.</span></label>
+        </>}
         <label>Website it opens<input name="url" required maxLength={400} inputMode="url" autoComplete="url" placeholder="yourbusiness.com" /></label>
         <label>Logo or photo (optional)<input name="image" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => { const f = e.target.files?.[0]; setPic(f ? URL.createObjectURL(f) : ""); }} /></label>
         <label>Email for the receipt<input name="email" type="email" required maxLength={200} autoComplete="email" /></label>
@@ -47,15 +51,15 @@ export default function AdForm({ city, guide, spots, first }: { city: string; gu
       </fieldset>
       <div>
         <p className="cg-legend">How visitors will see it</p>
-        <div className={`cg-ad${spot === "sponsor" ? " cg-ad-main" : ""}`}>
+        <div className={`cg-ad${main ? " cg-ad-main" : ""}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {pic && <img src={pic} alt="" />}
-          <span><small>{spot === "sponsor" ? `Sponsored. ${guide} Express Guide sponsor` : "Sponsored"}</small><b>{business || "Your business"}</b>{line || "Your line goes here"}{stop && <><br />Coupon after the visit: {offer || "your coupon"}</>}</span><i>{stop ? "I'm here" : "Visit website"}</i>
+          <span><small>{main ? `Sponsored. ${guide} Express Guide sponsor${casino ? ". 21+" : ""}` : "Sponsored"}</small><b>{business || "Your business"}</b>{line || "Your line goes here"}{stop && <><br />Coupon after the visit: {offer || "your coupon"}</>}</span><i>{stop ? "I'm here" : "Visit website"}</i>
         </div>
       </div>
       <button className="cg-pay" disabled={busy}>{busy ? "Opening the payment page…" : `Pay ${on.price}${monthly ? " a month" : ""} by card`}</button>
       {err && <p className="cg-err" role="alert">{err}</p>}
-      <p className="cg-small">{stop ? "You must honor the coupon while your stop is live. " : ""}{monthly ? `Renews every month at ${on.price} until you cancel. You can cancel online at any time and keep the spot until the month you paid for ends.` : "One payment, no renewal."} Secure checkout by Stripe. We can decline an ad and refund it in full. <a href="/directory/terms">Terms</a></p>
+      <p className="cg-small">{casino ? "Your ad goes live after we approve it. " : ""}{stop ? "You must honor the coupon while your stop is live. " : ""}{monthly ? `Renews every month at ${on.price} until you cancel. You can cancel online at any time and keep the spot until the month you paid for ends.` : "One payment, no renewal."} Secure checkout by Stripe. We can decline an ad and refund it in full. <a href="/directory/terms">Terms</a></p>
     </form>
   );
 }

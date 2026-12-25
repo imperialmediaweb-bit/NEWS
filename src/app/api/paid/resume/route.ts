@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   if (!o || !site) return NextResponse.redirect(`https://${host}/press-release`, 303);
   const back = o.product === "obituary" ? "obituaries/submit" : o.product === "press_release" ? "press-release" : o.product === "owner_interview" ? "meet-the-owner" : o.product === "grand_opening" ? "grand-opening" : "promote";
   // monthly guide spots start again from their own form, never as a one-time payment
-  if (o.product === "guide_sponsor" || o.product === "guide_stop") return NextResponse.redirect(`https://${site.domain}/guide/${o.listing_category}/advertise`, 303);
+  if (["guide_sponsor", "guide_casino", "guide_stop"].includes(o.product)) return NextResponse.redirect(`https://${site.domain}/guide/${o.listing_category}/advertise`, 303);
   if (o.status !== "awaiting_payment" || o.product === "listing") return NextResponse.redirect(`https://${site.domain}/${back}?paid=1`, 303);
   const session = await stripe<{ id: string; url: string }>("checkout/sessions", {
     mode: "payment", customer_email: o.email,

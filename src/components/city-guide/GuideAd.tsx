@@ -6,7 +6,7 @@ export default function GuideAdView({ ad, sponsor, guide }: { ad: GuideAd; spons
     <a className={`cg-ad${sponsor ? " cg-ad-main" : ""}`} href={ad.url} target="_blank" rel="sponsored nofollow noopener" data-track={sponsor ? "guide_sponsor" : "guide_banner"}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {ad.img && <img src={ad.img} alt="" loading="lazy" />}
-      <span><small>{sponsor ? `Sponsored. ${guide} Express Guide sponsor` : "Sponsored"}</small><b>{ad.business}</b>{ad.line}</span>
+      <span><small>{sponsor ? `Sponsored. ${guide} Express Guide sponsor${ad.casino ? ". 21+" : ""}` : "Sponsored"}</small><b>{ad.business}</b>{ad.line}</span>
       <i>Visit website</i>
     </a>
   );

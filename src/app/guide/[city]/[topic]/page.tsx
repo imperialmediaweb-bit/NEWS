@@ -12,7 +12,7 @@ import { closedOn, guideFor, guideTopics, mapUrl, pageOf, partnerLinks, priceOf,
 import type { Block, CityGuide, Row } from "@/lib/city-guides/types";
 import { cityEvents, dateLabel, rangeLabel, sortWeekend, todayIn, weekendOf, type CityEvent } from "@/lib/city-guides/weekend";
 import { nearby, waterTemp } from "@/lib/city-guides/live";
-import { guideBanners, guideSponsor } from "@/lib/guide-ads";
+import { guideBanners, guideSponsor, sponsorFor } from "@/lib/guide-ads";
 import { getForecastPeriods } from "@/lib/local-data";
 
 /** Pages of a city guide built on one search each: today, this-weekend, free, cruise-parking and the data-driven ones in g.pages. */
@@ -103,7 +103,7 @@ export default async function GuideTopicPage({ params }: { params: { city: strin
   const base = `https://${site.domain}`, path = `/guide/${g.slug}`, h = head(g, topic.slug), w = weekend(), today = todayIn("America/New_York");
   const isWeekend = topic.slug === "this-weekend", isToday = topic.slug === "today", pg = pageOf(g, topic.slug), wg = pg?.widget;
   const [sponsor, ads, list, fc, water, near] = await Promise.all([
-    guideSponsor(site.slug, g.slug).catch(() => null), guideBanners(site.slug, g.slug, 1).catch(() => []),
+    guideSponsor(site.slug, g.slug).then((x) => sponsorFor(x, params.topic)).catch(() => null), guideBanners(site.slug, g.slug, 1).catch(() => []),
     isWeekend || isToday ? cityEvents(g) : Promise.resolve([]), isWeekend || isToday ? getForecastPeriods(g.name, g.lat, g.lon).catch(() => null) : Promise.resolve(null),
     wg?.kind === "water" ? Promise.all(wg.stations.map(([id, n]) => waterTemp(id, n))).then((x) => x.flatMap((y) => (y ? [y] : []))) : Promise.resolve([]),
     pg?.near ? nearby(site.slug, g.slug, pg.near).catch(() => []) : Promise.resolve([]),

@@ -36,7 +36,7 @@ export default async function GuideAdsPage({ params, searchParams }: { params: {
   const { rows } = session ? await pool.query<{ product: string; status: string; business: string; until: string | null }>(
     `SELECT product, status, business, to_char(paid_at + CASE product WHEN 'guide_banner_3' THEN interval '3 days' ELSE interval '7 days' END, 'FMMonth FMDD') AS until
        FROM paid_orders WHERE stripe_session = $1 AND product LIKE 'guide\\_%' AND site_slug = $2 AND listing_category = $3`, [session, site.slug, g.slug]) : { rows: [] };
-  const order = rows[0], isStop = order?.product === "guide_stop", monthly = isStop || order?.product === "guide_sponsor";
+  const order = rows[0], isStop = order?.product === "guide_stop", isCasino = order?.product === "guide_casino", monthly = isStop || isCasino || order?.product === "guide_sponsor";
   const taken = !!(await sponsorTaken(site.slug, g.slug)), stopsFull = !!g.landmarks && (await guideStops(site.slug, g.slug)).length >= MAX_STOPS;
   return (
     <div className="cg" style={{ "--ink": ink, "--acc": acc, "--acc-dark": shade(acc, 0.24) } as React.CSSProperties}>
@@ -48,19 +48,20 @@ export default async function GuideAdsPage({ params, searchParams }: { params: {
       <main className="cg-wrap" style={{ paddingBottom: 72 }}>
         {order ? (
           <section style={{ maxWidth: 720 }}>
-            <h1 style={{ fontSize: "clamp(32px,4.6vw,52px)" }}>{order.status === "awaiting_payment" ? "Your payment is being confirmed" : order.status === "paid" ? `${order.business} is in the guide` : order.status === "past_due" ? "Your last payment didn't go through" : "This order has ended"}</h1>
-            <p className="cg-lead">{order.status === "awaiting_payment" ? "Refresh this page in a minute." : order.status === "paid" ? `Thank you. Your ${isStop ? "stop and coupon appear" : "ad appears"} within about 10 minutes${monthly ? ` and ${isStop ? "stay" : "stays"} while you subscribe` : ` and runs until ${order.until}`}.` : order.status === "past_due" ? "The ad is paused. It comes back as soon as Stripe collects the payment." : "Nothing more will be charged for it."}</p>
+            <h1 style={{ fontSize: "clamp(32px,4.6vw,52px)" }}>{order.status === "awaiting_payment" ? "Your payment is being confirmed" : isCasino && order.status === "paid" ? "Payment received, waiting for approval" : order.status === "paid" || order.status === "published" ? `${order.business} is in the guide` : order.status === "past_due" ? "Your last payment didn't go through" : "This order has ended"}</h1>
+            <p className="cg-lead">{order.status === "awaiting_payment" ? "Refresh this page in a minute." : isCasino && order.status === "paid" ? "Thank you. An editor checks every casino ad before it goes live. If we decline it, we refund you in full." : order.status === "paid" || order.status === "published" ? `Thank you. Your ${isStop ? "stop and coupon appear" : "ad appears"} within about 10 minutes${monthly ? ` and ${isStop ? "stay" : "stays"} while you subscribe` : ` and runs until ${order.until}`}.` : order.status === "past_due" ? "The ad is paused. It comes back as soon as Stripe collects the payment." : "Nothing more will be charged for it."}</p>
             <p style={{ marginTop: 20 }}><a href={`/guide/${g.slug}`}><b>See the guide</b></a></p>
             {isStop && order.status === "paid" && <p style={{ marginTop: 14 }}>Tell your staff: a visitor shows the coupon on their phone, on the <a href={`/guide/${g.slug}/explore#partners`}>coin hunt page</a>.</p>}
-            {monthly && ["paid", "past_due"].includes(order.status) && <div className="cg-partner"><p style={{ marginBottom: 12 }}>Save the address of this page. It is where you can stop the monthly renewal.</p><CancelSponsor session={session} /></div>}
+            {monthly && ["paid", "published", "past_due"].includes(order.status) && <div className="cg-partner"><p style={{ marginBottom: 12 }}>Save the address of this page. It is where you can stop the monthly renewal.</p><CancelSponsor session={session} /></div>}
           </section>
         ) : (
           <>
             <h1 style={{ fontSize: "clamp(34px,5vw,58px)" }}>Be seen by people planning {g.name}</h1>
-            <p className="cg-lead">The guide helps visitors and locals choose what to do, where to eat and where to stay. Your ad is labelled Sponsored and links straight to your website. It goes live as soon as you pay.</p>
-            <AdForm city={g.slug} guide={g.name} first={g.landmarks && searchParams.spot === "stop" ? "stop" : undefined} spots={[
+            <p className="cg-lead">The guide helps visitors and locals choose what to do, where to eat and where to stay. Your ad is labelled Sponsored and links straight to your website. It goes live as soon as you pay; casino ads wait for our approval.</p>
+            <AdForm city={g.slug} guide={g.name} first={searchParams.spot} spots={[
               { id: "sponsor", name: "Guide sponsor", price: usd(PRODUCTS.guide_sponsor.cents), per: "a month", text: "Only one. Right under the trip planner and next to the AI assistant.", taken },
               ...(g.landmarks ? [{ id: "stop", name: "Coin hunt stop", price: usd(PRODUCTS.guide_stop.cents), per: "a month", text: "Your business is on the hunt. People who come in get your coin and your coupon.", taken: stopsFull }] : []),
+              { id: "casino", name: "Casino sponsor", price: usd(PRODUCTS.guide_casino.cents), per: "a month", text: "The sponsor spot, for a licensed casino near the city. No online casinos. Labelled 21+, and not shown on the coin hunt.", taken },
               { id: "7", name: "Banner, 7 days", price: usd(PRODUCTS.guide_banner_7.cents), per: "once", text: "Inside the guide, in rotation with other banners.", taken: false },
               { id: "3", name: "Banner, 3 days", price: usd(PRODUCTS.guide_banner_3.cents), per: "once", text: "The same spots, for a weekend or an event.", taken: false },
             ]} />

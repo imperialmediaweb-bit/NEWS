@@ -6,7 +6,7 @@ import type { siteFromHeaders } from "@/lib/topic-page";
 import { mockupOf, shade } from "@/config/design-cfg";
 import { guideTopics } from "@/lib/city-guides";
 import type { CityGuide } from "@/lib/city-guides/types";
-import { guideBanners, guideSponsor } from "@/lib/guide-ads";
+import { guideBanners, guideSponsor, sponsorFor } from "@/lib/guide-ads";
 
 type Head = { slug: string; title: string; description: string; h1: string; small: string; img: string; answer: string; checked: string };
 
@@ -21,7 +21,8 @@ export const toolMeta = (site: SiteConfig, g: CityGuide, h: Head): Metadata => {
 export default async function ToolShell({ site, g, h, faqs, ld = [], children }: { site: SiteConfig; g: CityGuide; h: Head; faqs: Array<[string, string]>; ld?: object[]; children: React.ReactNode }) {
   const m = mockupOf(site.slug), ink = m?.ink || "#14213d", acc = m?.acc || site.accent || "#b91c1c";
   const base = `https://${site.domain}`, path = `/guide/${g.slug}`, url = `${base}${path}/${h.slug}`;
-  const [sponsor, ads] = await Promise.all([guideSponsor(site.slug, g.slug).catch(() => null), guideBanners(site.slug, g.slug, 1).catch(() => [])]);
+  const [paid, ads] = await Promise.all([guideSponsor(site.slug, g.slug).catch(() => null), guideBanners(site.slug, g.slug, 1).catch(() => [])]);
+  const sponsor = sponsorFor(paid, h.slug);
   const all = guideTopics(g), menu = all.filter((t) => ["explore", "cruise-day", "trip-cost", "today", "this-weekend"].includes(t.slug));
   const data = [
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [["Home", base], [`${g.name} Guide`, base + path], [h.h1, url]].map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) },

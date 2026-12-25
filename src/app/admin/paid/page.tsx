@@ -49,13 +49,14 @@ async function act(formData: FormData) {
     revalidatePath("/admin/paid");
     return;
   }
-  if (o.product === "listing" || o.product === "guide_sponsor" || o.product === "guide_stop") {
-    if (o.product === "listing" && action === "publish" && o.status === "paid") await pool.query("UPDATE paid_orders SET status = 'published', published_at = now() WHERE id = $1", [id]);
+  if (["listing", "guide_sponsor", "guide_casino", "guide_stop"].includes(o.product)) {
+    if ((o.product === "listing" || o.product === "guide_casino") && action === "publish" && o.status === "paid") await pool.query("UPDATE paid_orders SET status = 'published', published_at = now() WHERE id = $1", [id]);
     if ((action === "decline" && o.status === "paid") || (action === "end" && (o.status === "published" || o.product.startsWith("guide_")))) {
       if (o.stripe_subscription) {
         const sub = await fetch(`https://api.stripe.com/v1/subscriptions/${o.stripe_subscription}?expand[]=latest_invoice`, { headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` } }).then((r) => r.json()).catch(() => null);
         await fetch(`https://api.stripe.com/v1/subscriptions/${o.stripe_subscription}`, { method: "DELETE", headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` } }).catch(() => null);
-        const pi = sub?.latest_invoice?.payment_intent;
+        // newer Stripe versions keep the payment in a separate list
+        const inv = sub?.latest_invoice?.id, pi = sub?.latest_invoice?.payment_intent || (inv && (await fetch(`https://api.stripe.com/v1/invoice_payments?invoice=${inv}`, { headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` } }).then((r) => r.json()).catch(() => null))?.data?.[0]?.payment?.payment_intent);
         if (action === "decline" && pi) await stripe("refunds", { payment_intent: typeof pi === "string" ? pi : pi.id }).catch(() => null);
       }
       await pool.query("UPDATE paid_orders SET status = $2 WHERE id = $1", [id, action === "decline" ? "refunded" : "ended"]);
@@ -109,10 +110,10 @@ export default async function PaidPage({ searchParams }: { searchParams: { statu
             {status === "published" && o.product === "deal" && (
               <form action={act} className="mt-3"><input type="hidden" name="id" value={o.id} /><button name="action" value="decline" className="rounded bg-red-700 px-4 py-1.5 text-sm font-bold text-white">Remove deal &amp; refund</button></form>
             )}
-            {status === "published" && o.product === "listing" && (
+            {status === "published" && (o.product === "listing" || o.product === "guide_casino") && (
               <form action={act} className="mt-3">
                 <input type="hidden" name="id" value={o.id} />
-                <button name="action" value="end" className="rounded bg-gray-700 px-4 py-1.5 text-sm font-bold text-white">End listing (cancel the monthly payment)</button>
+                <button name="action" value="end" className="rounded bg-gray-700 px-4 py-1.5 text-sm font-bold text-white">{o.product === "listing" ? "End listing" : "End sponsor"} (cancel the monthly payment)</button>
               </form>
             )}
             {String((o as { legal_check?: string | null }).legal_check || "").startsWith("hold") && (
@@ -121,7 +122,7 @@ export default async function PaidPage({ searchParams }: { searchParams: { statu
             {status === "paid" && (
               <form action={act} className="mt-4 flex gap-2">
                 <input type="hidden" name="id" value={o.id} />
-                {!o.product.startsWith("guide_") && <button name="action" value="publish" className="rounded bg-green-700 px-4 py-1.5 text-sm font-bold text-white">Publish</button>}
+                {(!o.product.startsWith("guide_") || o.product === "guide_casino") && <button name="action" value="publish" className="rounded bg-green-700 px-4 py-1.5 text-sm font-bold text-white">Publish</button>}
                 {(o.product === "guide_sponsor" || o.product === "guide_stop") && <button name="action" value="end" className="rounded bg-gray-700 px-4 py-1.5 text-sm font-bold text-white">End now (no refund)</button>}
                 <button name="action" value="decline" className="rounded bg-gray-600 px-4 py-1.5 text-sm font-bold text-white">Decline &amp; refund</button>
               </form>
