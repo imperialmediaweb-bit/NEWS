@@ -25,8 +25,8 @@ const load = (city: string) => { const site = siteFromHeaders(); return { site, 
 export async function generateMetadata({ params }: { params: { city: string } }): Promise<Metadata> {
   const { site, g } = load(params.city);
   if (!g) return {};
-  const title = `${g.name} Express Guide: What to Do, Prices, Transport and City Services`;
-  const description = `A free ${g.name}, ${g.state} guide with an AI trip planner: checked prices and hours, free things to do, airport and bus fares, city hall phone numbers and local businesses.`;
+  const title = `Things to Do in ${g.name}, ${g.abbr}: Prices, Day Plans and City Info`;
+  const description = `${g.name} Express Guide: a free ${g.name}, ${g.state} guide with an AI trip planner: checked prices and hours, free things to do, airport and bus fares, city hall phone numbers and local businesses.`;
   const url = `https://${site.domain}/guide/${g.slug}`;
   return {
     title: { absolute: title }, description, alternates: { canonical: url },
@@ -127,6 +127,19 @@ export default async function CityGuidePage({ params }: { params: { city: string
           </ul>
         </section>
 
+        {g.climate && (
+          <section id="when" className="cg-wrap">
+            <h2>Best time to visit {g.name}</h2>
+            <p style={{ maxWidth: 720, marginTop: 10 }}>{g.climate.best}</p>
+            <div className="cg-months" role="list">
+              {g.climate.months.map(([hi, lo, rain], i) => (
+                <div key={i} role="listitem"><b>{"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[i]}</b><i style={{ height: `${Math.round(rain * 9)}px` }} aria-hidden /><span>{hi}° / {lo}°</span><span>{rain} in rain</span></div>
+              ))}
+            </div>
+            <p className="cg-small" style={{ marginTop: 10 }}>Normal daily high and low and monthly rain, 1991–2020, at the airport. <a href={g.climate.url} target="_blank" rel="noopener">National Weather Service</a></p>
+          </section>
+        )}
+
         <section id="areas" className="cg-wrap">
           <h2>Where things are</h2>
           <ul className="cg-areas">
@@ -137,12 +150,12 @@ export default async function CityGuidePage({ params }: { params: { city: string
 
         <div className="cg-wrap cg-two">
           <section id="eat">
-            <div className="cg-head"><Icon n="eat" /><h2>Eat</h2></div>
+            <div className="cg-head"><Icon n="eat" /><h2>Where to eat</h2></div>
             {!!eats?.length && <ul className="cg-list">{eats.map((b) => <li key={b.id}><a href={bizHref(b)}>{b.name}</a>{b.tier !== "free" && <em className="cg-feat">★ Featured</em>}<p className="cg-small">{[b.address, b.phone].filter(Boolean).join(", ")}</p></li>)}</ul>}
             <div className="cg-links">{["restaurants", "coffee-shops", "bakeries", "bbq", "breweries", "bars"].map((c) => <a key={c} href={`/directory/${g.slug}/${c}`}>{cat(c).name}</a>)}</div>
           </section>
           <section id="stay">
-            <div className="cg-head"><Icon n="stay" /><h2>Stay</h2></div>
+            <div className="cg-head"><Icon n="stay" /><h2>Where to stay</h2></div>
             {!!hotels?.length && <ul className="cg-list">{hotels.map((b) => <li key={b.id}><a href={bizHref(b)}>{b.name}</a>{b.tier !== "free" && <em className="cg-feat">★ Featured</em>}<p className="cg-small">{[b.address, b.phone].filter(Boolean).join(", ")}</p></li>)}</ul>}
             <Partner items={stay} />
             <div className="cg-links">{["hotels", "bed-and-breakfasts", "car-rental"].map((c) => <a key={c} href={`/directory/${g.slug}/${c}`}>{cat(c).name}</a>)}</div>

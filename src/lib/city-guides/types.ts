@@ -19,5 +19,8 @@ export type CityGuide = {
   plans: Array<{ title: string; who: string; ids: string[]; note: string }>;
   transport: Row[]; cityHall: Row[]; emergency: Row[]; living: Row[];
   stats: Array<[string, string, string]>; statsUrl: string;
-  traps: Array<[string, string]>; events: Row[]; faqs: Array<[string, string]>;
+  traps: Array<[string, string]>; events: Row[];
+  /** Normal high °F, low °F and inches of rain per month, January first, with the source page. */
+  climate?: { months: Array<[number, number, number]>; best: string; url: string };
+  faqs: Array<[string, string]>;
 };

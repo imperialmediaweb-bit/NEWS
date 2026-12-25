@@ -74,7 +74,23 @@ export const tampa: CityGuide = {
     ["Mondays and Tuesdays", "The Plant Museum is closed Monday; the Ybor museum is closed Monday and Tuesday."],
   ],
   events: [["January 30, 2027", "Gasparilla Parade of Pirates", "Tampa's biggest day of the year, 2–6pm on Bayshore Boulevard. Expect closed streets and full hotels.", "https://www.tampa.gov/special-events-coordination/gasparilla-parades-2027-information"]],
+  climate: {
+    months: [[71, 53, 2.7], [74, 56, 2.6], [78, 59, 2.5], [83, 65, 2.6], [88, 71, 2.6], [91, 75, 7.4], [91, 77, 7.8], [91, 77, 9], [90, 75, 6.1], [86, 69, 2.3], [79, 61, 1.4], [74, 56, 2.6]],
+    best: "November is the driest month, with highs near 79°F. March and April are warm and still fairly dry. June to September is hot, with highs around 90°F, and brings more than half of the year's rain.",
+    url: "https://www.weather.gov/tbw/newnormals_asos",
+  },
+  // questions taken from what people type into Google about Tampa
   faqs: [
+    ["Does Tampa have a beach?", "Yes, small bay beaches: Ben T. Davis Beach on the Courtney Campbell Causeway (parking $2.50 an hour) and one on Davis Islands. The city posts water-quality warnings, so check before you swim. The white-sand Gulf beaches are in Clearwater and St. Pete, 20 miles or more away."],
+    ["How many days do you need in Tampa?", "Two days cover downtown, the Riverwalk and Ybor City. Add one for Busch Gardens and one for a Gulf beach such as Clearwater."],
+    ["What is the best time to visit Tampa?", "November, March and April: normal highs of 78 to 83°F and little rain. June to September is hot and wet; August alone averages 9 inches of rain."],
+    ["What is the weather like in Tampa in December?", "A normal December day reaches 74°F and drops to 56°F at night, with about 2.6 inches of rain in the month. January is slightly cooler, 71°F and 53°F."],
+    ["Where should you stay in Tampa without a car?", "Downtown, the Channel District or Ybor City. The free streetcar links all three, and you can walk to the Riverwalk, the aquarium and the cruise terminals."],
+    ["Where do you park for a Tampa cruise?", "In the port's garage at 810 Channelside Drive, across from Terminal 3. You can prepay on the port's website; valet is $20 extra. A taxi from the airport is a flat $40, so compare the two."],
+    ["How much is parking at Tampa airport?", "Per 24 hours, tax included: $22 in Economy, $26 in Long Term and $32 in Short Term. The first hour is free, and booking online can cost less."],
+    ["How do you get from Tampa to Orlando without a car?", "FlixBus runs several trips a day; it lists a ride of about 1 hour 30 minutes from $18.48. Fares change with the date."],
+    ["What can you do in Tampa when it rains?", "The Tampa Bay History Center and the Tampa Museum of Art are both on the Riverwalk, and the free streetcar takes you to the cigar museum in Ybor City on weekdays."],
+    ["What is Tampa known for?", "Cigars and Ybor City, the Cuban sandwich, the Gasparilla pirate parade in January, Busch Gardens and the Riverwalk."],
     ["Do you need a car in Tampa?", "Not if you stay downtown or in Ybor City: the streetcar between them is free and the Riverwalk connects the museums. You do need a car or a ride for Busch Gardens, ZooTampa, the manatees and the beaches."],
     ["What is free to do in Tampa?", "The Riverwalk, the TECO Line Streetcar, the J.C. Newman cigar museum (Monday to Friday) and, from November 1 to April 15, the Manatee Viewing Center in Apollo Beach."],
     ["How do you get from Tampa airport to downtown?", "A taxi is a flat $40. HART buses 10 and 30 cost $2. Uber and Lyft add a $6.50 airport fee to the fare."],
