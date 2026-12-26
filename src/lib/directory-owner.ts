@@ -39,7 +39,6 @@ export async function sendOwnerWelcome(siteSlug: string, businessId: number) {
   if ((await import("@/lib/bot-submitter")).isBotSubmitter(b.owner_email)) return false;
   const token = await newOwnerToken(b.owner_email, siteSlug);
   const dash = `https://${site.domain}/directory/owner?t=${token}`;
-  const page = `https://${site.domain}/directory/listing/${b.slug}`;
   // the website preview is built now, so the owner finds it ready
   let preview: string | null = null;
   try {
@@ -48,24 +47,19 @@ export async function sendOwnerWelcome(siteSlug: string, businessId: number) {
     const ds = full ? await draftSite(full) : null;
     if (ds) preview = `https://${site.domain}/b/${ds.slug}?t=${token}`;
   } catch { /* the owner can still build it from the dashboard */ }
-  const e = (x: string) => String(x).replace(/</g, "&lt;");
+  const { welcomeHtml } = await import("@/lib/welcome-email");
+  const { guideFor } = await import("@/lib/city-guides");
+  const { slugOf } = await import("@/lib/topic-page");
+  const { optoutSig } = await import("@/lib/owner-drip");
+  const g = guideFor(siteSlug, slugOf(b.city || ""));
   await new Resend(process.env.RESEND_API_KEY).emails.send({
-    from: `${site.name} <contact@alabama-express.com>`, to: b.owner_email,
-    subject: `${b.name} is live on ${site.name}`,
-    html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#111;max-width:560px">
-<p>Hi,</p>
-<p><b>${e(b.name)}</b> is now listed in the ${e(site.state)} business directory on ${e(site.name)}: <a href="${page}">see your page</a>.</p>
-<p>In your free business dashboard you can update your listing, answer customers and reply to reviews with one click.</p>
-<p><b>Your page is already optimized to be found:</b> it carries the structured data Google and AI assistants read (hours, address, services, reviews), it is in our sitemaps, and it is open to ChatGPT, Claude, Gemini, Perplexity and Copilot. Customers ask them where to go; a complete page with reviews gives them more to recommend.</p>
-<p><a href="${dash}" style="display:inline-block;background:#111;color:#fff;padding:11px 20px;text-decoration:none;font-weight:bold;border-radius:6px">Open my dashboard</a></p>
-<p><b>Free for you:</b></p>
-<ul><li>A printable "Review us" QR sign for your counter</li><li>An AI assistant on your page that answers customers' questions</li><li>A badge for your website if you're in your town's top 10</li></ul>
-<p><b>When you want more customers:</b></p>
-<ul><li><b>Your own website on ${e(site.name)}</b>: ${preview ? `we already built a free preview for you: <a href="${preview}">see your website</a>. Add your logo and photos, or just tell our AI how you want it to look and it changes it for you.` : "we build a free preview in 30 seconds."} Services, prices, booking, video, contact form, AI assistant. $29/month only if you publish it.</li><li><b>Business Spotlight</b>: top of ${e(b.city)}'s list for 12 months plus a profile article, $49 once.</li><li><b>A deal or coupon</b> on your page and the ${e(site.state)} deals page, $19.</li></ul>
-<p><b>Get in the news:</b> your assistant in your account has already read your website and prepared a news article about ${e(b.name)}. Change anything and publish it on ${e(site.name)} for <b>$29</b> in your first 7 days (then $49). It can also answer your questions about your listing.</p>
-${(await import("@/lib/offers")).offersHtml(site)}
-<p>The dashboard link works for 7 days; you can always get a new one at ${site.domain}/directory/owner.</p>
-<p>${e(site.name)}</p></div>`,
+    from: `${site.name} <contact@alabama-express.com>`, to: b.owner_email, replyTo: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
+    subject: `${b.name} is live: add your free coupon`.slice(0, 180),
+    html: welcomeHtml({
+      site, name: b.name, city: b.city, slug: b.slug, dash, preview,
+      guide: g?.published ? { name: g.name, slug: g.slug, hunt: !!g.landmarks } : null,
+      postal: process.env.NEWSLETTER_POSTAL_ADDRESS, unsub: `https://${site.domain}/api/directory/unsubscribe?b=${businessId}&s=${optoutSig(businessId)}`,
+    }),
   }).catch(() => null);
   return true;
 }

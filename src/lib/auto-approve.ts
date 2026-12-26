@@ -33,21 +33,31 @@ async function websiteConfirms(website: string, phone: string, name: string): Pr
   } catch { return false; }
 }
 
-/** Older requests piled up while the queue was blocked (12-25 December 2026); they wait for the owner's decision. */
-const REVIEW_FROM = "2026-12-26T00:00:00Z";
+/**
+ * Older requests piled up while the queue was blocked (12-25 December 2026). They go out slowly, because every
+ * approval sends the owner a welcome email: at most BACKLOG_DAY in 24 hours and BACKLOG_RUN each half hour.
+ */
+const REVIEW_FROM = "2026-12-26T00:00:00Z", BACKLOG_DAY = 60, BACKLOG_RUN = 2;
+
+/** Requests to check now, the least recently checked first, so those waiting for a person can't block the others. */
+const nextClaims = (old: boolean, limit: number) => pool.query(`
+    SELECT c.id, c.site_slug, c.data, c.created_at, c.name, c.ip_hash, b.status AS biz_status, b.phone AS cur_phone, b.website AS cur_website, b.id AS business_id
+      FROM business_claims c JOIN businesses b ON b.id = c.business_id
+     WHERE c.status = 'pending' AND c.order_id IS NULL AND c.created_at ${old ? "<" : ">="} $1
+       AND NOT (b.claimed AND b.status = 'active' AND b.updated_at > c.created_at)
+     ORDER BY c.auto_checked_at NULLS FIRST, c.id LIMIT ${limit}`, [REVIEW_FROM]).then((r) => r.rows).catch(() => []);
 
 export async function autoReviewClaims(): Promise<{ approved: number; duplicates: number }> {
   await dirSchema();
-  const { rows } = await pool.query(`
-    SELECT c.id, c.site_slug, c.data, c.created_at, c.name, c.ip_hash, b.status AS biz_status, b.phone AS cur_phone, b.website AS cur_website, b.id AS business_id
-      FROM business_claims c JOIN businesses b ON b.id = c.business_id
-     WHERE c.status = 'pending' AND c.order_id IS NULL AND c.created_at >= $1
-       AND NOT (b.claimed AND b.status = 'active' AND b.updated_at > c.created_at)
-     ORDER BY c.auto_checked_at NULLS FIRST, c.id LIMIT 30`, [REVIEW_FROM]).catch(() => ({ rows: [] }));
-  // checked now: next time the others come first, so requests that wait for a person can't block the queue
-  if (rows.length) await pool.query(`UPDATE business_claims SET auto_checked_at = now() WHERE id = ANY($1::int[])`, [rows.map((r) => r.id)]);
+  const { rows: used } = await pool.query(`SELECT COUNT(*)::int AS n FROM business_claims WHERE created_at < $1 AND reviewed_by = 'auto' AND reviewed_at > now() - interval '24 hours'`, [REVIEW_FROM]);
+  const quota = Math.min(BACKLOG_RUN, BACKLOG_DAY - used[0].n);
+  const fresh = await nextClaims(false, 30), old = quota > 0 ? await nextClaims(true, 12) : [];
+  let oldDone = 0;
   let approved = 0, duplicates = 0;
-  for (const c of rows) {
+  for (const c of [...fresh, ...old]) {
+    const isOld = old.includes(c);
+    if (isOld && oldDone >= quota) break;
+    await pool.query(`UPDATE business_claims SET auto_checked_at = now() WHERE id = $1`, [c.id]);
     const d = c.data as Record<string, string>;
     const phone = digits(d.phone);
     // a repeat of an earlier request for the same business
@@ -58,7 +68,7 @@ export async function autoReviewClaims(): Promise<{ approved: number; duplicates
     if (dup.length && phone) {
       await pool.query(`UPDATE business_claims SET status = 'rejected', reviewed_by = 'auto', reviewed_at = now() WHERE id = $1`, [c.id]);
       await pool.query(`UPDATE businesses SET status = 'hidden' WHERE id = $1 AND status = 'pending'`, [c.business_id]);
-      duplicates++;
+      duplicates++; if (isOld) oldDone++;
       await duplicateNotice(c.site_slug, c.name, d.name || "").catch(() => null);
       continue;
     }
@@ -71,7 +81,7 @@ export async function autoReviewClaims(): Promise<{ approved: number; duplicates
       const cities = new Set(theirs.map((t) => String(t.city || "").toLowerCase())).size;
       if (theirs.length >= 4 && cities >= 3 && cityNamed / theirs.length >= 0.6) {
         await rejectSender(c.name, { notify: true }).catch(() => null);
-        duplicates++;
+        duplicates++; if (isOld) oldDone++;
       }
       continue; // otherwise a person decides
     }
@@ -83,7 +93,7 @@ export async function autoReviewClaims(): Promise<{ approved: number; duplicates
     if (!ok && phone.length >= 10 && Date.now() - new Date(c.created_at).getTime() > 24 * 3600_000) ok = true;
     if (ok && await applyClaim(c.id).catch(() => false)) {
       await pool.query(`UPDATE business_claims SET reviewed_by = 'auto', reviewed_at = now() WHERE id = $1`, [c.id]);
-      approved++;
+      approved++; if (isOld) oldDone++;
     }
   }
   return { approved, duplicates };

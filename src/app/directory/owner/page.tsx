@@ -7,6 +7,7 @@ import ProEditor from "@/components/directory/ProEditor";
 import PhotoPack from "@/components/directory/PhotoPack";
 import AssistantPanel from "@/components/directory/AssistantPanel";
 import GrowPanel from "@/components/directory/GrowPanel";
+import Drawer from "@/components/directory/Drawer";
 import Completeness from "@/components/directory/Completeness";
 import { plaqueTier, plaquePaid, TIER_LABEL } from "@/lib/plaque";
 import LogoUpload from "@/components/directory/LogoUpload";
@@ -208,45 +209,6 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                   { label: "Business Spotlight: top of your field + profile article", done: isSpotlight(b as never), href: edit, paid: "$49" },
                 ]} />;
               })()}
-              <a href={`/directory/banner?b=${b.slug}`} className="mt-5 flex items-center gap-4 rounded-3xl bg-white p-5 shadow-[0_20px_50px_-30px_rgba(0,0,0,.3)] ring-1 ring-black/5 transition hover:-translate-y-0.5 md:p-6">
-                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-[26px]" style={{ background: `${acc}18` }}>📣</span>
-                <span className="min-w-0">
-                  <span className="pf-display block text-[20px] font-black leading-tight text-gray-900">Put a banner in the {String(b.city)} guide</span>
-                  <span className="mt-1 block text-[14px] text-gray-600">On the guide&rsquo;s pages for your town, never next to competitors. 3 days $19 · 7 days $39 ›</span>
-                </span>
-              </a>
-              {plaque && (
-                <a href={`/directory/plaque/${b.slug}`} className="mt-5 flex items-center gap-4 rounded-3xl p-5 text-white shadow-lg md:p-6" style={{ background: "linear-gradient(135deg,#2a2118,#1a1511)" }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/api/directory/plaque-badge?b=${b.slug}`} alt="" width={76} height={76} className="shrink-0 rounded-full" />
-                  <span>
-                    <span className="block text-[12px] font-black uppercase tracking-[.22em] text-amber-300">🏆 Readers&rsquo; Choice</span>
-                    <span className="pf-display mt-1 block text-[21px] font-black leading-tight">You are a{plaque === "nominee" ? "n" : ""} {TIER_LABEL[plaque]}</span>
-                    <span className="mt-1 block text-[14px] text-white/70">{plaqueOwned ? "Your award plaque is ready: print it or download it for Facebook ›" : "Get your award plaque for the wall, your website and Facebook ›"}</span>
-                  </span>
-                </a>
-              )}
-              <p className="mt-4 bg-white p-4 text-[15px] shadow-sm">✅ Your page is live on {site.name} and optimized to be found: it carries the structured data Google and AI assistants read (your hours, address, services and reviews), it is in our sitemaps, and it is open to ChatGPT, Claude, Gemini, Perplexity and Copilot. The same way you found us, your customers can find you.</p>
-              <ReviewLinkBox url={`https://${site.domain}/directory/listing/${b.slug}#review`} name={String(b.name)} />
-              <BadgePicker token={searchParams.t!} businessId={b.id as number} current={(b as unknown as { badges?: string[] | null }).badges || []} />
-              <EventForm token={searchParams.t!} businessId={b.id as number} events={eventsOf[b.id as number] || []} />
-              <a href={`/directory/testimonial?b=${b.id}&s=${testimonialSig(Number(b.id))}`} className="mt-4 block rounded-lg bg-amber-50 p-4 text-[15px] ring-1 ring-amber-200 hover:bg-amber-100"><b>★ How has the guide been for you?</b> <span className="text-gray-700">Leave a short review of your experience with {site.name}. Optional ›</span></a>
-              <div id={`logo-${b.id}`} className="scroll-mt-24" />
-              <LogoUpload token={searchParams.t!} businessId={b.id as number} current={(b as unknown as { logo_url?: string | null }).logo_url || null} acc={acc} />
-              <div id="grow" className="scroll-mt-20" />
-              <GrowPanel siteName={site.name} slug={String(b.slug)} city={String(b.city)} catName={cat?.name || "businesses"} acc={acc} ink={ink}
-                standing={standing ? { position: standing.position, total: standing.total } : null} views={Number((stats as Record<string, number>)?.view || 0)}
-                has={{ spotlight: isSpotlight(b as never), pro: (b as unknown as { pro_status?: string }).pro_status === "active", ai: (b as unknown as { ai_status?: string }).ai_status === "active" }} />
-              <StickerKit token={searchParams.t!} businessId={b.id as number} slug={String(b.slug)} domain={site.domain} siteName={site.name} acc={acc} ink={ink}
-                status={rewards[b.id as number]?.status === "approved" ? (rewards[b.id as number]?.used_order ? "used" : "approved") : "none"} />
-              <AssistantPanel token={searchParams.t!} businessId={b.id as number} slug={String(b.slug)} domain={site.domain} acc={acc}
-                active={(b as unknown as { ai_status?: string }).ai_status === "active"} hasHours={!!b.hours}
-                initial={cleanServices((b as unknown as { ai_services?: unknown }).ai_services)} greeting0={String((b as unknown as { ai_greeting?: string | null }).ai_greeting || "")} bookings={bookingsOf[b.id as number] || []}
-                proOn={(b as unknown as { pro_status?: string }).pro_status === "active"} feedKey={feedKeys[b.id as number] || ""} ical0={String((b as unknown as { ai_ical_url?: string | null }).ai_ical_url || "")} />
-              <PhotoPack token={searchParams.t!} businessId={b.id as number} name={String(b.name)} line={`${cat?.name || ""} · ${b.city}, ${site.stateAbbr}`} siteName={site.name} domain={site.domain} acc={acc}
-                rating={Number(b.rating_count) > 0 ? `★ ${(Number(b.rating_sum) / Number(b.rating_count)).toFixed(1)} · ${b.rating_count} reviews` : ""} status={packs[b.id as number]} />
-              <ProEditor token={searchParams.t!} businessId={b.id as number} initial={(b as unknown as { profile?: Profile | null }).profile || null}
-                active={(b as unknown as { pro_status?: string }).pro_status === "active" || (!!bsite && isLive(bsite))} acc={acc} />
               {rcPhase() === "open" && (() => {
                 const link = voteLink(site.domain, b as unknown as { city_slug: string; category: string; slug: string });
                 const msg = `We're nominated for ${site.name} Readers' Choice ${RC_YEAR}! If you like working with us, please vote for ${String(b.name)} here: ${link}`;
@@ -263,6 +225,86 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                   </div>
                 );
               })()}
+              <div className="mt-5 space-y-3">
+              <Drawer icon="⭐" title={`Reviews and messages (${reviews.length + leads.length})`}>
+              {(questions.length > 0 || leads.length > 0) && (
+                <div className="mt-5 grid gap-5 md:grid-cols-2">
+                  <div className="bg-white p-4 shadow-sm">
+                    <p className="text-[12px] font-bold uppercase tracking-wider text-gray-500">What customers asked the AI</p>
+                    <ul className="mt-2 space-y-1.5 text-[14px]">{questions.map((q: { q: string; answered: boolean }, i: number) => <li key={i}>{q.answered ? "✅" : "❓"} {q.q}</li>)}</ul>
+                    {questions.some((q: { answered: boolean }) => !q.answered) && <p className="mt-2 text-[12.5px] text-gray-500">❓ = your page didn&apos;t have the answer. Add it to your website&apos;s questions.</p>}
+                  </div>
+                  <div className="bg-white p-4 shadow-sm">
+                    <p className="text-[12px] font-bold uppercase tracking-wider text-gray-500">Messages from your website</p>
+                    {leads.length ? <ul className="mt-2 space-y-2 text-[14px]">{leads.map((l: { name: string; email: string | null; phone: string | null; message: string }, i: number) => <li key={i} className="border-b pb-2"><b>{l.name}</b> {l.email || ""} {l.phone || ""}<br />{l.message}</li>)}</ul> : <p className="mt-2 text-[14px] text-gray-500">None yet.</p>}
+                  </div>
+                </div>
+              )}
+                <div>
+                  <h3 className="text-[19px] font-black">Reviews ({reviews.length})</h3>
+                  {reviews.length ? reviews.map((r: { id: number; rating: number; body: string; name: string; owner_reply: string | null }) => (
+                    <div key={r.id} className="mt-3 border-l-4 bg-white p-4" style={{ borderColor: acc }}>
+                      <p className="text-amber-500">{"★".repeat(r.rating)}<span className="text-gray-300">{"★".repeat(5 - r.rating)}</span> <span className="text-[13px] text-gray-500">{r.name}</span></p>
+                      <p className="mt-1 text-[15px]">{r.body}</p>
+                      <ReplyBox token={searchParams.t!} reviewId={r.id} current={r.owner_reply} acc={acc} />
+                    </div>
+                  )) : <p className="mt-2 text-[15px] text-gray-600">No reviews yet. Print your free QR sign and ask happy customers to scan it.</p>}
+                </div>
+              <ReviewLinkBox url={`https://${site.domain}/directory/listing/${b.slug}#review`} name={String(b.name)} />
+              </Drawer>
+              <Drawer icon="✏️" title="Edit my page">
+              <a href={`/directory/join?b=${b.slug}`} className="inline-block rounded-full px-5 py-3 text-[15px] font-black text-white" style={{ background: acc }}>Edit my details</a>
+              <div id={`logo-${b.id}`} className="scroll-mt-24" />
+              <LogoUpload token={searchParams.t!} businessId={b.id as number} current={(b as unknown as { logo_url?: string | null }).logo_url || null} acc={acc} />
+              <BadgePicker token={searchParams.t!} businessId={b.id as number} current={(b as unknown as { badges?: string[] | null }).badges || []} />
+              <EventForm token={searchParams.t!} businessId={b.id as number} events={eventsOf[b.id as number] || []} />
+              <ProEditor token={searchParams.t!} businessId={b.id as number} initial={(b as unknown as { profile?: Profile | null }).profile || null}
+                active={(b as unknown as { pro_status?: string }).pro_status === "active" || (!!bsite && isLive(bsite))} acc={acc} />
+              <PhotoPack token={searchParams.t!} businessId={b.id as number} name={String(b.name)} line={`${cat?.name || ""} · ${b.city}, ${site.stateAbbr}`} siteName={site.name} domain={site.domain} acc={acc}
+                rating={Number(b.rating_count) > 0 ? `★ ${(Number(b.rating_sum) / Number(b.rating_count)).toFixed(1)} · ${b.rating_count} reviews` : ""} status={packs[b.id as number]} />
+              </Drawer>
+              <Drawer icon="🖨️" title="Print and share">
+              <StickerKit token={searchParams.t!} businessId={b.id as number} slug={String(b.slug)} domain={site.domain} siteName={site.name} acc={acc} ink={ink}
+                status={rewards[b.id as number]?.status === "approved" ? (rewards[b.id as number]?.used_order ? "used" : "approved") : "none"} />
+                  <a href={`/api/directory/qr?b=${b.slug}&format=sign`} target="_blank" rel="noopener" className="block bg-white p-4 text-[14px] font-bold shadow-sm hover:underline">🖨 Print your “Review us” QR sign</a>
+                  {pos >= 0 && (
+                    <div className="bg-white p-4 text-center shadow-sm">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={`/api/directory/top10?b=${b.slug}`} alt="Top 10 badge" className="mx-auto h-36 w-36" />
+                      <p className="mt-2 text-[14px] font-bold">You&apos;re #{pos + 1} in {b.city}!</p>
+                      <textarea readOnly value={`<a href="${pageUrl}" target="_blank" rel="noopener"><img src="${badgeUrl}" alt="Top 10 ${cat?.name || ""} in ${b.city}" width="160" height="160"></a>`} className="mt-2 h-20 w-full border p-2 font-mono text-[10.5px]" aria-label="Badge code for your website" />
+                      <p className="text-[12px] text-gray-500">Paste this on your website.</p>
+                    </div>
+                  )}
+              {plaque && (
+                <a href={`/directory/plaque/${b.slug}`} className="mt-5 flex items-center gap-4 rounded-3xl p-5 text-white shadow-lg md:p-6" style={{ background: "linear-gradient(135deg,#2a2118,#1a1511)" }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/api/directory/plaque-badge?b=${b.slug}`} alt="" width={76} height={76} className="shrink-0 rounded-full" />
+                  <span>
+                    <span className="block text-[12px] font-black uppercase tracking-[.22em] text-amber-300">🏆 Readers&rsquo; Choice</span>
+                    <span className="pf-display mt-1 block text-[21px] font-black leading-tight">You are a{plaque === "nominee" ? "n" : ""} {TIER_LABEL[plaque]}</span>
+                    <span className="mt-1 block text-[14px] text-white/70">{plaqueOwned ? "Your award plaque is ready: print it or download it for Facebook ›" : "Get your award plaque for the wall, your website and Facebook ›"}</span>
+                  </span>
+                </a>
+              )}
+              </Drawer>
+              <Drawer icon="📰" title="Get in the news">
+              <OwnerAgent token={searchParams.t!} businessId={b.id as number} businessName={String(b.name)} businessSlug={String(b.slug)} email={own.email} website={b.website as string | null} siteName={site.name} acc={acc} />
+              <BriefBox token={searchParams.t!} businessId={b.id as number} siteName={site.name} included={!!bsite && isLive(bsite)} acc={acc} />
+              </Drawer>
+              <Drawer icon="💻" title="My website and AI assistant">
+              <div id="site" className="mt-5 scroll-mt-24"><SiteEditor token={searchParams.t!} businessId={b.id as number} acc={acc} live={!!bsite && isLive(bsite)} initial={bsite ? { slug: bsite.slug, status: bsite.status, theme: bsite.theme, accent: bsite.accent, tagline: bsite.tagline, about: bsite.about, services: bsite.services, faqs: bsite.faqs, gallery: bsite.gallery, hero_url: bsite.hero_url, cta_label: bsite.cta_label, contact_email: bsite.contact_email } : null} /></div>
+              <AssistantPanel token={searchParams.t!} businessId={b.id as number} slug={String(b.slug)} domain={site.domain} acc={acc}
+                active={(b as unknown as { ai_status?: string }).ai_status === "active"} hasHours={!!b.hours}
+                initial={cleanServices((b as unknown as { ai_services?: unknown }).ai_services)} greeting0={String((b as unknown as { ai_greeting?: string | null }).ai_greeting || "")} bookings={bookingsOf[b.id as number] || []}
+                proOn={(b as unknown as { pro_status?: string }).pro_status === "active"} feedKey={feedKeys[b.id as number] || ""} ical0={String((b as unknown as { ai_ical_url?: string | null }).ai_ical_url || "")} />
+              <OwnerIdeas token={searchParams.t!} businessId={b.id as number} acc={acc} />
+              </Drawer>
+              <Drawer icon="📈" title="Get more customers">
+              <div id="grow" className="scroll-mt-20" />
+              <GrowPanel siteName={site.name} slug={String(b.slug)} city={String(b.city)} catName={cat?.name || "businesses"} acc={acc} ink={ink}
+                standing={standing ? { position: standing.position, total: standing.total } : null} views={Number((stats as Record<string, number>)?.view || 0)}
+                has={{ spotlight: isSpotlight(b as never), pro: (b as unknown as { pro_status?: string }).pro_status === "active", ai: (b as unknown as { ai_status?: string }).ai_status === "active" }} />
               {standing && (() => {
                 const paid = !!bsite && isLive(bsite);
                 return (
@@ -293,54 +335,20 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                   </div>
                 );
               })()}
-              <OwnerAgent token={searchParams.t!} businessId={b.id as number} businessName={String(b.name)} businessSlug={String(b.slug)} email={own.email} website={b.website as string | null} siteName={site.name} acc={acc} />
-              <BriefBox token={searchParams.t!} businessId={b.id as number} siteName={site.name} included={!!bsite && isLive(bsite)} acc={acc} />
-              <div id="site" className="mt-5 scroll-mt-24"><SiteEditor token={searchParams.t!} businessId={b.id as number} acc={acc} live={!!bsite && isLive(bsite)} initial={bsite ? { slug: bsite.slug, status: bsite.status, theme: bsite.theme, accent: bsite.accent, tagline: bsite.tagline, about: bsite.about, services: bsite.services, faqs: bsite.faqs, gallery: bsite.gallery, hero_url: bsite.hero_url, cta_label: bsite.cta_label, contact_email: bsite.contact_email } : null} /></div>
-              {(questions.length > 0 || leads.length > 0) && (
-                <div className="mt-5 grid gap-5 md:grid-cols-2">
-                  <div className="bg-white p-4 shadow-sm">
-                    <p className="text-[12px] font-bold uppercase tracking-wider text-gray-500">What customers asked the AI</p>
-                    <ul className="mt-2 space-y-1.5 text-[14px]">{questions.map((q: { q: string; answered: boolean }, i: number) => <li key={i}>{q.answered ? "✅" : "❓"} {q.q}</li>)}</ul>
-                    {questions.some((q: { answered: boolean }) => !q.answered) && <p className="mt-2 text-[12.5px] text-gray-500">❓ = your page didn&apos;t have the answer. Add it to your website&apos;s questions.</p>}
-                  </div>
-                  <div className="bg-white p-4 shadow-sm">
-                    <p className="text-[12px] font-bold uppercase tracking-wider text-gray-500">Messages from your website</p>
-                    {leads.length ? <ul className="mt-2 space-y-2 text-[14px]">{leads.map((l: { name: string; email: string | null; phone: string | null; message: string }, i: number) => <li key={i} className="border-b pb-2"><b>{l.name}</b> {l.email || ""} {l.phone || ""}<br />{l.message}</li>)}</ul> : <p className="mt-2 text-[14px] text-gray-500">None yet.</p>}
-                  </div>
-                </div>
-              )}
-              <div className="mt-5 grid gap-5 md:grid-cols-[1fr_260px]">
-                <div>
-                  <h3 className="text-[19px] font-black">Reviews ({reviews.length})</h3>
-                  {reviews.length ? reviews.map((r: { id: number; rating: number; body: string; name: string; owner_reply: string | null }) => (
-                    <div key={r.id} className="mt-3 border-l-4 bg-white p-4" style={{ borderColor: acc }}>
-                      <p className="text-amber-500">{"★".repeat(r.rating)}<span className="text-gray-300">{"★".repeat(5 - r.rating)}</span> <span className="text-[13px] text-gray-500">{r.name}</span></p>
-                      <p className="mt-1 text-[15px]">{r.body}</p>
-                      <ReplyBox token={searchParams.t!} reviewId={r.id} current={r.owner_reply} acc={acc} />
-                    </div>
-                  )) : <p className="mt-2 text-[15px] text-gray-600">No reviews yet. Print your free QR sign and ask happy customers to scan it.</p>}
-                </div>
-                <aside className="space-y-3">
-                  {pos >= 0 ? (
-                    <div className="bg-white p-4 text-center shadow-sm">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={`/api/directory/top10?b=${b.slug}`} alt="Top 10 badge" className="mx-auto h-36 w-36" />
-                      <p className="mt-2 text-[14px] font-bold">You&apos;re #{pos + 1} in {b.city}!</p>
-                      <textarea readOnly value={`<a href="${pageUrl}" target="_blank" rel="noopener"><img src="${badgeUrl}" alt="Top 10 ${cat?.name || ""} in ${b.city}" width="160" height="160"></a>`} className="mt-2 h-20 w-full border p-2 font-mono text-[10.5px]" aria-label="Badge code for your website" />
-                      <p className="text-[12px] text-gray-500">Paste this on your website.</p>
-                    </div>
-                  ) : <div className="bg-white p-4 text-[14px] shadow-sm">Not in your town&apos;s top 10 yet. Reviews, hours, a description and photos move you up.</div>}
-                  <a href={`/api/directory/qr?b=${b.slug}&format=sign`} target="_blank" rel="noopener" className="block bg-white p-4 text-[14px] font-bold shadow-sm hover:underline">🖨 Print your “Review us” QR sign</a>
-                  <a href={`/directory/deal?b=${b.slug}`} className="block bg-white p-4 text-[14px] font-bold shadow-sm hover:underline">🏷 Post a deal ($19)</a>
-                  <a href={`/directory/join?b=${b.slug}`} className="block p-4 text-[14px] font-black text-white" style={{ background: acc }}>★ Business Spotlight ($49): top of your town for 12 months</a>
-                </aside>
+              <a href={`/directory/banner?b=${b.slug}`} className="mt-5 flex items-center gap-4 rounded-3xl bg-white p-5 shadow-[0_20px_50px_-30px_rgba(0,0,0,.3)] ring-1 ring-black/5 transition hover:-translate-y-0.5 md:p-6">
+                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-[26px]" style={{ background: `${acc}18` }}>📣</span>
+                <span className="min-w-0">
+                  <span className="pf-display block text-[20px] font-black leading-tight text-gray-900">Put a banner in the {String(b.city)} guide</span>
+                  <span className="mt-1 block text-[14px] text-gray-600">On the guide&rsquo;s pages for your town, never next to competitors. 3 days $19 · 7 days $39 ›</span>
+                </span>
+              </a>
+              </Drawer>
               </div>
-              <OwnerIdeas token={searchParams.t!} businessId={b.id as number} acc={acc} />
+              <p className="mt-5 text-[14px]"><a href={`/directory/testimonial?b=${b.id}&s=${testimonialSig(Number(b.id))}`} className="text-gray-600 underline">Tell us how the guide works for you</a></p>
             </section>
           );
         })}
-        <section>
-          <h2 className="text-[22px] font-black">What you can do, whenever you like</h2>
+        <Drawer icon="🛍️" title="Everything we offer">
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {cards.map(([i, t, d, href]) => (
               <a key={t} href={href} className="block rounded-2xl bg-white p-4 ring-1 ring-black/10 transition hover:ring-gray-900">
@@ -350,7 +358,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
               </a>
             ))}
           </div>
-        </section>
+        </Drawer>
       </main>
       </div>
       <Footer site={site} about={generateContent(site).footerAbout} />
