@@ -33,14 +33,15 @@ export function welcomeHtml({ site, name, city, slug, dash, preview, guide, post
 </td></tr>
 <tr><td style="padding:0;font-size:0;line-height:0"><img src="${d}/email/street.png" width="600" alt="" style="display:block;width:100%;height:auto;border:0"></td></tr></table>
 <div style="padding:0 20px 28px">
-<h2 style="font-family:${SERIF};font-size:28px;line-height:1.2;margin:30px 0 16px;text-align:center">Your first coupon is free</h2>
+<h2 style="font-family:${SERIF};font-size:28px;line-height:1.2;margin:30px 0 8px;text-align:center">Bring in customers with a coupon</h2>
+<p style="margin:0 0 18px;text-align:center;font-size:17px">You offer a discount. Customers find your coupon on our site, show you the code and pay less. Posting it is free.</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;border:3px solid ${INK};border-radius:14px;background:#fff6e3">
 <tr><td style="padding:22px 12px 22px 20px;vertical-align:middle">
 <p style="margin:0;font-family:${SERIF};font-size:23px;line-height:1.2;font-weight:bold">${e(name)}</p>
 <p style="margin:4px 0 14px;font-size:15px;color:${SOFT}">${e(city)}, ${e(site.state)}</p>
 <span style="display:inline-block;background:${INK};color:#ffffff;border-radius:6px;padding:8px 14px;font-weight:bold;font-size:18px">${expressCodes(site.stateAbbr)[1]}</span>
 </td><td width="116" align="center" bgcolor="#ffc83d" style="width:116px;padding:22px 8px;background:#ffc83d;border-left:3px dashed ${INK};border-radius:0 10px 10px 0;vertical-align:middle;font-weight:bold"><span style="font-size:48px;line-height:1">15%</span><br><span style="font-size:24px;line-height:1.2">off</span></td></tr></table>
-<p style="margin:10px 0 18px;text-align:center;font-size:15px;color:${SOFT}">Example. You choose 10%, 15% or 25% off.</p>
+<p style="margin:10px 0 18px;text-align:center;font-size:15px;color:${SOFT}">Example. You decide the discount: 10%, 15% or 25%.</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${acc}" style="background:${acc};border-radius:10px"><a href="${coupon}" style="display:block;padding:18px 12px;color:#ffffff;text-decoration:none;font-weight:bold;font-size:20px">Make my free coupon</a></td></tr></table>
 <p style="margin:10px 0 0;text-align:center;font-size:14px;color:${SOFT}">Use this same email address, then confirm by link.</p>
 <p style="margin:22px 0 0;text-align:center;font-size:16px"><a href="${dash}" style="color:${INK};font-weight:bold">Edit my page or answer customers</a></p>
