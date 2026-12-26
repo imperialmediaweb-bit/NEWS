@@ -9,7 +9,7 @@ import { proActive, OWNED_LABEL, type Profile } from "@/lib/verified-pro";
 import { expressScore } from "@/lib/express-score";
 import pool from "@/lib/db";
 import { siteFromHeaders } from "@/lib/topic-page";
-import { slugMovedTo, getBusiness, reviewsOf, listBusinesses, isSpotlight, ratingOf, bizHref, collapseChains, categoryPhoto, nearby, storiesAbout, liveDeals } from "@/lib/directory";
+import { slugMovedTo, getBusiness, realPage, reviewsOf, listBusinesses, isSpotlight, ratingOf, bizHref, collapseChains, categoryPhoto, nearby, storiesAbout, liveDeals } from "@/lib/directory";
 import { catBySlug } from "@/lib/directory-categories";
 import { ownerStats } from "@/lib/directory-owner";
 import { parseHours, openNow, rangeText, DAY_NAMES } from "@/lib/opening-hours";
@@ -60,7 +60,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     title: `${b.name} · ${cat?.one ? cat.one[0].toUpperCase() + cat.one.slice(1) : "Business"} in ${b.city}, ${site.stateAbbr}: Hours, Phone, Reviews`,
     description: `${b.name} in ${b.city}, ${site.state}${b.address ? ` at ${b.address}` : ""}: ${b.phone ? `phone ${b.phone}, ` : ""}opening hours, map, directions${b.rating_count ? ` and ${b.rating_count} reader review${b.rating_count === 1 ? "" : "s"}` : " and reader reviews"}.`,
     alternates: { canonical: `https://${site.domain}${bizHref(b)}`, languages: esOn(site.stateAbbr) && (b.description || (b as { auto_summary?: string | null }).auto_summary) ? { en: `https://${site.domain}${bizHref(b)}`, es: `https://${site.domain}${bizHref(b)}/es` } : undefined },
-    robots: rich && b.status === "active" && !b.parent_id ? undefined : { index: false, follow: true },
+    robots: rich && b.status === "active" && realPage(b) ? undefined : { index: false, follow: true },
     openGraph: b.photo_url ? { images: [b.photo_url] } : undefined,
   };
 }
@@ -194,7 +194,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
 
   return (
     <>
-      {!b.parent_id && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />}
+      {realPage(b) && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />}
       <BizTracker slug={b.slug} />
       <ProfileFx />
       <DirectoryNav site={site} />

@@ -1,5 +1,5 @@
 import type { SiteConfig } from "@/config/site-config";
-import { TOWN_PACKS, townPrice, usdWhole } from "@/lib/town-packs";
+import { TOWN_PACKS, townPrice, townText, usdWhole } from "@/lib/town-packs";
 
 /** To someone who asked for the same business in many towns: the first page is live and free, the others are paid. One email per person. */
 type Input = { site: SiteConfig; name: string; city: string; slug: string; towns: string[]; dash: string; postal?: string; unsub?: string };
@@ -22,7 +22,7 @@ export function moreTownsHtml({ site, name, city, slug, towns, dash, postal, uns
 <tr><td style="padding:0;font-size:0;line-height:0"><img src="${d}/email/street.png" width="600" alt="" style="display:block;width:100%;height:auto;border:0"></td></tr></table>
 <div style="padding:0 20px 28px">
 <h2 style="font-family:${SERIF};font-size:26px;line-height:1.25;margin:30px 0 8px">You asked for ${towns.length} more ${towns.length === 1 ? "town" : "towns"}</h2>
-<p style="margin:0 0 12px;font-size:17px">${e(towns.join("; "))}</p>
+<p style="margin:0 0 12px;font-size:17px">${e(towns.map(townText).join("; "))}</p>
 <p style="margin:0 0 18px;font-size:17px">Every business gets one page free. The other towns are paid once and stay up for 12 months.</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr>${TOWN_PACKS.map(pack).join("")}</tr></table>
 <p style="margin:18px 0;font-size:17px">All ${towns.length}: <b>${usdWhole(total.cents)}</b>. You can also keep only the ones you need.</p>

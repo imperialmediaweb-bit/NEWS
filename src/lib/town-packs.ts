@@ -21,15 +21,24 @@ export function townPrice(n: number): { cents: number; covers: number; packs: nu
 }
 export const usdWhole = (cents: number) => `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
 
-/** "tampa ,fl @ 12 Bay St" → { town: "Tampa", st: "FL", address: "12 Bay St" }; null when it isn't a town and a state. The address is only for a real location. */
-export function parseTown(raw: string, fallbackSt = ""): { town: string; st: string; address: string } | null {
-  const [place, at = ""] = String(raw).split("@");
+export type TownPick = { town: string; st: string; address: string; phone: string };
+const cleanAddress = (x = "") => { const a = x.replace(/[<>"|;@~\s]+/g, " ").trim().slice(0, 80); return /\d/.test(a) ? a : ""; };
+/** Ten digits as (305) 555-0100; empty when it isn't a US phone number. */
+export const usPhone = (x = "") => { const d = x.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, ""); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : ""; };
+/** "tampa ,fl @ 12 Bay St ~ 8135550100" → town, state, and the address and phone of a location there, if any; null when it isn't a town and a state. */
+export function parseTown(raw: string, fallbackSt = ""): TownPick | null {
+  const [head, tel = ""] = String(raw).split("~");
+  const [place, at = ""] = head.split("@");
   const m = place.replace(/\s+/g, " ").trim().match(/^([A-Za-z][A-Za-z .'’-]{1,48}?)(?:\s*,\s*([A-Za-z]{2}))?$/);
   if (!m) return null;
   const st = (m[2] || fallbackSt).toUpperCase();
   if (!st) return null;
   const town = m[1] === m[1].toLowerCase() || m[1] === m[1].toUpperCase() ? m[1].toLowerCase().replace(/(^|[\s'’-])([a-z])/g, (_, a, c) => a + c.toUpperCase()) : m[1];
-  const address = at.replace(/[<>"|;@\s]+/g, " ").trim().slice(0, 80);
-  return { town: town.trim(), st, address: /\d/.test(address) ? address : "" };
+  return { town: town.trim(), st, address: cleanAddress(at), phone: usPhone(tel) };
 }
-export const townLine = (t: { town: string; st: string; address?: string }) => `${t.town}, ${t.st}${t.address?.replace(/[<>"|;@\s]+/g, " ").trim() ? ` @ ${t.address.replace(/[<>"|;@\s]+/g, " ").trim()}` : ""}`;
+export const townLine = (t: { town: string; st: string; address?: string; phone?: string }) => {
+  const a = cleanAddress(t.address), p = usPhone(t.phone);
+  return `${t.town}, ${t.st}${a ? ` @ ${a}` : ""}${p ? ` ~ ${p}` : ""}`;
+};
+/** The same line for people: "Miami, FL: 12 Bay St, (305) 555-0100". */
+export const townText = (line: string) => { const t = parseTown(line); return t ? `${t.town}, ${t.st}${t.address || t.phone ? `: ${[t.address, t.phone].filter(Boolean).join(", ")}` : ""}` : line; };

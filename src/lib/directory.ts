@@ -25,7 +25,7 @@ export type Business = {
   hours: string | null; description: string | null; facebook: string | null; instagram: string | null; photo_url: string | null;
   source: string; tier: string; tier_until: string | null; claimed: boolean; status: string; article_slug: string | null;
   rating_sum: number; rating_count: number; osm_id: string | null; updated_at: string;
-  /** set on a paid page in another town (src/lib/extra-towns.ts) */ parent_id?: number | null;
+  /** set on a paid page in another town (src/lib/extra-towns.ts) */ parent_id?: number | null; own_text?: boolean;
 };
 
 let ready: Promise<unknown> | null = null;
@@ -78,7 +78,8 @@ export function dirSchema() {
     ALTER TABLE business_claims ADD COLUMN IF NOT EXISTS ip_hash TEXT;
     ALTER TABLE business_claims ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ;
     ALTER TABLE business_claims ADD COLUMN IF NOT EXISTS auto_checked_at TIMESTAMPTZ;
-    ALTER TABLE businesses ADD COLUMN IF NOT EXISTS parent_id INT, ADD COLUMN IF NOT EXISTS parent_order INT, ADD COLUMN IF NOT EXISTS listed_until TIMESTAMPTZ,
+    ALTER TABLE businesses ADD COLUMN IF NOT EXISTS parent_id INT, ADD COLUMN IF NOT EXISTS parent_order INT, ADD COLUMN IF NOT EXISTS listed_until TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS own_phone BOOLEAN NOT NULL DEFAULT FALSE,
+      ADD COLUMN IF NOT EXISTS own_text BOOLEAN NOT NULL DEFAULT FALSE, ADD COLUMN IF NOT EXISTS base_text TEXT, ADD COLUMN IF NOT EXISTS text_tries SMALLINT NOT NULL DEFAULT 0,
       ADD COLUMN IF NOT EXISTS marketing_optout BOOLEAN NOT NULL DEFAULT FALSE;
     CREATE INDEX IF NOT EXISTS idx_biz_parent ON businesses(parent_id) WHERE parent_id IS NOT NULL;
     ALTER TABLE business_claims ADD COLUMN IF NOT EXISTS vetted BOOLEAN NOT NULL DEFAULT FALSE;
@@ -98,6 +99,8 @@ export function collapseChains<T extends { name: string; slug: string; address: 
   return Array.from(seen.values());
 }
 
+/** A paid page in another town goes to Google only when it is a real location: its own street address and its own text. */
+export const realPage = (b: Pick<Business, "parent_id" | "address" | "own_text">) => !b.parent_id || (!!b.address && !!b.own_text);
 export const isSpotlight = (b: Pick<Business, "tier" | "tier_until">) => b.tier !== "free" && (!b.tier_until || new Date(b.tier_until) > new Date());
 export const ratingOf = (b: Pick<Business, "rating_sum" | "rating_count">) => (b.rating_count ? Math.round((b.rating_sum / b.rating_count) * 10) / 10 : null);
 export const bizHref = (b: Pick<Business, "slug">) => `/directory/listing/${b.slug}`;

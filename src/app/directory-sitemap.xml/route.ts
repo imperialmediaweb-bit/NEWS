@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
       pool.query(`SELECT city_slug, category, COUNT(*)::int n, COUNT(*) FILTER (WHERE rating_count > 0)::int reviewed FROM businesses WHERE site_slug = $1 AND status = 'active' GROUP BY city_slug, category HAVING COUNT(*) >= 3`, [site.slug]),
       pool.query(`SELECT category FROM businesses WHERE site_slug = $1 AND status = 'active' GROUP BY category HAVING COUNT(*) >= 5`, [site.slug]),
       pool.query(`SELECT city_slug FROM businesses WHERE site_slug = $1 AND status = 'active' GROUP BY city_slug HAVING COUNT(*) >= 5`, [site.slug]),
-      pool.query(`SELECT slug, (description IS NOT NULL OR auto_summary IS NOT NULL) has_text FROM businesses WHERE site_slug = $1 AND status = 'active' AND parent_id IS NULL AND (claimed OR rating_count > 0 OR description IS NOT NULL OR index_ok) LIMIT 30000`, [site.slug]),
+      pool.query(`SELECT slug, (description IS NOT NULL OR auto_summary IS NOT NULL) has_text FROM businesses WHERE site_slug = $1 AND status = 'active' AND (parent_id IS NULL OR (address IS NOT NULL AND own_text)) AND (claimed OR rating_count > 0 OR description IS NOT NULL OR index_ok) LIMIT 30000`, [site.slug]),
     ]);
     for (const c of cats) urls.push(`${base}/directory/category/${c.category}`);
     // theme hubs with at least 10 listings

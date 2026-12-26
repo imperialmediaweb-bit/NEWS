@@ -39,7 +39,7 @@ export default async function TownsPage({ searchParams }: { searchParams: { b?: 
           <div className="rounded-2xl bg-white p-5 ring-1 ring-black/10 md:p-8">
             {searchParams.paid === "1"
               ? <a href={`/directory/listing/${b.slug}`} className="block rounded-xl px-6 py-4 text-center text-[17px] font-black text-white" style={{ background: ink }}>See my page in {b.city}</a>
-              : <TownsForm slug={b.slug} st={site.stateAbbr} states={states} start={start} acc={acc} ink={ink} />}
+              : <TownsForm slug={b.slug} st={site.stateAbbr} states={states} start={start} own={b.city} acc={acc} ink={ink} />}
           </div>
         </main>
       </div>

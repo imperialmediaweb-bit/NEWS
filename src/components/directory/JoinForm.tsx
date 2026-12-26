@@ -58,7 +58,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices, st,
   }
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); setMsg(null);
-    if (townDraft) { setMsg({ ok: false, text: "You typed another town in step 3. Press “Add this town”, or clear it." }); return; }
+    if (townDraft) { setMsg({ ok: false, text: "You typed another town in step 3. Press “Add”, or clear it." }); return; }
     setBusy(true);
     const data = new FormData(e.currentTarget);
     for (const k of KEYS) data.set(k, f[k] || "");
@@ -143,7 +143,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices, st,
         <p className="mt-1 text-[16px] text-gray-700">One page is free. Every other location or town is a paid page. Add them now and pay only after your free page is live.</p>
         <details className="mt-3">
           <summary className="w-fit cursor-pointer rounded-xl border-[3px] border-gray-900 px-5 py-3 text-[17px] font-black">Yes, add them{towns.length ? ` (${towns.length})` : ""}</summary>
-          <div className="mt-5"><TownPicker value={towns} onChange={setTowns} st={st} states={states} ink="#1d2430" onDraft={setTownDraft} /></div>
+          <div className="mt-5"><TownPicker value={towns} onChange={setTowns} st={st} states={states} ink="#1d2430" own={f.city} onDraft={setTownDraft} /></div>
         </details>
       </section>
 

@@ -9,6 +9,20 @@ import { MAX_TOWNS, parseTown, townLine, townPrice } from "@/lib/town-packs";
 
 /** Order a business's page in more towns: checks the list, sets the price here (never in the browser), then Stripe Checkout. */
 export const dynamic = "force-dynamic";
+
+const biggest = new Map<string, { at: number; towns: string[] }>();
+/** The state's biggest towns (most businesses on the map), for the buttons in the form. */
+export async function GET(req: NextRequest) {
+  const site = siteOfState(String(req.nextUrl.searchParams.get("st") || "").toUpperCase());
+  if (!site) return NextResponse.json({ towns: [] });
+  let hit = biggest.get(site.slug);
+  if (!hit || Date.now() - hit.at > 86400_000) {
+    const { rows } = await pool.query<{ city: string }>(`SELECT mode() WITHIN GROUP (ORDER BY city) AS city FROM businesses WHERE site_slug = $1 AND status = 'active' AND source LIKE 'osm%' GROUP BY city_slug ORDER BY COUNT(*) DESC LIMIT 24`, [site.slug]);
+    hit = { at: Date.now(), towns: rows.map((r) => parseTown(r.city, site.stateAbbr)?.town || "").filter(Boolean).slice(0, 18) };
+    if (hit.towns.length) biggest.set(site.slug, hit);
+  }
+  return NextResponse.json({ towns: hit.towns });
+}
 export async function POST(req: NextRequest) {
   const bad = (error: string, status = 400) => NextResponse.json({ error }, { status });
   const site = getSiteByDomain((req.headers.get("host") || "").split(":")[0].replace(/^www\./, ""));
