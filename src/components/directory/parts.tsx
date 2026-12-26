@@ -43,7 +43,7 @@ export function BizCard({ b, acc, showCity = false, tz, compare = false }: { com
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
           <div className="min-w-0 flex-1 basis-[190px]">
             <h3 className="pf-display text-[20px] font-black leading-snug md:text-[23px]"><a href={bizHref(b)} className="decoration-2 underline-offset-4 hover:underline">{b.name}</a></h3>
-            <p className="mt-0.5 text-[14.5px] text-gray-600">{cat?.name}{spot ? ", sponsored" : ""}</p>
+            <p className="mt-0.5 text-[14.5px] text-gray-600">{cat?.name}{spot || b.parent_id ? ", sponsored" : ""}</p>
             {!multi && (b.address || showCity) && <p className="mt-1.5 flex gap-1.5 text-[15px] text-gray-800"><Ic n="pin" size={15} className="mt-1 shrink-0" />{[b.address, b.city].filter(Boolean).join(", ")}</p>}
           </div>
           <div className="text-[14.5px] leading-snug">

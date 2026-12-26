@@ -60,7 +60,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     title: `${b.name} · ${cat?.one ? cat.one[0].toUpperCase() + cat.one.slice(1) : "Business"} in ${b.city}, ${site.stateAbbr}: Hours, Phone, Reviews`,
     description: `${b.name} in ${b.city}, ${site.state}${b.address ? ` at ${b.address}` : ""}: ${b.phone ? `phone ${b.phone}, ` : ""}opening hours, map, directions${b.rating_count ? ` and ${b.rating_count} reader review${b.rating_count === 1 ? "" : "s"}` : " and reader reviews"}.`,
     alternates: { canonical: `https://${site.domain}${bizHref(b)}`, languages: esOn(site.stateAbbr) && (b.description || (b as { auto_summary?: string | null }).auto_summary) ? { en: `https://${site.domain}${bizHref(b)}`, es: `https://${site.domain}${bizHref(b)}/es` } : undefined },
-    robots: rich && b.status === "active" ? undefined : { index: false, follow: true },
+    robots: rich && b.status === "active" && !b.parent_id ? undefined : { index: false, follow: true },
     openGraph: b.photo_url ? { images: [b.photo_url] } : undefined,
   };
 }
@@ -132,14 +132,14 @@ export default async function BusinessPage({ params, searchParams }: { params: {
     ...(joinedRow[0] && (b.claimed || b.source === "owner") ? [{ when: new Date(joinedRow[0].created_at), text: `Joined the ${site.name} Business Guide` }] : []),
     ...paidStories.map((x) => ({ when: new Date(x.published_at), text: `Featured in ${site.name}: ${x.title}`, href: `/${x.article_slug}` })),
     ...news.map((n) => ({ when: new Date(n.published_at), text: `In the news: ${n.title}`, href: `/${n.category}/${n.slug}` })),
-    ...(rcPhase() === "open" ? [{ when: new Date(), text: `Nominated for Readers' Choice ${RC_YEAR}` }] : []),
+    ...(rcPhase() === "open" && !b.parent_id ? [{ when: new Date(), text: `Nominated for Readers' Choice ${RC_YEAR}` }] : []),
   ].sort((a, z) => a.when.getTime() - z.when.getTime());
   const canMessage = !!(b.claimed && (b as { owner_email?: string | null }).owner_email);
   // only what is true of this listing
   const badges: Array<[string, string]> = [
     ...(b.claimed ? [["shield", "Owner confirmed"] as [string, string]] : []),
     ...(b.rating_count > 0 ? [["star", `${b.rating_count} reader review${b.rating_count === 1 ? "" : "s"}`] as [string, string]] : []),
-    ...(rcPhase() === "open" ? [["trophy", `Readers' Choice ${RC_YEAR} nominee`] as [string, string]] : []),
+    ...(rcPhase() === "open" && !b.parent_id ? [["trophy", `Readers' Choice ${RC_YEAR} nominee`] as [string, string]] : []),
     ...(prof.founded ? [["calendar", `In business since ${prof.founded}`] as [string, string]] : []),
     ...((prof.owned || []).map((o) => ["users", OWNED_LABEL[o] || o] as [string, string])),
   ];
@@ -178,7 +178,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
   const about = b.description ? mdStrip(b.description) : (b as { auto_summary?: string | null }).auto_summary || null;
   const logo = (b as { logo_url?: string | null }).logo_url || null;
   const bookingUrl = pro ? (b as { booking_url?: string | null }).booking_url || null : null;
-  const rcOpen = rcPhase() === "open";
+  const rcOpen = rcPhase() === "open" && !b.parent_id;
   const plaque = await plaqueTier(site.slug, b).catch(() => null);
   const tel = b.phone ? `tel:${b.phone.replace(/[^\d+]/g, "")}` : null;
   const shareText = `${b.name} in ${b.city}: phone, hours and reviews ${url}`;
@@ -194,7 +194,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      {!b.parent_id && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />}
       <BizTracker slug={b.slug} />
       <ProfileFx />
       <DirectoryNav site={site} />
@@ -206,7 +206,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
             <div className="mx-auto grid max-w-[980px] grid-cols-2 gap-3 max-sm:[&>.pf-call]:col-span-2 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none">
               {tel && <a data-track="call" href={tel} className="biz-btn pf-call flex items-center justify-center gap-2 rounded px-4 py-4 text-[18px] font-black text-white" style={{ background: ink }}><Ic n="phone" />Call {b.phone}</a>}
               {b.address && <a data-track="directions" href={mapUrl} target="_blank" rel="nofollow noopener" className="biz-btn flex items-center justify-center gap-2 rounded px-4 py-4 text-[18px] font-black text-white" style={{ background: accD }}><Ic n="pin" />Directions</a>}
-              {b.website && <a data-track="website" href={b.website} target="_blank" rel={spot ? "sponsored noopener" : "nofollow noopener"} className="biz-btn flex items-center justify-center gap-2 rounded px-4 py-4 text-[18px] font-black text-white" style={{ background: ink }}><Ic n="globe" />Website</a>}
+              {b.website && <a data-track="website" href={b.website} target="_blank" rel={spot || b.parent_id ? "sponsored noopener" : "nofollow noopener"} className="biz-btn flex items-center justify-center gap-2 rounded px-4 py-4 text-[18px] font-black text-white" style={{ background: ink }}><Ic n="globe" />Website</a>}
             </div>
             <div className="mt-6 text-gray-600"><Crumbs domain={site.domain} items={[["Directory", "/directory"], [b.city, `/directory/${b.city_slug}`], [cat?.name || "Businesses", `/directory/${b.city_slug}/${b.category}`], [b.name, bizHref(b)]]} /></div>
             <div className="mt-4 space-y-3">
@@ -233,7 +233,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
                   {logo && <img src={logo} alt={`${b.name} logo`} className="h-16 w-16 shrink-0 rounded-full bg-white object-contain p-1.5 ring-1 ring-black/10 md:h-20 md:w-20" />}
                   <h1 className="pf-display text-[38px] font-black leading-[1.02] md:text-[60px]" style={{ color: ink }}>{b.name}</h1>
                 </div>
-                <p className="mt-3 text-[18px] text-gray-800">{cat?.name || "Local business"} in {b.address ? "" : "and around "}{b.city}, {site.stateAbbr}{spot ? <b style={{ color: accD }}> ★ Featured</b> : null}</p>
+                <p className="mt-3 text-[18px] text-gray-800">{cat?.name || "Local business"} in {b.address ? "" : "and around "}{b.city}, {site.stateAbbr}{spot ? <b style={{ color: accD }}> ★ Featured</b> : null}{b.parent_id ? <b> (Sponsored listing)</b> : null}</p>
                 <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[16px]">
                   {status && <b className={status.open ? "text-emerald-700" : "text-gray-700"}>{status.label}</b>}
                   <Stars value={rating} count={b.rating_count} size={18} />
@@ -269,7 +269,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
                 <h2 id="h-contact" className="pf-display text-[26px] font-black" style={{ color: ink }}>Contact</h2>
                 <dl className="mt-5 space-y-3.5 text-[15.5px]">
                   {b.phone && <div className="flex items-start gap-3"><dt aria-hidden style={{ color: acc }}><Ic n="phone" /></dt><dd><a data-track="call" href={tel!} className="font-bold hover:underline" style={{ color: ink }}>{b.phone}</a></dd></div>}
-                  {host && <div className="flex items-start gap-3"><dt aria-hidden style={{ color: acc }}><Ic n="globe" /></dt><dd className="min-w-0"><a data-track="website" href={b.website!} target="_blank" rel={spot ? "sponsored noopener" : "nofollow noopener"} className="break-all underline underline-offset-4">{host}</a></dd></div>}
+                  {host && <div className="flex items-start gap-3"><dt aria-hidden style={{ color: acc }}><Ic n="globe" /></dt><dd className="min-w-0"><a data-track="website" href={b.website!} target="_blank" rel={spot || b.parent_id ? "sponsored noopener" : "nofollow noopener"} className="break-all underline underline-offset-4">{host}</a></dd></div>}
                   <div className="flex items-start gap-3"><dt aria-hidden style={{ color: acc }}><Ic n="pin" /></dt><dd>{b.address ? fullAddress : `Serves ${b.city}, ${site.stateAbbr} area`}</dd></div>
                   {(b.facebook || b.instagram) && <div className="flex items-start gap-3"><dt aria-hidden style={{ color: acc }}><Ic n="share" /></dt><dd className="flex gap-4">{b.facebook && <a href={b.facebook} target="_blank" rel="nofollow noopener" className="underline underline-offset-4">Facebook</a>}{b.instagram && <a href={b.instagram} target="_blank" rel="nofollow noopener" className="underline underline-offset-4">Instagram</a>}</dd></div>}
                 </dl>

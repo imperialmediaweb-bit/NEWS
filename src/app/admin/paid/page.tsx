@@ -49,6 +49,32 @@ async function act(formData: FormData) {
     revalidatePath("/admin/paid");
     return;
   }
+  // a business's page in more towns: publish creates the pages and emails the links; decline or remove refunds and hides them
+  if (o.product === "extra_towns") {
+    const { publishExtraTowns, hideExtraTowns } = await import("@/lib/extra-towns");
+    if (action === "publish" && o.status === "paid") {
+      const pages = await publishExtraTowns(o as typeof o & { body: string });
+      const site = sites[o.site_slug];
+      if (process.env.RESEND_API_KEY && pages.length && site) {
+        const { customerEmail, sendCustomer } = await import("@/lib/customer-email");
+        const { Resend } = await import("resend");
+        await sendCustomer(new Resend(process.env.RESEND_API_KEY), site.name, {
+          to: o.email, replyTo: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com", subject: `Your ${pages.length} new ${pages.length === 1 ? "page is" : "pages are"} live`,
+          html: customerEmail({ site: site.name, domain: site.domain, accent: site.accent, title: `Your new ${pages.length === 1 ? "page is" : "pages are"} live`,
+            intro: `<p>They stay up for 12 months. Changes you make on your first page reach these pages within the hour.</p>`, body: `<ul>${pages.map((p) => `<li><a href="${p.url}">${p.town}</a></li>`).join("")}</ul>` }),
+        }).catch(() => null);
+      }
+    }
+    if (action === "decline" && (o.status === "paid" || o.status === "published") && o.stripe_session) {
+      const s = await fetch(`https://api.stripe.com/v1/checkout/sessions/${o.stripe_session}`, { headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` } }).then((r) => r.json());
+      if (!s.payment_intent) throw new Error("Stripe did not return this payment; nothing was refunded or hidden.");
+      await stripe("refunds", { payment_intent: s.payment_intent });
+      await hideExtraTowns(id);
+      await pool.query("UPDATE paid_orders SET status = 'refunded' WHERE id = $1", [id]);
+    }
+    revalidatePath("/admin/paid");
+    return;
+  }
   if (["listing", "guide_sponsor", "guide_casino", "guide_stop"].includes(o.product)) {
     if ((o.product === "listing" || o.product === "guide_casino") && action === "publish" && o.status === "paid") await pool.query("UPDATE paid_orders SET status = 'published', published_at = now() WHERE id = $1", [id]);
     if ((action === "decline" && o.status === "paid") || (action === "end" && (o.status === "published" || o.product.startsWith("guide_")))) {
@@ -107,8 +133,8 @@ export default async function PaidPage({ searchParams }: { searchParams: { statu
             )}
             <p className="mt-2 text-sm text-gray-700">From {o.name} &lt;{o.email}&gt;</p>
             {o.product === "listing" && <p className="mt-1 text-sm font-semibold text-indigo-800">Directory listing · {o.listing_category} · {o.city}{o.phone ? ` · ${o.phone}` : ""} · ${(o.cents / 100).toFixed(2)}/month</p>}
-            {status === "published" && o.product === "deal" && (
-              <form action={act} className="mt-3"><input type="hidden" name="id" value={o.id} /><button name="action" value="decline" className="rounded bg-red-700 px-4 py-1.5 text-sm font-bold text-white">Remove deal &amp; refund</button></form>
+            {status === "published" && (o.product === "deal" || o.product === "extra_towns") && (
+              <form action={act} className="mt-3"><input type="hidden" name="id" value={o.id} /><button name="action" value="decline" className="rounded bg-red-700 px-4 py-1.5 text-sm font-bold text-white">{o.product === "deal" ? "Remove deal" : "Remove these pages"} &amp; refund</button></form>
             )}
             {status === "published" && (o.product === "listing" || o.product === "guide_casino") && (
               <form action={act} className="mt-3">

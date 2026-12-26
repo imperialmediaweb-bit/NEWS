@@ -85,7 +85,7 @@ export async function publishBusinessOfWeek(): Promise<number> {
     const site = sites[s.slug];
     if (!site) continue;
     const { rows: cands } = await pool.query(
-      `SELECT * FROM businesses b WHERE b.site_slug = $1 AND b.status = 'active' AND b.claimed AND b.description IS NOT NULL AND length(b.description) >= 80
+      `SELECT * FROM businesses b WHERE b.site_slug = $1 AND b.status = 'active' AND b.parent_id IS NULL AND b.claimed AND b.description IS NOT NULL AND length(b.description) >= 80
          AND NOT EXISTS (SELECT 1 FROM business_of_week w WHERE w.business_id = b.id AND w.created_at > now() - interval '365 days')
        ORDER BY b.rating_count DESC, b.updated_at DESC LIMIT 60`, [s.slug]);
     if (!cands.length) continue;

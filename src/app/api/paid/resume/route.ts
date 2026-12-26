@@ -17,6 +17,11 @@ export async function GET(req: NextRequest) {
   const back = o.product === "obituary" ? "obituaries/submit" : o.product === "press_release" ? "press-release" : o.product === "owner_interview" ? "meet-the-owner" : o.product === "grand_opening" ? "grand-opening" : "promote";
   // monthly guide spots start again from their own form, never as a one-time payment
   if (["guide_sponsor", "guide_casino", "guide_stop"].includes(o.product)) return NextResponse.redirect(`https://${site.domain}/guide/${o.listing_category}/advertise`, 303);
+  // towns are chosen again on their own page, so the list and the price are checked again
+  if (o.product === "extra_towns") {
+    const { rows: t } = await pool.query(`SELECT b.slug, p.body FROM paid_orders p JOIN businesses b ON b.id = p.business_id WHERE p.id = $1`, [id]);
+    return NextResponse.redirect(t[0] ? `https://${site.domain}/directory/towns?b=${t[0].slug}${o.status === "awaiting_payment" ? `&towns=${encodeURIComponent(String(t[0].body).split("\n").join("|"))}` : "&paid=1"}` : `https://${site.domain}/directory`, 303);
+  }
   if (o.status !== "awaiting_payment" || o.product === "listing") return NextResponse.redirect(`https://${site.domain}/${back}?paid=1`, 303);
   const session = await stripe<{ id: string; url: string }>("checkout/sessions", {
     mode: "payment", customer_email: o.email,

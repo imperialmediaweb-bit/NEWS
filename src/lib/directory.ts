@@ -25,6 +25,7 @@ export type Business = {
   hours: string | null; description: string | null; facebook: string | null; instagram: string | null; photo_url: string | null;
   source: string; tier: string; tier_until: string | null; claimed: boolean; status: string; article_slug: string | null;
   rating_sum: number; rating_count: number; osm_id: string | null; updated_at: string;
+  /** set on a paid page in another town (src/lib/extra-towns.ts) */ parent_id?: number | null;
 };
 
 let ready: Promise<unknown> | null = null;
@@ -77,6 +78,9 @@ export function dirSchema() {
     ALTER TABLE business_claims ADD COLUMN IF NOT EXISTS ip_hash TEXT;
     ALTER TABLE business_claims ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ;
     ALTER TABLE business_claims ADD COLUMN IF NOT EXISTS auto_checked_at TIMESTAMPTZ;
+    ALTER TABLE businesses ADD COLUMN IF NOT EXISTS parent_id INT, ADD COLUMN IF NOT EXISTS parent_order INT, ADD COLUMN IF NOT EXISTS listed_until TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS marketing_optout BOOLEAN NOT NULL DEFAULT FALSE;
+    CREATE INDEX IF NOT EXISTS idx_biz_parent ON businesses(parent_id) WHERE parent_id IS NOT NULL;
     ALTER TABLE business_claims ADD COLUMN IF NOT EXISTS vetted BOOLEAN NOT NULL DEFAULT FALSE;
   `).catch((e) => { ready = null; throw e; });
   return ready;

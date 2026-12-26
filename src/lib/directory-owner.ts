@@ -18,7 +18,7 @@ export async function ownerBusinesses(token: string, site: string) {
   await ownerSchema();
   const { rows: t } = await pool.query(`SELECT email FROM owner_tokens WHERE token = $1 AND site_slug = $2 AND expires_at > now()`, [String(token).slice(0, 64), site]);
   if (!t[0]) return null;
-  const { rows } = await pool.query(`SELECT * FROM businesses WHERE site_slug = $1 AND lower(owner_email) = $2 AND status <> 'hidden' ORDER BY name`, [site, t[0].email]);
+  const { rows } = await pool.query(`SELECT * FROM businesses WHERE site_slug = $1 AND lower(owner_email) = $2 AND status <> 'hidden' AND parent_id IS NULL ORDER BY name`, [site, t[0].email]);
   return { email: t[0].email as string, businesses: rows };
 }
 export async function ownerStats(businessId: number, days = 30) {

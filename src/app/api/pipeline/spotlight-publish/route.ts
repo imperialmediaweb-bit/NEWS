@@ -42,6 +42,8 @@ export async function GET(req: NextRequest) {
   // agencies with articles left in the last days of the month (they don't carry over)
   const agencyReminders = await sendAgencyReminders().catch(() => 0);
   // one reminder, 24h after an unfinished checkout
+  // paid pages in more towns: expired ones leave, edits reach the copies
+  await (await import("@/lib/extra-towns")).extraTownsTick().catch((e) => console.error("[extra-towns]", e));
   const cartReminders = await sendCartReminders().catch(() => 0);
   // one original story a week per paper, counted from our own directory data
   const dataStories = await publishDataStories().catch(() => 0);

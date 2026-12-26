@@ -51,7 +51,7 @@ export async function nominees(site: string, city: string, category: string): Pr
     `SELECT b.id, b.name, b.slug, b.city, b.address, b.photo_url, b.claimed,
             COALESCE((SELECT COUNT(*) FROM rc_votes v WHERE v.year = $4 AND v.verified AND v.business_id = b.id AND v.city_slug = $2 AND v.category = $3), 0)::int AS votes
        FROM businesses b
-      WHERE b.site_slug = $1 AND b.city_slug = $2 AND b.category = $3 AND b.status = 'active'
+      WHERE b.site_slug = $1 AND b.city_slug = $2 AND b.category = $3 AND b.status = 'active' AND b.parent_id IS NULL
       ORDER BY votes DESC, b.claimed DESC, b.rating_count DESC, b.name
       LIMIT 300`, [site, city, category, RC_YEAR]);
   return rows;
@@ -70,7 +70,7 @@ export async function races(site: string, city?: string) {
   const { rows } = await pool.query<{ city_slug: string; city: string; category: string; n: number; votes: number }>(
     `SELECT b.city_slug, MIN(b.city) city, b.category, COUNT(*)::int n,
             COALESCE((SELECT COUNT(*) FROM rc_votes v WHERE v.year = $2 AND v.verified AND v.site_slug = $1 AND v.city_slug = b.city_slug AND v.category = b.category), 0)::int votes
-       FROM businesses b WHERE b.site_slug = $1 AND b.status = 'active' ${city ? "AND b.city_slug = $3" : ""}
+       FROM businesses b WHERE b.site_slug = $1 AND b.status = 'active' AND b.parent_id IS NULL ${city ? "AND b.city_slug = $3" : ""}
       GROUP BY b.city_slug, b.category HAVING COUNT(*) >= ${RC_MIN_LISTED}
       ORDER BY votes DESC, n DESC`, city ? [site, RC_YEAR, city] : [site, RC_YEAR]);
   return rows;
