@@ -1,3 +1,5 @@
+import PackForms from "@/components/PackForms";
+import { ARTICLE_PACKS } from "@/lib/agency-plans";
 import SubscribeStrip from "@/components/SubscribeStrip";
 import type { Metadata } from "next";
 import { siteFromHeaders } from "@/lib/topic-page";
@@ -24,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function SponsoredPosts() {
+export default async function SponsoredPosts({ searchParams }: { searchParams: { pack?: string; packerror?: string } }) {
   const site = siteFromHeaders();
   const p = usd(PRODUCTS.sponsored.cents), feat = usd(PRODUCTS.featured.cents);
   const papers = Object.values(sites).sort((a, b) => a.state.localeCompare(b.state));
@@ -47,7 +49,7 @@ export default async function SponsoredPosts() {
         ["How much is a sponsored post?", `${p} per article on ${site.name}, ${feat} with 7 days on the homepage, or $149 for the same article on all 49 state news sites. One-time, no contract.`],
         ["Are the links do-follow?", `No. Links in paid content are marked rel="sponsored", as Google's rules require. That keeps your client and our sites safe from penalties; the value is the placement on a real state news site, its readers and search visibility.`],
         ["Is the article labelled?", `Yes, "Sponsored" (or "Press release" for releases). We never pass paid content off as our own reporting.`],
-        ["Do you offer agency volume?", "Yes: monthly agency plans for 5, 10 or 15 releases, from $99, on the Agency plans page. Or order each article here."],
+        ["Do you offer agency volume?", "Yes. Packs, paid once and used within 12 months: 3 articles for $119, 5 for $179 or 10 for $299, each on one paper you pick. Plans: 1 to 8 articles a month on all 49 papers, from $129 a month or $1,161 a year."],
         ["What is not accepted?", "Cannabis, vaping, drugs or supplements, crypto offers, payday loans, adult content, weapons, and casino content except at the separate 18+ price."],
         ["Can you write the article?", "Use “Write it for me” in the form: it drafts the article from your facts only, and “Check my text” reviews it before you pay."],
         ["How fast is it published?", "Usually within 30 minutes of payment after an automatic review, always within one business day. You get the link by email."],
@@ -96,6 +98,7 @@ export default async function SponsoredPosts() {
           <span><b className="block text-[17px]">One article on all 49 state news sites</b><span className="text-[14.5px] text-gray-700">Live within 24 hours, with a report of every link.</span></span>
           <span className="mt-2 shrink-0 bg-gray-900 px-4 py-2.5 text-[14px] font-black text-white sm:mt-0">All 49 states: $149 ›</span>
         </a>
+        <PackForms packs={ARTICLE_PACKS} noun="articles" accent={site.accent || "#b91c1c"} paid={!!searchParams.pack} error={!!searchParams.packerror} />
         <SubscribeStrip kind="news" accent={site.accent || "#b91c1c"} />
         <nav aria-label="By field" className="mt-8 flex flex-wrap gap-x-4 gap-y-2 text-[14.5px]">
           <b>Sponsored articles by field:</b>

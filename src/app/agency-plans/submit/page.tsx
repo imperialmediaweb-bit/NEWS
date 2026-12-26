@@ -56,7 +56,7 @@ export default async function AgencyPanel({ searchParams }: { searchParams: Reco
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         <div className="border-2 border-gray-900 bg-white p-4">
-          <p className="text-[13px] font-semibold uppercase text-gray-600">{pack ? "Press releases left" : "Articles left this month"}</p>
+          <p className="text-[13px] font-semibold uppercase text-gray-600">{pack ? (plan?.sponsored ? "Sponsored articles left" : "Press releases left") : "Articles left this month"}</p>
           <p className="mt-1 text-[32px] font-black">{left} <span className="text-[18px] text-gray-500">of {quota}</span></p>
           <div className="mt-2 h-2 bg-gray-200"><div className="h-2" style={{ width: `${quota ? Math.min(100, (ag.used / quota) * 100) : 0}%`, background: accent }} /></div>
           <p className="mt-2 text-[12.5px] text-gray-600">{pack ? `Use them any time until ${until}.` : "Starts again on the 1st. Unused articles don\u2019t carry over."}</p>
@@ -81,7 +81,7 @@ export default async function AgencyPanel({ searchParams }: { searchParams: Reco
 
       <section className="mt-10" id="new">
         <h2 className="text-[24px] font-black">New article</h2>
-        {ag.status !== "active" ? <p className="mt-3">{ag.status === "expired" ? "This pack has expired." : "This plan is not active."} Need more? <a href={pack ? "/press-release#packs" : "/agency-plans"} className="underline">See the options</a>.</p> : (
+        {ag.status !== "active" ? <p className="mt-3">{ag.status === "expired" ? "This pack has expired." : "This plan is not active."} Need more? <a href={pack ? (plan?.sponsored ? "/sponsored-posts#packs" : "/press-release#packs") : "/agency-plans"} className="underline">See the options</a>.</p> : (
           <form method="post" action="/api/agency/submit" encType="multipart/form-data" className="mt-4 space-y-4 border-2 border-gray-900 bg-white p-5">
             <input type="hidden" name="a" value={ag.id} />
             <input type="hidden" name="t" value={searchParams.t} />
@@ -108,7 +108,7 @@ export default async function AgencyPanel({ searchParams }: { searchParams: Reco
             <label className="block text-[14px] font-semibold">Photo (optional, JPG/PNG/WebP up to 8 MB)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block text-[14px]" /></label>
             <label className="flex items-start gap-2 text-[14px]"><input type="checkbox" name="licensed" className="mt-1" /><span>Casino, betting or 18+ only: the operator is licensed in this state. These articles count as 2 (and $298 on all 50), and get the line “21+. Gambling problem? Call 1-800-GAMBLER.”</span></label>
             <button className="px-5 py-3 text-[16px] font-black text-white" style={{ background: accent }}>Publish article ›</button>
-            <p className="text-[12.5px] text-gray-600">Each article must be a different release. Published as a press release, links marked rel=&quot;sponsored&quot;. Not accepted: cannabis and CBD, vaping, drugs or supplements, crypto offers, payday loans, adult content, weapons, unlicensed gambling. We may decline an article that breaks our rules; it then counts toward your month and is not refunded.</p>
+            <p className="text-[12.5px] text-gray-600">Each article must be a different release. Published as a {plan?.sponsored ? "sponsored article, labelled “Sponsored”" : "press release"}, links marked rel=&quot;sponsored&quot;. Not accepted: cannabis and CBD, vaping, drugs or supplements, crypto offers, payday loans, adult content, weapons, unlicensed gambling. We may decline an article that breaks our rules; it then counts toward your month and is not refunded.</p>
           </form>
         )}
       </section>

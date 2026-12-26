@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
   if (premium && form.get("licensed") !== "on") return back("error=license");
   // the responsible-gambling line only on gambling articles (not on a nightclub or an 18+ show)
   if (premium && /\b(casinos?|sportsbooks?|betting|poker|slot machines?|gaming|bingo)\b/i.test(`${title} ${body}`) && !body.includes("1-800-GAMBLER")) body = `${body}\n\n${GAMBLING_LINE}`;
-  const units = premium ? 2 : 1;
+  const units = premium ? 2 : 1, product = plan.sponsored ? "sponsored" : "press_release";
   if ((plan.network || !all50) && ag.used + units > plan.quota) return back(premium ? "error=quota2" : "error=quota");
 
   let photoUrl: string | null = null;
@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
     const cents = premium ? NETWORK_PREMIUM_CENTS : NETWORK_CENTS;
     const { rows } = await pool.query(
       `INSERT INTO paid_orders (site_slug, product, title, body, business, website, name, email, photo_url, cents, units, source_info)
-       VALUES ($1,'press_release',$2,$3,$4,$5,$6,$7,$8,$9,0,$10) RETURNING id`,
+       VALUES ($1,'${product}',$2,$3,$4,$5,$6,$7,$8,$9,0,$10) RETURNING id`,
       [paper.slug, title, body, client, website || null, ag.agency, ag.email, photoUrl, cents, `agency:${ag.id}:all50`]);
     const id = rows[0].id as number;
     const panel = `https://${here?.domain || paper.domain}/agency-plans/submit?a=${ag.id}&t=${encodeURIComponent(t)}`;
@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
   }
   await pool.query(
     `INSERT INTO paid_orders (site_slug, product, title, body, business, website, name, email, photo_url, cents, units, status, paid_at, auto_publish_at, report_at, source_info)
-     VALUES ($1,'press_release',$2,$3,$4,$5,$6,$7,$8,0,$9,'paid',now(),now() + interval '30 minutes',now() + interval '24 hours',$10)`,
+     VALUES ($1,'${product}',$2,$3,$4,$5,$6,$7,$8,0,$9,'paid',now(),now() + interval '30 minutes',now() + interval '24 hours',$10)`,
     [paper.slug, title, body, client, website || null, ag.agency, ag.email, photoUrl, units, `agency:${ag.id}`]
   );
   return back(`sent=${encodeURIComponent(paper.name)}`);

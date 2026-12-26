@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
   const email = clean(form.get("email"), 200).toLowerCase();
   const agency = clean(form.get("agency"), 120);
   const isPack = !!plan?.pack;
-  const back = `https://${site.domain}/${isPack ? "press-release" : "agency-plans"}`;
+  const back = `https://${site.domain}/${isPack ? (plan?.sponsored ? "sponsored-posts" : "press-release") : "agency-plans"}`;
   if (!plan || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !agency) return NextResponse.redirect(isPack ? `${back}?packerror=1#packs` : `${back}?error=1#plans`, 303);
   if (!process.env.STRIPE_SECRET_KEY) return NextResponse.redirect(isPack ? `${back}?packerror=1#packs` : `${back}?error=1#plans`, 303);
   const meta = { kind: isPack ? "agency_pack" : "agency_plan", plan: plan.id, agency, site: site.slug };
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
     "line_items[0][price_data][unit_amount]": String(plan.cents),
     "line_items[0][price_data][product_data][name]": `${plan.name}: ${plan.short} — ${site.name}`,
     ...Object.fromEntries(Object.entries(meta).map(([k, v]) => [`metadata[${k}]`, v])),
-    success_url: `${back}?pack=1`,
+    success_url: `${back}?pack=1#packs`,
     cancel_url: `${back}?cancelled=1#packs`,
   } : {
     mode: "subscription",

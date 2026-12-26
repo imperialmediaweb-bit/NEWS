@@ -9,6 +9,8 @@ import pool from "@/lib/db";
 export type AgencyPlan = { id: string; name: string; cents: number; quota: number; short: string; points: string[]; popular?: boolean; pack?: boolean;
   /** each article of the plan goes on all 49 papers (the media-chief.com plans); quota counts articles */
   network?: boolean;
+  /** a pack of sponsored articles: published and labelled "Sponsored", not as press releases */
+  sponsored?: boolean;
   /** no longer sold: kept so agencies already on it keep working */
   hidden?: boolean };
 
@@ -43,10 +45,16 @@ export const RELEASE_PACKS: AgencyPlan[] = [
   { id: "pack10", name: "10 press releases", cents: 29900, quota: 10, pack: true, short: "10 press releases, used within 12 months", points: ["10 press releases on any of the 49 state papers", "Use them whenever you like within 12 months", "About $30 each instead of $49"] },
 ];
 
+/** the same packs, for sponsored articles */
+export const ARTICLE_PACKS: AgencyPlan[] = RELEASE_PACKS.map((p) => ({
+  ...p, id: p.id.replace("pack", "apack"), sponsored: true, popular: false, name: `${p.quota} sponsored articles`, short: `${p.quota} sponsored articles, used within 12 months`,
+  points: [`${p.quota} sponsored articles on any of the 49 state papers`, ...p.points.slice(1)],
+}));
+
 /** plans on sale (the agency page); agencyPlan() still finds the old ones */
 export const AGENCY_PLANS_ON_SALE = (): AgencyPlan[] => AGENCY_PLANS.filter((p) => !p.hidden);
 
-export const agencyPlan = (id: string) => AGENCY_PLANS.find((p) => p.id === id) || RELEASE_PACKS.find((p) => p.id === id);
+export const agencyPlan = (id: string) => AGENCY_PLANS.find((p) => p.id === id) || [...RELEASE_PACKS, ...ARTICLE_PACKS].find((p) => p.id === id);
 
 let ready: Promise<unknown> | null = null;
 export function ensureAgencyTable() {
