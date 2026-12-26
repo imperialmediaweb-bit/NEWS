@@ -41,14 +41,14 @@ export async function sendOwnerDrip(limit = 40): Promise<number> {
   await schema();
   // owners whose claim or free listing was approved, no paid website, not unsubscribed
   const { rows } = await pool.query<Row>(`
-    SELECT b.id, b.slug, b.name, b.city, b.city_slug, b.category, b.site_slug, b.owner_email, MIN(c.created_at) AS since,
-           EXTRACT(DAY FROM now() - MIN(c.created_at))::int AS days
+    SELECT b.id, b.slug, b.name, b.city, b.city_slug, b.category, b.site_slug, b.owner_email, MIN(COALESCE(c.reviewed_at, c.created_at)) AS since,
+           EXTRACT(DAY FROM now() - MIN(COALESCE(c.reviewed_at, c.created_at)))::int AS days
       FROM businesses b JOIN business_claims c ON c.business_id = b.id AND c.status = 'applied'
      WHERE b.claimed AND b.owner_email IS NOT NULL AND NOT b.marketing_optout
        AND NOT EXISTS (SELECT 1 FROM business_sites s WHERE s.business_id = b.id AND s.status IN ('active', 'past_due'))
        AND NOT EXISTS (SELECT 1 FROM paid_orders po WHERE po.business_id = b.id AND po.status NOT IN ('awaiting_payment','cancelled','refunded'))
      GROUP BY b.id
-    HAVING now() - MIN(c.created_at) BETWEEN interval '3 days' AND interval '20 days'
+    HAVING now() - MIN(COALESCE(c.reviewed_at, c.created_at)) BETWEEN interval '3 days' AND interval '20 days'
      LIMIT $1`, [limit]).catch(() => ({ rows: [] as Row[] }));
   let n = 0;
   for (const b of rows) {
@@ -83,9 +83,9 @@ async function sendStep(b: Row, step: number, postal: string): Promise<boolean> 
                + (website IS NOT NULL AND phone IS NOT NULL)::int) / 5)::int AS pct FROM businesses WHERE id = $1`, [b.id]).catch(() => ({ rows: [{ pct: 0 }] }));
     const pct = c?.pct ?? 0;
     subject = `A free coupon for ${b.name} on ${site.name}`;
-    body = `<p>Hello,</p><p>${e(b.name)} is listed in the ${e(site.state)} Business Guide on ${e(site.name)}. Two free things that bring customers in:</p>
+    body = `<p>Hello,</p><p>${e(b.name)} is listed in the ${e(site.state)} Business Directory on ${e(site.name)}. Two free things that bring customers in:</p>
 <table role="presentation" cellpadding="0" cellspacing="0">
-${item("🎟️", "Put up a coupon, free", `A discount or a small gift for first-time customers. It shows on your page and in the guide's Coupons &amp; deals, with a ready-made code. Takes a minute.`)}
+${item("🎟️", "Put up a coupon, free", `A discount or a small gift for first-time customers. It shows on your page and in the directory's Coupons &amp; deals, with a ready-made code. Takes a minute.`)}
 ${item("✏️", `Your page is ${pct}% complete`, pct >= 100 ? "Nicely done: everything is filled in." : "Add photos, your logo, opening hours and a few lines about you. Complete pages get more calls.")}
 </table>${btn("Add my free coupon")}<p style="color:#444;font-size:14px">Questions? Just reply to this email.</p>`;
   } else {
@@ -95,7 +95,7 @@ ${item("✏️", `Your page is ${pct}% complete`, pct >= 100 ? "Nicely done: eve
     subject = `Put ${b.name} first in ${b.city}`;
     body = `<p>Hello,</p><p>When people in ${e(b.city)} look for ${e(cat.toLowerCase())} on ${e(site.name)}, the businesses with <b>Business Spotlight</b> come first.</p>
 <table role="presentation" cellpadding="0" cellspacing="0">
-${item("⭐", `Business Spotlight: ${sp}, once`, `${e(b.name)} at the top of ${e(cat.toLowerCase())} in ${e(b.city)} for 12 months, a profile article about you in the paper, a ★ Featured badge and 7 days of banners in the guide. No renewal.`)}
+${item("⭐", `Business Spotlight: ${sp}, once`, `${e(b.name)} at the top of ${e(cat.toLowerCase())} in ${e(b.city)} for 12 months, a profile article about you in the paper, a ★ Featured badge and 7 days of banners in the directory. No renewal.`)}
 ${item("🏆", `Complete package: ${pk}`, `Spotlight, 7 days on the ${e(site.name)} homepage, the Readers' Choice award plaque and a coupon with your own code.${tier ? ` ${e(b.name)} is a Readers' Choice ${e(TIER_LABEL[tier])} this year.` : ""}`)}
 </table>${btn("See my options")}<p style="color:#444;font-size:14px">This is the last reminder we send. Questions? Just reply to this email.</p>`;
   }

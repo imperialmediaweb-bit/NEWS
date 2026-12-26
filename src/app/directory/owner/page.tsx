@@ -21,7 +21,6 @@ import { rcPhase, voteLink, rcDate, RC_YEAR, RC_CLOSES, RC_RESULTS } from "@/lib
 import pool from "@/lib/db";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { ownerBusinesses, ownerStats } from "@/lib/directory-owner";
-import { testimonialSig } from "@/lib/guide-testimonials";
 import ReviewLinkBox from "@/components/directory/ReviewLinkBox";
 import EventForm from "@/components/directory/EventForm";
 import BadgePicker from "@/components/directory/BadgePicker";
@@ -306,8 +305,8 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
               <a href={`/directory/banner?b=${b.slug}`} className="mt-5 flex items-center gap-4 rounded-3xl bg-white p-5 shadow-[0_20px_50px_-30px_rgba(0,0,0,.3)] ring-1 ring-black/5 transition hover:-translate-y-0.5 md:p-6">
                 <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-[26px]" style={{ background: `${acc}18` }}>📣</span>
                 <span className="min-w-0">
-                  <span className="pf-display block text-[20px] font-black leading-tight text-gray-900">Put a banner in the {String(b.city)} guide</span>
-                  <span className="mt-1 block text-[14px] text-gray-600">On the guide&rsquo;s pages for your town, never next to competitors. 3 days $19 · 7 days $39 ›</span>
+                  <span className="pf-display block text-[20px] font-black leading-tight text-gray-900">Put a banner in the {String(b.city)} directory</span>
+                  <span className="mt-1 block text-[14px] text-gray-600">On the directory&rsquo;s pages for your town, never next to competitors. 3 days $19 · 7 days $39 ›</span>
                 </span>
               </a>
               </Drawer>
@@ -344,7 +343,6 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                   </div>
                 );
               })()}
-              <p className="mt-5 text-[14px]"><a href={`/directory/testimonial?b=${b.id}&s=${testimonialSig(Number(b.id))}`} className="text-gray-600 underline">Tell us how the guide works for you</a></p>
             </section>
           );
         })}

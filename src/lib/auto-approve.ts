@@ -122,7 +122,7 @@ async function duplicateNotice(siteSlug: string, sender: string, bizName: string
   await new Resend(process.env.RESEND_API_KEY).emails.send({
     from: `${site.name} <contact@alabama-express.com>`, to: r.email, replyTo: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
     subject: `${bizName}: your listing is already ${r.status === "active" ? "live" : "with us"}`.slice(0, 180),
-    html: `<p>Hello${sender ? ` ${e(sender)}` : ""},</p><p>We received ${e(bizName)} more than once, so we kept one listing: each business gets <b>one free listing</b> in the ${e(site.state)} Business Guide.${r.status === "active" ? ` It's live here: <a href="${page}">${page}</a>` : " It goes live as soon as it's checked."}</p>
+    html: `<p>Hello${sender ? ` ${e(sender)}` : ""},</p><p>We received ${e(bizName)} more than once, so we kept one listing: each business gets <b>one free listing</b> in the ${e(site.state)} Business Directory.${r.status === "active" ? ` It's live here: <a href="${page}">${page}</a>` : " It goes live as soon as it's checked."}</p>
 <p>Want to be <b>first in your town</b>? Business Spotlight puts ${e(bizName)} at the top of its field for 12 months, with a profile article: $49, one-time. <a href="https://${site.domain}/directory/join?b=${r.slug}">Get Spotlight</a></p>
 <p>${e(site.name)}</p>`,
   }).catch(() => null);

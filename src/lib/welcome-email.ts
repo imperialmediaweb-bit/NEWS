@@ -53,6 +53,6 @@ ${table([
 ${ownerOffers({ base: d, slug, city, account: dash, website: preview || dash }).map((g) => h(e(g.title)) + table(g.items.map((o) => offer(o.img, o.href, o.title, o.price, o.per, e(o.text))))).join("")}
 ${guide ? `<p style="margin:20px 0 0;text-align:center">New: our <a href="${d}/guide/${guide.slug}" style="color:${INK}">${e(guide.name)} guide</a> for visitors and locals.</p>` : ""}
 <p style="margin:20px 0 0;text-align:center"><a href="${d}/directory/for-owners" style="color:${INK};font-weight:bold">See everything</a> or reply to this email.</p>
-${postal ? `<p style="margin:30px 0 0;text-align:center;font-size:12px;color:#666666">${e(site.name)}, ${e(postal)}<br>You get this because ${e(name)} was listed in our business guide with this email address.${unsub ? ` <a href="${unsub}" style="color:#666666">Unsubscribe</a>` : ""}</p>` : ""}
+${postal ? `<p style="margin:30px 0 0;text-align:center;font-size:12px;color:#666666">${e(site.name)}, ${e(postal)}<br>You get this because ${e(name)} was listed in our business directory with this email address.${unsub ? ` <a href="${unsub}" style="color:#666666">Unsubscribe</a>` : ""}</p>` : ""}
 </div></div>`;
 }

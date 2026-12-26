@@ -54,7 +54,7 @@ export async function sendOwnerMonthly(limit = 30): Promise<number> {
     const dash = `https://${site.domain}/directory/owner?t=${await newOwnerToken(b.owner_email, b.site_slug)}`;
     const unsub = `https://${site.domain}/api/directory/unsubscribe?b=${b.id}&s=${optoutSig(b.id)}`;
     const news = [
-      joined ? `<li><b>${joined}</b> new ${joined === 1 ? (cat?.one || "business") : field} in ${e(b.city)} joined the ${e(site.state)} Business Guide.</li>` : "",
+      joined ? `<li><b>${joined}</b> new ${joined === 1 ? (cat?.one || "business") : field} in ${e(b.city)} joined the ${e(site.state)} Business Directory.</li>` : "",
       spot && !own ? `<li>${spot === 1 ? `A ${e(cat?.one || "business")}` : `${spot} ${e(field)}`} in ${e(b.city)} ${spot === 1 ? "is" : "are"} now Business Spotlight, shown first in the list.</li>` : "",
       reviews ? `<li><b>${reviews}</b> new review${reviews === 1 ? "" : "s"} on your page. <a href="${dash}">Reply in one click</a>.</li>` : "",
     ].join("");
