@@ -97,6 +97,8 @@ export async function sendNomineeEmails(limit = Number(process.env.RC_EMAILS_PER
     `SELECT b.id, b.name, b.city, b.city_slug, b.category, b.slug, b.site_slug, b.owner_email FROM businesses b
       WHERE b.claimed AND b.owner_email IS NOT NULL AND b.status = 'active' AND NOT COALESCE(b.marketing_optout, FALSE)
         AND NOT EXISTS (SELECT 1 FROM rc_notified n WHERE n.year = $1 AND n.business_id = b.id)
+        -- not in the first 6 days after approval, so it never lands with the welcome email
+        AND NOT EXISTS (SELECT 1 FROM business_claims c WHERE c.business_id = b.id AND c.status = 'applied' AND COALESCE(c.reviewed_at, c.created_at) > now() - interval '6 days')
         AND (SELECT COUNT(*) FROM businesses o WHERE o.site_slug = b.site_slug AND o.city_slug = b.city_slug AND o.category = b.category AND o.status = 'active') >= $2
       ORDER BY b.id LIMIT $3`, [RC_YEAR, RC_MIN_LISTED, limit]).catch(() => ({ rows: [] }));
   if (!rows.length) return 0;

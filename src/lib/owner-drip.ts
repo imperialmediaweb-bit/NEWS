@@ -9,15 +9,14 @@ import { PRODUCTS } from "@/lib/paid";
 import { plaqueTier, TIER_LABEL } from "@/lib/plaque";
 
 /**
- * One follow-up email, 3 days after an owner listed or claimed their business
- * for free: a calm list of what they can do (all of it also in their
- * dashboard). Earlier versions sent day 3 (a monthly article about you), day 10
- * (Premium: first in your city), day 14 (last reminder). They stop as soon as
- * the business has a paid website, and never go to anyone who unsubscribed.
+ * One follow-up email, 10 days after the listing was approved: one paid offer.
+ * Owners get few emails on purpose: welcome (approval), the Readers' Choice
+ * nomination (day 6, when it applies) and this one. Not sent to a business with
+ * a paid order or website, nor to anyone who unsubscribed.
  * Marketing email under CAN-SPAM: needs NEWSLETTER_POSTAL_ADDRESS (a real
  * postal address in the footer); without it nothing is sent.
  */
-const STEPS = [3, 10] as const;
+const STEPS = [10] as const;
 
 let ready: Promise<unknown> | null = null;
 function schema() {
@@ -45,10 +44,11 @@ export async function sendOwnerDrip(limit = 40): Promise<number> {
            EXTRACT(DAY FROM now() - MIN(COALESCE(c.reviewed_at, c.created_at)))::int AS days
       FROM businesses b JOIN business_claims c ON c.business_id = b.id AND c.status = 'applied'
      WHERE b.claimed AND b.owner_email IS NOT NULL AND NOT b.marketing_optout
+       AND NOT EXISTS (SELECT 1 FROM owner_drip od WHERE od.business_id = b.id AND od.step = 10)
        AND NOT EXISTS (SELECT 1 FROM business_sites s WHERE s.business_id = b.id AND s.status IN ('active', 'past_due'))
        AND NOT EXISTS (SELECT 1 FROM paid_orders po WHERE po.business_id = b.id AND po.status NOT IN ('awaiting_payment','cancelled','refunded'))
      GROUP BY b.id
-    HAVING now() - MIN(COALESCE(c.reviewed_at, c.created_at)) BETWEEN interval '3 days' AND interval '20 days'
+    HAVING now() - MIN(COALESCE(c.reviewed_at, c.created_at)) BETWEEN interval '10 days' AND interval '20 days'
      LIMIT $1`, [limit]).catch(() => ({ rows: [] as Row[] }));
   let n = 0;
   for (const b of rows) {
@@ -76,29 +76,15 @@ async function sendStep(b: Row, step: number, postal: string): Promise<boolean> 
   let subject = "", body = "";
   const item = (icon: string, title: string, text: string) => `<tr><td style="padding:8px 10px 8px 0;font-size:20px;vertical-align:top">${icon}</td><td style="padding:8px 0;font-size:15px"><b>${title}</b><br><span style="color:#444">${text}</span></td></tr>`;
   const usd = (c: number) => `$${(c / 100).toFixed(0)}`;
-  if (step === 3) {
-    // day 3: free things only (a coupon, a complete page)
-    const { rows: [c] } = await pool.query<{ pct: number }>(
-      `SELECT (100 * ((length(coalesce(description,'')) >= 120)::int + (photo_url IS NOT NULL)::int + (logo_url IS NOT NULL)::int + (hours IS NOT NULL)::int
-               + (website IS NOT NULL AND phone IS NOT NULL)::int) / 5)::int AS pct FROM businesses WHERE id = $1`, [b.id]).catch(() => ({ rows: [{ pct: 0 }] }));
-    const pct = c?.pct ?? 0;
-    subject = `A free coupon for ${b.name} on ${site.name}`;
-    body = `<p>Hello,</p><p>${e(b.name)} is listed in the ${e(site.state)} Business Directory on ${e(site.name)}. Two free things that bring customers in:</p>
-<table role="presentation" cellpadding="0" cellspacing="0">
-${item("🎟️", "Put up a coupon, free", `A discount or a small gift for first-time customers. It shows on your page and in the directory's Coupons &amp; deals, with a ready-made code. Takes a minute.`)}
-${item("✏️", `Your page is ${pct}% complete`, pct >= 100 ? "Nicely done: everything is filled in." : "Add photos, your logo, opening hours and a few lines about you. Complete pages get more calls.")}
-</table>${btn("Add my free coupon")}<p style="color:#444;font-size:14px">Questions? Just reply to this email.</p>`;
-  } else {
-    // day 10: one paid offer
-    const tier = await plaqueTier(b.site_slug, { id: b.id, city_slug: b.city_slug, category: b.category }).catch(() => null);
-    const sp = usd(PRODUCTS.spotlight.cents), pk = usd(PRODUCTS.spotlight_bundle.cents);
-    subject = `Put ${b.name} first in ${b.city}`;
-    body = `<p>Hello,</p><p>When people in ${e(b.city)} look for ${e(cat.toLowerCase())} on ${e(site.name)}, the businesses with <b>Business Spotlight</b> come first.</p>
+  // day 10: one paid offer
+  const tier = await plaqueTier(b.site_slug, { id: b.id, city_slug: b.city_slug, category: b.category }).catch(() => null);
+  const sp = usd(PRODUCTS.spotlight.cents), pk = usd(PRODUCTS.spotlight_bundle.cents);
+  subject = `Put ${b.name} first in ${b.city}`;
+  body = `<p>Hello,</p><p>When people in ${e(b.city)} look for ${e(cat.toLowerCase())} on ${e(site.name)}, the businesses with <b>Business Spotlight</b> come first.</p>
 <table role="presentation" cellpadding="0" cellspacing="0">
 ${item("⭐", `Business Spotlight: ${sp}, once`, `${e(b.name)} at the top of ${e(cat.toLowerCase())} in ${e(b.city)} for 12 months, a profile article about you in the paper, a ★ Featured badge and 7 days of banners in the directory. No renewal.`)}
 ${item("🏆", `Complete package: ${pk}`, `Spotlight, 7 days on the ${e(site.name)} homepage, the Readers' Choice award plaque and a coupon with your own code.${tier ? ` ${e(b.name)} is a Readers' Choice ${e(TIER_LABEL[tier])} this year.` : ""}`)}
 </table>${btn("See my options")}<p style="color:#444;font-size:14px">This is the last reminder we send. Questions? Just reply to this email.</p>`;
-  }
   const footer = `<p style="margin-top:28px;font-size:12px;color:#666">${site.name} · ${e(postal)}<br>You get this because you listed ${e(b.name)} in the ${site.name} business directory. <a href="${unsub}">Unsubscribe</a></p>`;
   const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
     from: `${site.name} <contact@alabama-express.com>`, to: b.owner_email, replyTo: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
