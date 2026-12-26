@@ -15,8 +15,9 @@ export default function Drawer({ icon, title, children }: { icon: string; title:
   }, []);
   return (
     <details ref={ref} className="group rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
-      <summary className="flex cursor-pointer list-none items-center gap-4 px-5 py-4 text-[18px] font-black text-gray-900 [&::-webkit-details-marker]:hidden">
-        <span aria-hidden className="text-[24px]">{icon}</span>
+      <summary className="flex cursor-pointer list-none items-center gap-4 px-5 py-3.5 text-[18px] font-black text-gray-900 [&::-webkit-details-marker]:hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/email/${icon}.png`} alt="" width={44} height={44} className="shrink-0" />
         <span className="min-w-0 flex-1">{title}</span>
         <span aria-hidden className="text-[24px] font-normal text-gray-500 transition group-open:rotate-45">+</span>
       </summary>

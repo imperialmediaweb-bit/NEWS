@@ -12,7 +12,6 @@ export default function Completeness({ steps, acc, ink }: { steps: Step[]; acc: 
     <div className="mt-5 rounded-3xl bg-white p-5 shadow-[0_20px_50px_-30px_rgba(0,0,0,.3)] ring-1 ring-black/5 md:p-7">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="text-[12px] font-black uppercase tracking-widest text-gray-500">Your page strength</p>
           <p className="pf-display mt-1 text-[26px] font-black leading-none" style={{ color: ink }}>{pct === 100 ? "Complete. Well done!" : `Your page is ${pct}% complete`}</p>
         </div>
         <p className="pf-display text-[40px] font-black leading-none" style={{ color: acc }}>{pct}%</p>
@@ -21,7 +20,9 @@ export default function Completeness({ steps, acc, ink }: { steps: Step[]; acc: 
         <div className="h-full rounded-full transition-all" style={{ width: `${Math.max(pct, 4)}%`, background: `linear-gradient(90deg, ${acc}, ${ink})` }} />
       </div>
       {next && <p className="mt-3 text-[15px] text-gray-700">Next step: <a href={next.href} className="font-black underline underline-offset-4" style={{ color: acc }}>{next.label} ›</a>{next.paid ? <span className="text-gray-500"> ({next.paid})</span> : null}</p>}
-      <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+      <details className="mt-3">
+      <summary className="cursor-pointer text-[14.5px] font-bold text-gray-700">All steps, {done} of {steps.length} done</summary>
+      <ul className="mt-2 grid gap-2 sm:grid-cols-2">
         {steps.map((s) => (
           <li key={s.label}>
             <a href={s.href} className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[14.5px] transition hover:bg-gray-50 ${s.done ? "text-gray-500" : "font-bold text-gray-900"}`}>
@@ -32,6 +33,7 @@ export default function Completeness({ steps, acc, ink }: { steps: Step[]; acc: 
           </li>
         ))}
       </ul>
+      </details>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import PhotoPack from "@/components/directory/PhotoPack";
 import AssistantPanel from "@/components/directory/AssistantPanel";
 import GrowPanel from "@/components/directory/GrowPanel";
 import Drawer from "@/components/directory/Drawer";
+import { expressCodes } from "@/lib/deal-express";
 import OfferBoard from "@/components/directory/OfferBoard";
 import Completeness from "@/components/directory/Completeness";
 import { plaqueTier, plaquePaid, TIER_LABEL } from "@/lib/plaque";
@@ -119,13 +120,15 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
   return (
     <>
       <DirectoryNav site={site} />
-      <section className="text-white" style={{ background: `radial-gradient(900px 380px at 90% 0%, ${acc}55, transparent 60%), ${ink}` }}>
-        <div className="mx-auto max-w-[1000px] px-4 py-10 md:py-12">
-          <p className="text-[12.5px] font-black uppercase tracking-[.22em] text-white/70">{site.name} · Your account</p>
-          <h1 className="pf-display mt-2 break-words text-[32px] font-black leading-tight md:text-[46px]">Welcome back</h1>
-          <p className="mt-1 text-[15px] text-white/75">{own.email} · {own.businesses.length} {own.businesses.length === 1 ? "business" : "businesses"}</p>
-          {own.businesses.length > 1 && <div className="mt-5 flex flex-wrap gap-2">{own.businesses.map((x: Record<string, never>) => <a key={x.id as number} href={`#biz-${x.id}`} className="rounded-full bg-white/10 px-3.5 py-1.5 text-[13.5px] font-bold ring-1 ring-white/20 hover:bg-white/20">{x.name as string}</a>)}</div>}
+      <section className="relative overflow-hidden text-center text-white" style={{ background: acc }}>
+        <div className="mx-auto max-w-[1000px] px-5 pt-9">
+          <p className="text-[16px] font-bold">Welcome back</p>
+          <h1 className="pf-display mt-1 break-words text-[36px] font-black leading-[1.08] md:text-[52px]">{own.businesses.length === 1 ? String(own.businesses[0].name) : "Your businesses"}</h1>
+          {own.businesses.length > 1 && <div className="mt-4 flex flex-wrap justify-center gap-2">{own.businesses.map((x: Record<string, never>) => <a key={x.id as number} href={`#biz-${x.id}`} className="rounded-full bg-black/20 px-3.5 py-1.5 text-[14px] font-bold hover:bg-black/30">{x.name as string}</a>)}</div>}
         </div>
+        <span aria-hidden className="absolute bottom-0 left-0 hidden h-[14px] w-full bg-[#1d2430] sm:block" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/email/street.png" alt="" width={1200} height={460} className="relative mx-auto mt-3 block h-auto w-full max-w-[600px]" />
       </section>
       <div className="bg-[#f6f5f1]">
       <main className="mx-auto max-w-[1000px] space-y-12 px-4 py-9">
@@ -180,18 +183,16 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                     <p className="text-[14px] text-gray-500">{cat?.icon} {cat?.name} · {b.city}{isSpotlight(b as never) ? " · ★ Business Spotlight" : ""}</p>
                   </div>
                 </div>
-                <a href="#edit" className="mt-5 block rounded-2xl px-5 py-4 text-center text-[18px] font-black text-white" style={{ background: acc }}>Edit my page</a>
+                <a href={`/directory/join?b=${b.slug}`} className="mt-4 block rounded-2xl px-5 py-4 text-center text-[18px] font-black text-white" style={{ background: acc }}>Edit my page</a>
                 <div className="mt-2.5 grid grid-cols-2 gap-2.5 md:grid-cols-4">
-                  {([["👀", "View my page", `/directory/listing/${b.slug}`], ["🏷️", "Post a free coupon", `/directory/deal?b=${b.slug}`], ["⭐", "Ask for reviews", `/directory/listing/${b.slug}#review`], ["📈", `${Number((stats as Record<string, number>)?.view || 0)} page views`, "#grow"]] as [string, string, string][]).map(([i, t, h]) => (
-                    <a key={t} href={h} className="flex items-center gap-2.5 rounded-2xl bg-[#f6f5f1] px-3.5 py-3 text-[14px] font-bold text-gray-900 transition hover:-translate-y-0.5 hover:shadow-sm"><span className="text-[20px]">{i}</span>{t}</a>
+                  {([["view", "View my page", `/directory/listing/${b.slug}`], ["coupon", "Post a free coupon", `/directory/deal?b=${b.slug}`], ["review", "Ask for reviews", `/directory/listing/${b.slug}#review`], ["print", "Print materials", "#kit"]] as [string, string, string][]).map(([i, t, h]) => (
+                    <a key={t} href={h} className="flex items-center gap-2.5 rounded-2xl bg-[#f6f5f1] px-3.5 py-3 text-[14px] font-bold text-gray-900 transition hover:-translate-y-0.5 hover:shadow-sm">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={`/email/${i}.png`} alt="" width={36} height={36} className="shrink-0" />{t}</a>
                   ))}
                 </div>
               </div>
               <div className="mt-6 space-y-3">
               <h3 className="pf-display text-[23px] font-black leading-tight">Manage your business</h3>
-              <Drawer icon="✏️" title="Edit my page">
-              <div id="edit" className="scroll-mt-20" />
-              <a href={`/directory/join?b=${b.slug}`} className="inline-block rounded-full px-5 py-3 text-[15px] font-black text-white" style={{ background: acc }}>Edit my details</a>
+              <Drawer icon="edit" title="Logo, photos and badges">
               <div id={`logo-${b.id}`} className="scroll-mt-24" />
               <LogoUpload token={searchParams.t!} businessId={b.id as number} current={(b as unknown as { logo_url?: string | null }).logo_url || null} acc={acc} />
               <BadgePicker token={searchParams.t!} businessId={b.id as number} current={(b as unknown as { badges?: string[] | null }).badges || []} />
@@ -201,7 +202,8 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
               <PhotoPack token={searchParams.t!} businessId={b.id as number} name={String(b.name)} line={`${cat?.name || ""} · ${b.city}, ${site.stateAbbr}`} siteName={site.name} domain={site.domain} acc={acc}
                 rating={Number(b.rating_count) > 0 ? `★ ${(Number(b.rating_sum) / Number(b.rating_count)).toFixed(1)} · ${b.rating_count} reviews` : ""} status={packs[b.id as number]} />
               </Drawer>
-              <Drawer icon="⭐" title={`Reviews and messages (${reviews.length + leads.length})`}>
+              <Drawer icon="review" title={`Reviews and messages${reviews.length + leads.length ? ` (${reviews.length + leads.length})` : ""}`}>
+              <div id="inbox" className="scroll-mt-20" />
               {(questions.length > 0 || leads.length > 0) && (
                 <div className="mt-5 grid gap-5 md:grid-cols-2">
                   <div className="bg-white p-4 shadow-sm">
@@ -227,7 +229,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                 </div>
               <ReviewLinkBox url={`https://${site.domain}/directory/listing/${b.slug}#review`} name={String(b.name)} />
               </Drawer>
-              <Drawer icon="🖨️" title="Print and share">
+              <Drawer icon="print" title="Print and share">
               <div id="kit" className="scroll-mt-20" />
               <StickerKit token={searchParams.t!} businessId={b.id as number} slug={String(b.slug)} domain={site.domain} siteName={site.name} acc={acc} ink={ink}
                 status={rewards[b.id as number]?.status === "approved" ? (rewards[b.id as number]?.used_order ? "used" : "approved") : "none"} />
@@ -253,12 +255,12 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                 </a>
               )}
               </Drawer>
-              <Drawer icon="📰" title="Get in the news">
+              <Drawer icon="news" title="Write an article">
               <div id="article" className="scroll-mt-20" />
               <OwnerAgent token={searchParams.t!} businessId={b.id as number} businessName={String(b.name)} businessSlug={String(b.slug)} email={own.email} website={b.website as string | null} siteName={site.name} acc={acc} />
               <BriefBox token={searchParams.t!} businessId={b.id as number} siteName={site.name} included={!!bsite && isLive(bsite)} acc={acc} />
               </Drawer>
-              <Drawer icon="💻" title="My website and AI assistant">
+              <Drawer icon="site" title="My website and AI assistant">
               <div id="site" className="mt-5 scroll-mt-24"><SiteEditor token={searchParams.t!} businessId={b.id as number} acc={acc} live={!!bsite && isLive(bsite)} initial={bsite ? { slug: bsite.slug, status: bsite.status, theme: bsite.theme, accent: bsite.accent, tagline: bsite.tagline, about: bsite.about, services: bsite.services, faqs: bsite.faqs, gallery: bsite.gallery, hero_url: bsite.hero_url, cta_label: bsite.cta_label, contact_email: bsite.contact_email } : null} /></div>
               <AssistantPanel token={searchParams.t!} businessId={b.id as number} slug={String(b.slug)} domain={site.domain} acc={acc}
                 active={(b as unknown as { ai_status?: string }).ai_status === "active"} hasHours={!!b.hours}
@@ -266,7 +268,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                 proOn={(b as unknown as { pro_status?: string }).pro_status === "active"} feedKey={feedKeys[b.id as number] || ""} ical0={String((b as unknown as { ai_ical_url?: string | null }).ai_ical_url || "")} />
               <OwnerIdeas token={searchParams.t!} businessId={b.id as number} acc={acc} />
               </Drawer>
-              <Drawer icon="📈" title="Get more customers">
+              <Drawer icon="chart" title="My place in town">
               <div id="grow" className="scroll-mt-20" />
               <GrowPanel siteName={site.name} slug={String(b.slug)} city={String(b.city)} catName={cat?.name || "businesses"} acc={acc} ink={ink}
                 standing={standing ? { position: standing.position, total: standing.total } : null} views={Number((stats as Record<string, number>)?.view || 0)}
@@ -310,7 +312,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
               </a>
               </Drawer>
               </div>
-              <OfferBoard slug={String(b.slug)} city={String(b.city)} acc={acc} articleUsed={rewards[b.id as number]?.status === "approved" && !!rewards[b.id as number]?.used_order} />
+              <OfferBoard name={String(b.name)} state={site.state} code={expressCodes(site.stateAbbr)[1]} slug={String(b.slug)} city={String(b.city)} acc={acc} articleUsed={rewards[b.id as number]?.status === "approved" && !!rewards[b.id as number]?.used_order} />
               {(() => {
                 const bb = b as unknown as { description?: string | null; photo_url?: string | null; logo_url?: string | null; hours?: string | null; website?: string | null; phone?: string | null };
                 const edit = `/directory/join?b=${b.slug}`;
