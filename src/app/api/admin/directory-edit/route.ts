@@ -40,6 +40,13 @@ export async function GET(req: NextRequest) {
     const { rows } = await pool.query(`SELECT i.created_at, i.site_slug, COALESCE(b.name, i.business_name) AS name, b.city, b.category, i.email, i.idea FROM owner_ideas i LEFT JOIN businesses b ON b.id = i.business_id ORDER BY i.id DESC LIMIT 200`).catch(() => ({ rows: [] }));
     return NextResponse.json({ ideas: rows });
   }
+  // reject=125,126: turn down waiting requests by number (nothing else is touched, no email is sent)
+  if (p.get("reject")) {
+    const ids = p.get("reject")!.split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 50);
+    const { rows } = await pool.query(`UPDATE business_claims SET status = 'rejected', reviewed_by = 'admin', reviewed_at = now() WHERE id = ANY($1::int[]) AND status = 'pending' AND order_id IS NULL RETURNING id, business_id, data->>'name' AS name`, [ids]);
+    await pool.query(`UPDATE businesses SET status = 'hidden', updated_at = now() WHERE id = ANY($1::int[]) AND status = 'pending'`, [rows.map((r) => r.business_id)]);
+    return NextResponse.json({ rejected: rows });
+  }
   // queue=1: read-only picture of the requests waiting for approval, oldest first
   if (p.get("queue") === "1") {
     const { rows } = await pool.query(
