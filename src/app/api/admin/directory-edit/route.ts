@@ -40,6 +40,14 @@ export async function GET(req: NextRequest) {
     const { rows } = await pool.query(`SELECT i.created_at, i.site_slug, COALESCE(b.name, i.business_name) AS name, b.city, b.category, i.email, i.idea FROM owner_ideas i LEFT JOIN businesses b ON b.id = i.business_id ORDER BY i.id DESC LIMIT 200`).catch(() => ({ rows: [] }));
     return NextResponse.json({ ideas: rows });
   }
+  // vet=364,366: old waiting requests that look like real businesses; only these may be approved from the backlog
+  if (p.get("vet")) {
+    const { dirSchema } = await import("@/lib/directory");
+    await dirSchema();
+    const ids = p.get("vet")!.split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 300);
+    const { rowCount } = await pool.query(`UPDATE business_claims SET vetted = TRUE WHERE id = ANY($1::int[]) AND status = 'pending'`, [ids]);
+    return NextResponse.json({ vetted: rowCount });
+  }
   // reject=125,126: turn down waiting requests by number (nothing else is touched, no email is sent)
   if (p.get("reject")) {
     const ids = p.get("reject")!.split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 50);

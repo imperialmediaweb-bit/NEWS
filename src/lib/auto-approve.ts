@@ -44,6 +44,7 @@ const nextClaims = (old: boolean, limit: number) => pool.query(`
     SELECT c.id, c.site_slug, c.data, c.created_at, c.name, c.ip_hash, b.status AS biz_status, b.phone AS cur_phone, b.website AS cur_website, b.id AS business_id
       FROM business_claims c JOIN businesses b ON b.id = c.business_id
      WHERE c.status = 'pending' AND c.order_id IS NULL AND c.created_at ${old ? "<" : ">="} $1
+       ${old ? "AND c.vetted" : ""}
        AND NOT (b.claimed AND b.status = 'active' AND b.updated_at > c.created_at)
      ORDER BY c.auto_checked_at NULLS FIRST, c.id LIMIT ${limit}`, [REVIEW_FROM]).then((r) => r.rows).catch(() => []);
 
@@ -90,7 +91,8 @@ export async function autoReviewClaims(): Promise<{ approved: number; duplicates
     else ok = (!!phone && phone === digits(c.cur_phone)) || (!!hostOf(d.website) && hostOf(d.website) === hostOf(c.cur_website));
     // nobody decided within 24 hours: a single (non-bulk) listing with a phone number goes live anyway,
     // so the owner gets the service without waiting for a person (it was screened for banned topics at submit)
-    if (!ok && phone.length >= 10 && Date.now() - new Date(c.created_at).getTime() > 24 * 3600_000) ok = true;
+    // (not for the backlog: those must be vetted by hand AND confirmed by their own website: phone or name on it)
+    if (!ok && !isOld && phone.length >= 10 && Date.now() - new Date(c.created_at).getTime() > 24 * 3600_000) ok = true;
     if (ok && await applyClaim(c.id).catch(() => false)) {
       await pool.query(`UPDATE business_claims SET reviewed_by = 'auto', reviewed_at = now() WHERE id = $1`, [c.id]);
       approved++; if (isOld) oldDone++;

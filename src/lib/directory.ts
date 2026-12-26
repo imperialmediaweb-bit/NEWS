@@ -77,6 +77,7 @@ export function dirSchema() {
     ALTER TABLE business_claims ADD COLUMN IF NOT EXISTS ip_hash TEXT;
     ALTER TABLE business_claims ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ;
     ALTER TABLE business_claims ADD COLUMN IF NOT EXISTS auto_checked_at TIMESTAMPTZ;
+    ALTER TABLE business_claims ADD COLUMN IF NOT EXISTS vetted BOOLEAN NOT NULL DEFAULT FALSE;
   `).catch((e) => { ready = null; throw e; });
   return ready;
 }
