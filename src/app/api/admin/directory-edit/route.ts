@@ -40,6 +40,16 @@ export async function GET(req: NextRequest) {
     const { rows } = await pool.query(`SELECT i.created_at, i.site_slug, COALESCE(b.name, i.business_name) AS name, b.city, b.category, i.email, i.idea FROM owner_ideas i LEFT JOIN businesses b ON b.id = i.business_id ORDER BY i.id DESC LIMIT 200`).catch(() => ({ rows: [] }));
     return NextResponse.json({ ideas: rows });
   }
+  // queue=1: read-only picture of the requests waiting for approval, oldest first
+  if (p.get("queue") === "1") {
+    const { rows } = await pool.query(
+      `SELECT c.id, c.created_at, c.site_slug, c.name AS sender, c.data->>'name' AS biz, c.data->>'city' AS city, c.data->>'category' AS category, c.data->>'website' AS website,
+              length(regexp_replace(coalesce(c.data->>'phone', ''), '\\D', '', 'g')) >= 10 AS phone, b.status AS biz_status,
+              (SELECT COUNT(*)::int FROM business_claims e WHERE (lower(e.name) = lower(c.name) OR (c.ip_hash IS NOT NULL AND e.ip_hash = c.ip_hash)) AND e.created_at BETWEEN c.created_at - interval '24 hours' AND c.created_at + interval '24 hours') AS near
+         FROM business_claims c JOIN businesses b ON b.id = c.business_id WHERE c.status = 'pending' AND c.order_id IS NULL ORDER BY c.id LIMIT 2000`);
+    const { rows: done } = await pool.query(`SELECT to_char(reviewed_at, 'YYYY-MM-DD') AS day, status, reviewed_by, COUNT(*)::int AS n FROM business_claims WHERE reviewed_at > now() - interval '20 days' GROUP BY 1, 2, 3 ORDER BY 1`);
+    return NextResponse.json({ waiting: rows.length, rows, done });
+  }
   if (p.get("stuck") === "1") {
     const { rows } = await pool.query(
       `SELECT b.id, b.site_slug, b.name, b.city, b.category, b.phone, b.website, b.owner_email, b.created_at,
