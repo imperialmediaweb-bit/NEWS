@@ -9,7 +9,7 @@ export async function GET(req: NextRequest) {
   const d = (k: string, def: string) => (/^\d{4}-\d{2}-\d{2}$/.test(req.nextUrl.searchParams.get(k) || "") ? req.nextUrl.searchParams.get(k)! : def);
   const from = d("from", new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)), to = d("to", "2999-01-01");
   const { rows } = await pool.query(
-    `SELECT id, site_slug AS site, product, cents, status, business, COALESCE(paid_at, created_at) AS at
+    `SELECT id, site_slug AS site, product, cents, status, business, COALESCE(paid_at, created_at) AS at, source_info AS source
        FROM paid_orders WHERE status NOT IN ('awaiting_payment', 'cancelled', 'refunded') AND COALESCE(paid_at, created_at) >= $1::date AND COALESCE(paid_at, created_at) < $2::date + 1
       ORDER BY at`, [from, to]);
   const sum = (key: "product" | "site") => rows.reduce((m: Record<string, { n: number; usd: number }>, r) => { const k = r[key]; m[k] ??= { n: 0, usd: 0 }; m[k].n++; m[k].usd += r.cents / 100; return m; }, {});
