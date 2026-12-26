@@ -1,5 +1,6 @@
 "use client";
 
+import HeardSelect from "@/components/HeardSelect";
 import { DIR_CATEGORIES } from "@/lib/directory-categories";
 import { useEffect, useMemo, useState } from "react";
 
@@ -282,6 +283,7 @@ export default function PaidForm({ product, price, siteName, accent }: { product
         <div className="grid gap-3 md:grid-cols-2">
           <label className="block text-[14px] font-bold">Your name<input name="name" required maxLength={120} className={input} /></label>
           <label className="block text-[14px] font-bold">Email <span className="font-normal text-gray-500">(receipt and link)</span><input name="email" type="email" required maxLength={200} className={input} /></label>
+          <HeardSelect className={input} />
         </div>
         {product === "sponsored" && (
           <label className="flex items-start gap-2 border border-amber-300 bg-amber-50 p-3 text-[14px] text-gray-800">

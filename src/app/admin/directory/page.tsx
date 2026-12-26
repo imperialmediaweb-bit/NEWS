@@ -10,10 +10,10 @@ export const dynamic = "force-dynamic";
 /** "google.com → /directory/austin" style label from the saved source JSON. */
 function srcLabel(raw: string): string {
   try {
-    const j = JSON.parse(raw) as { ref?: string; landing?: string };
+    const j = JSON.parse(raw) as { ref?: string; landing?: string; heard?: string };
     const host = (u?: string) => { try { return u ? new URL(u).hostname.replace(/^www\./, "") : ""; } catch { return ""; } };
     let land = ""; try { const u = new URL(j.landing || ""); land = u.pathname + (u.search.includes("utm_") ? u.search : ""); } catch { /* none */ }
-    return `${host(j.ref) || "direct / unknown"}${land ? ` → ${land}` : ""}`;
+    return `${j.heard ? `says: ${j.heard} · ` : ""}${host(j.ref) || "direct / unknown"}${land ? ` → ${land}` : ""}`;
   } catch { return raw.slice(0, 120); }
 }
 

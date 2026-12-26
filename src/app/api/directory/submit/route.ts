@@ -1,3 +1,4 @@
+import { withHeard } from "@/lib/heard";
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import pool from "@/lib/db";
@@ -102,7 +103,7 @@ export async function POST(req: NextRequest) {
     );
     businessId = rows[0].id;
   }
-  const srcInfo = clean(f.get("src"), 1500) || JSON.stringify({ ref: req.headers.get("referer") || "" });
+  const srcInfo = withHeard(clean(f.get("src"), 1500) || JSON.stringify({ ref: req.headers.get("referer") || "" }), f.get("heard"));
   const { rows: cl } = await pool.query(`INSERT INTO business_claims (business_id, site_slug, data, name, email, source_info, ip_hash) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`, [businessId, site.slug, JSON.stringify(d), owner, email, srcInfo, ipHash]);
   const claimId = cl[0].id;
 
@@ -146,9 +147,9 @@ export async function POST(req: NextRequest) {
   }
   const p = PRODUCTS[tier as "spotlight" | "spotlight_home" | "spotlight_bundle"];
   const { rows: o } = await pool.query(
-    `INSERT INTO paid_orders (site_slug, product, title, body, business, website, name, email, photo_url, cents, city, phone, business_id)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
-    [site.slug, tier, title, article, d.name, d.website || null, owner, email, d.photo_url || null, p.cents, d.city, d.phone || null, businessId]
+    `INSERT INTO paid_orders (site_slug, product, title, body, business, website, name, email, photo_url, cents, city, phone, business_id, source_info)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
+    [site.slug, tier, title, article, d.name, d.website || null, owner, email, d.photo_url || null, p.cents, d.city, d.phone || null, businessId, srcInfo]
   );
   const orderId = o[0].id;
   await pool.query(`UPDATE business_claims SET order_id = $2 WHERE id = $1`, [claimId, orderId]);

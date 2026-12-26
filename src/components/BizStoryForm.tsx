@@ -1,4 +1,5 @@
 "use client";
+import HeardSelect from "@/components/HeardSelect";
 import { useState } from "react";
 import VoiceAnswers from "@/components/VoiceAnswers";
 
@@ -78,6 +79,7 @@ export default function BizStoryForm({ mode, price, acc, siteName, prefill, rewa
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-[14px] font-bold">Your name<input name="name" required maxLength={120} className={input} /></label>
         <label className="block text-[14px] font-bold">Email <span className="font-normal text-gray-500">(receipt and link)</span><input name="email" type="email" required className={input} /></label>
+        <HeardSelect className={input} />
       </div>
       <input name="company_url" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
       <label className="flex items-start gap-2 text-[13.5px] text-gray-700"><input type="checkbox" name="consent" required className="mt-1" /> The answers are true and mine to publish. {siteName} publishes them as written, labelled as sponsored, after a short editorial check.</label>
