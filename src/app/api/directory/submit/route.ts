@@ -133,7 +133,7 @@ export async function POST(req: NextRequest) {
     if (!used) return NextResponse.json({ error: "All the places in your pack are used." }, { status: 400 });
     await pool.query(`UPDATE business_claims SET order_id = $2 WHERE id = $1`, [claimId, used.id]);
     const { activateSpotlight } = await import("@/lib/spotlight-activate");
-    await activateSpotlight(used, claimId);
+    await activateSpotlight(used, claimId, false);
     if (process.env.RESEND_API_KEY) {
       const e = (x: string) => x.replace(/[<>&"]/g, "");
       await new Resend(process.env.RESEND_API_KEY).emails.send({

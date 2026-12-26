@@ -370,7 +370,7 @@ export async function importStateFile(abbr: string): Promise<{ found: number; sa
 export const EDITABLE = ["name", "category", "city", "address", "zip", "phone", "website", "hours", "description", "facebook", "instagram", "photo_url"] as const;
 
 /** Apply an approved claim (or a paid Spotlight's claim): the owner's fields, marked claimed. */
-export async function applyClaim(claimId: number) {
+export async function applyClaim(claimId: number, welcome = true) {
   await dirSchema();
   const { rows } = await pool.query(`SELECT * FROM business_claims WHERE id = $1 AND status = 'pending'`, [claimId]);
   const c = rows[0];
@@ -382,6 +382,7 @@ export async function applyClaim(claimId: number) {
   args.push(c.email); sets.push(`owner_email = $${args.length}`);
   await pool.query(`UPDATE businesses SET ${sets.join(", ")}, claimed = TRUE, status = 'active', source = CASE WHEN source = 'osm' THEN 'osm+owner' ELSE source END, updated_at = now() WHERE id = $1`, args);
   await pool.query(`UPDATE business_claims SET status = 'applied' WHERE id = $1`, [claimId]);
+  if (!welcome) return true; // added by an agency from its pack: it sees the page is live on the screen
   // welcome email with the dashboard link (the owner asked to be listed, so this is expected)
   const { sendOwnerWelcome } = await import("@/lib/directory-owner");
   await sendOwnerWelcome(c.site_slug, c.business_id).catch(() => null);
