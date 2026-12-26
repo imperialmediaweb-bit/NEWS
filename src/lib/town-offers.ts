@@ -4,7 +4,7 @@ import { applyClaim, dirSchema } from "@/lib/directory";
 import { websiteConfirms } from "@/lib/auto-approve";
 import { firstPageOf } from "@/lib/one-free-page";
 import { slugOf } from "@/lib/topic-page";
-import { parseTown, townLine } from "@/lib/town-packs";
+import { parseTown, townLine, usPhone } from "@/lib/town-packs";
 
 /**
  * Businesses that asked for many towns before the one-free-page rule (December 2026), picked by hand in the admin
@@ -12,22 +12,19 @@ import { parseTown, townLine } from "@/lib/town-packs";
  * others, and the other requests are closed. Whoever already has a page is left alone: no change, no email.
  */
 const PER_DAY = 20, PER_RUN = 2;
-type Claim = { id: number; business_id: number; site_slug: string; email: string; data: Record<string, string> };
+type Claim = { vetted?: boolean; id: number; business_id: number; site_slug: string; email: string; data: Record<string, string> };
 
-let ready: Promise<unknown> | null = null;
-export async function offerSchema() {
+/** Mark one request as the free page (offer_of = its own id) and the others as its paid towns. Only waiting requests of the same sender. `sure` = checked by hand, its website need not confirm; `noAddress` = the street they gave is in another town, so it is not shown. */
+export async function pickOffer(first: number, others: number[], sure = false, noAddress = false): Promise<number> {
   await dirSchema();
-  ready ??= pool.query(`ALTER TABLE business_claims ADD COLUMN IF NOT EXISTS offer_of INT, ADD COLUMN IF NOT EXISTS offer_note TEXT`).catch((e) => { ready = null; throw e; });
-  await ready;
-}
-
-/** Mark one request as the free page (offer_of = its own id) and the others as its paid towns. Only waiting requests of the same sender. */
-export async function pickOffer(first: number, others: number[]): Promise<number> {
-  await offerSchema();
   const { rowCount } = await pool.query(`
-    UPDATE business_claims c SET offer_of = f.id, offer_note = NULL FROM business_claims f, businesses b
+    UPDATE business_claims c SET offer_of = f.id, offer_note = NULL, vetted = (c.id = f.id AND $3) FROM business_claims f, businesses b
      WHERE f.id = $1 AND f.status = 'pending' AND b.id = c.business_id AND b.status = 'pending' AND c.status = 'pending' AND c.order_id IS NULL
-       AND c.id = ANY($2::int[]) AND lower(c.email) = lower(f.email)`, [first, [first, ...others]]);
+       AND c.id = ANY($2::int[]) AND (lower(c.email) = lower(f.email) OR lower(trim(c.name)) = lower(trim(f.name)))`, [first, [first, ...others], sure]);
+  if (noAddress && rowCount) {
+    await pool.query(`UPDATE business_claims SET data = data - 'address' - 'zip' WHERE offer_of = $1 AND status = 'pending'`, [first]);
+    await pool.query(`UPDATE businesses SET address = NULL, zip = NULL, lat = NULL, lon = NULL WHERE status = 'pending' AND id = (SELECT business_id FROM business_claims WHERE id = $1)`, [first]);
+  }
   return rowCount || 0;
 }
 
@@ -36,7 +33,14 @@ export function otherTowns(first: Claim, others: Claim[]): string[] {
   const line = (c: Claim) => {
     const st = sites[c.site_slug]?.stateAbbr, d = c.data;
     const t = st ? parseTown(String(d.city || "").split(",")[0], st) : null;
-    return t ? { t, key: `${st}/${slugOf(t.town)}`, address: String(d.address || "").toLowerCase().replace(/[^a-z0-9]/g, ""), text: townLine({ ...t, address: d.address, phone: d.phone === first.data.phone ? "" : d.phone }) } : null;
+    if (!t) return null;
+    // "9555 SW 175th Terrace, Palmetto Bay, FL 33157" → the street only; the free page's own address repeated in another town isn't a location there
+    const street = (x = "", city = "") => { const k = city ? x.toLowerCase().indexOf(`, ${city.toLowerCase()}`) : -1; return (k > 0 ? x.slice(0, k) : x).trim(); };
+    const plain = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const key = `${st}/${slugOf(t.town)}`, address = street(d.address, t.town);
+    const own = plain(street(first.data.address, String(first.data.city || "").split(",")[0]));
+    const borrowed = c !== first && own.length > 4 && plain(address).startsWith(own) && slugOf(t.town) !== slugOf(String(first.data.city || "").split(",")[0]);
+    return { key, address: borrowed ? "" : plain(address), text: townLine({ ...t, address: borrowed ? "" : address, phone: usPhone(d.phone) === usPhone(first.data.phone) ? "" : d.phone }) };
   };
   const mine = line(first), seen = mine ? [mine] : [], out: string[] = [];
   for (const c of others) {
@@ -49,16 +53,16 @@ export function otherTowns(first: Claim, others: Claim[]): string[] {
 }
 
 export async function townOffersTick(): Promise<number> {
-  await offerSchema();
+  await dirSchema();
   const { rows: used } = await pool.query(`SELECT COUNT(*)::int n FROM business_claims WHERE reviewed_by = 'offer' AND reviewed_at > now() - interval '24 hours'`);
-  const { rows } = await pool.query<Claim>(`SELECT id, business_id, site_slug, email, data FROM business_claims WHERE offer_of = id AND status = 'pending' AND offer_note IS NULL ORDER BY id LIMIT 8`);
+  const { rows } = await pool.query<Claim>(`SELECT id, business_id, site_slug, email, data, vetted FROM business_claims WHERE offer_of = id AND status = 'pending' AND offer_note IS NULL ORDER BY id LIMIT 8`);
   let left = Math.min(PER_RUN, PER_DAY - used[0].n), sent = 0;
   for (const c of rows) {
     if (left <= 0) break;
     const d = c.data, skip = (why: string) => pool.query(`UPDATE business_claims SET offer_note = $2 WHERE id = $1`, [c.id, why]);
     const { rows: has } = await pool.query(`SELECT 1 FROM businesses WHERE lower(owner_email) = lower($1) AND claimed AND status = 'active' LIMIT 1`, [c.email]);
     if (has[0] || await firstPageOf({ name: d.name || "", city: d.city || "", address: d.address, phone: d.phone, website: d.website }, c.business_id)) { await skip("already has a page"); continue; }
-    if (!await websiteConfirms(d.website, String(d.phone || "").replace(/\D/g, "").slice(-10), d.name || "")) { await skip("website doesn't confirm"); continue; }
+    if (!c.vetted && !await websiteConfirms(d.website, String(d.phone || "").replace(/\D/g, "").slice(-10), d.name || "")) { await skip("website doesn't confirm"); continue; }
     const { rows: others } = await pool.query<Claim>(`SELECT id, business_id, site_slug, email, data FROM business_claims WHERE offer_of = $1 AND id <> $1 AND status = 'pending' ORDER BY id`, [c.id]);
     const towns = otherTowns(c, others);
     await pool.query(`UPDATE business_claims SET data = data || jsonb_build_object('more_towns', $2::text), reviewed_by = 'offer', reviewed_at = now() WHERE id = $1`, [c.id, towns.join("\n")]);

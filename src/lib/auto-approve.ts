@@ -45,13 +45,13 @@ const nextClaims = (old: boolean, limit: number) => pool.query(`
     SELECT c.id, c.site_slug, c.data, c.created_at, c.name, c.ip_hash, b.status AS biz_status, b.phone AS cur_phone, b.website AS cur_website, b.id AS business_id
       FROM business_claims c JOIN businesses b ON b.id = c.business_id
      WHERE c.status = 'pending' AND c.order_id IS NULL AND c.created_at ${old ? "<" : ">="} $1
-       ${old ? "AND c.vetted" : ""}
+       AND c.offer_of IS NULL ${old ? "AND c.vetted" : ""}
        AND NOT (b.claimed AND b.status = 'active' AND b.updated_at > c.created_at)
      ORDER BY c.auto_checked_at NULLS FIRST, c.id LIMIT ${limit}`, [REVIEW_FROM]).then((r) => r.rows).catch(() => []);
 
 export async function autoReviewClaims(): Promise<{ approved: number; duplicates: number }> {
   await dirSchema();
-  const { rows: used } = await pool.query(`SELECT COUNT(*)::int AS n FROM business_claims WHERE created_at < $1 AND reviewed_by = 'auto' AND reviewed_at > now() - interval '24 hours'`, [REVIEW_FROM]);
+  const { rows: used } = await pool.query(`SELECT COUNT(*)::int AS n FROM business_claims WHERE created_at < $1 AND reviewed_by IN ('auto', 'offer') AND reviewed_at > now() - interval '24 hours'`, [REVIEW_FROM]);
   const quota = Math.min(BACKLOG_RUN, BACKLOG_DAY - used[0].n);
   const fresh = await nextClaims(false, 30), old = quota > 0 ? await nextClaims(true, 12) : [];
   let oldDone = 0;

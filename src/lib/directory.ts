@@ -83,6 +83,7 @@ export function dirSchema() {
       ADD COLUMN IF NOT EXISTS marketing_optout BOOLEAN NOT NULL DEFAULT FALSE;
     CREATE INDEX IF NOT EXISTS idx_biz_parent ON businesses(parent_id) WHERE parent_id IS NOT NULL;
     ALTER TABLE business_claims ADD COLUMN IF NOT EXISTS vetted BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE business_claims ADD COLUMN IF NOT EXISTS offer_of INT, ADD COLUMN IF NOT EXISTS offer_note TEXT;
   `).catch((e) => { ready = null; throw e; });
   return ready;
 }
