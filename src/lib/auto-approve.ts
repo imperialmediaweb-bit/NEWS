@@ -1,5 +1,5 @@
 import pool from "@/lib/db";
-import { applyClaim } from "@/lib/directory";
+import { applyClaim, dirSchema } from "@/lib/directory";
 import { rejectSender } from "@/lib/reject-sender";
 
 /**
@@ -11,6 +11,7 @@ import { rejectSender } from "@/lib/reject-sender";
  *    listing's phone number or name (the owner controls that website);
  *  - a CLAIM of a listing we already have is approved when the phone or the
  *    website domain matches what the listing already says.
+ * A listing its owner already has and changed after the request is left to a person.
  * Anything else waits up to 24 hours for a person; then a single listing with a
  * phone number goes live by itself. Bulk senders always wait for a person.
  */
@@ -32,12 +33,19 @@ async function websiteConfirms(website: string, phone: string, name: string): Pr
   } catch { return false; }
 }
 
+/** Older requests piled up while the queue was blocked (12-25 December 2026); they wait for the owner's decision. */
+const REVIEW_FROM = "2026-12-26T00:00:00Z";
+
 export async function autoReviewClaims(): Promise<{ approved: number; duplicates: number }> {
+  await dirSchema();
   const { rows } = await pool.query(`
     SELECT c.id, c.site_slug, c.data, c.created_at, c.name, c.ip_hash, b.status AS biz_status, b.phone AS cur_phone, b.website AS cur_website, b.id AS business_id
       FROM business_claims c JOIN businesses b ON b.id = c.business_id
-     WHERE c.status = 'pending' AND c.order_id IS NULL
-     ORDER BY c.id LIMIT 30`).catch(() => ({ rows: [] }));
+     WHERE c.status = 'pending' AND c.order_id IS NULL AND c.created_at >= $1
+       AND NOT (b.claimed AND b.status = 'active' AND b.updated_at > c.created_at)
+     ORDER BY c.auto_checked_at NULLS FIRST, c.id LIMIT 30`, [REVIEW_FROM]).catch(() => ({ rows: [] }));
+  // checked now: next time the others come first, so requests that wait for a person can't block the queue
+  if (rows.length) await pool.query(`UPDATE business_claims SET auto_checked_at = now() WHERE id = ANY($1::int[])`, [rows.map((r) => r.id)]);
   let approved = 0, duplicates = 0;
   for (const c of rows) {
     const d = c.data as Record<string, string>;
