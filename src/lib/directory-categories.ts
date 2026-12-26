@@ -40,6 +40,7 @@ export const DIR_CATEGORIES: DirCategory[] = [
   { slug: "cleaning-services", name: "Cleaning Services", one: "cleaning service", group: "Home Services", schema: "HomeAndConstructionBusiness", osm: ["craft=cleaning", "shop=cleaning"], icon: "🧽" },
   { slug: "painters", name: "Painters", one: "painter", group: "Home Services", schema: "HousePainter", osm: ["craft=painter"], icon: "🎨" },
   { slug: "movers", name: "Movers", one: "moving company", group: "Home Services", schema: "MovingCompany", osm: ["office=moving_company", "shop=moving"], icon: "📦" },
+  { slug: "junk-removal", name: "Junk Removal", one: "junk removal company", group: "Home Services", schema: "HomeAndConstructionBusiness", osm: [], icon: "🚛" },
   { slug: "self-storage", name: "Self Storage", one: "storage facility", group: "Home Services", schema: "SelfStorage", osm: ["shop=storage_rental", "amenity=storage_rental"], icon: "🔐" },
   { slug: "metal-buildings", name: "Metal Buildings & Sheds", one: "metal building dealer", group: "Home Services", schema: "HomeAndConstructionBusiness", osm: ["shop=sheds", "shop=garden_buildings"], icon: "🏚️" },
   { slug: "solar-installers", name: "Solar Installers", one: "solar installer", group: "Home Services", schema: "HomeAndConstructionBusiness", osm: ["craft=photovoltaic", "shop=solar"], icon: "☀️" },
