@@ -75,7 +75,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
           <div className="mx-auto max-w-[720px] px-4 pb-24 pt-12 text-center md:pt-16">
             <p className="text-[12.5px] font-black uppercase tracking-[.22em] text-white/70">{site.name} · For owners</p>
             <h1 className="pf-display mt-3 text-[36px] font-black leading-[1.05] md:text-[52px]">Your business dashboard</h1>
-            <p className="mx-auto mt-4 max-w-[560px] text-[16.5px] leading-relaxed text-white/85">Reply to reviews, answer questions, post a free coupon, print your marketing kit and see who looked at your page.</p>
+            <p className="mx-auto mt-4 max-w-[560px] text-[16.5px] leading-relaxed text-white/85">Reply to reviews, answer questions, post a free coupon and print your marketing kit.</p>
           </div>
         </section>
         <div className="bg-[#f6f5f1] pb-14">
@@ -86,7 +86,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
               <OwnerLogin acc={acc} />
             </div>
             <div className="mt-6 grid grid-cols-3 gap-3 text-center text-[13px] font-bold text-gray-700">
-              {[["⭐", "Reply to reviews"], ["🏷️", "Free coupon"], ["📈", "Page views"]].map(([i, t]) => <div key={t} className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-black/5"><p className="text-[22px]">{i}</p>{t}</div>)}
+              {[["⭐", "Reply to reviews"], ["🏷️", "Free coupon"], ["🖨️", "Print kit"]].map(([i, t]) => <div key={t} className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-black/5"><p className="text-[22px]">{i}</p>{t}</div>)}
             </div>
             <p className="mt-6 text-center text-[14px] text-gray-500">Not listed yet? <a href="/directory/join" className="font-bold underline">Add or claim your business free</a>.</p>
           </main>
