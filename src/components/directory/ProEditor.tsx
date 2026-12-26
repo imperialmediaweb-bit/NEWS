@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { usdYear, YEAR_RULE } from "@/lib/yearly";
 import type { Profile } from "@/lib/verified-pro";
 
 /** The owner's Verified Pro panel: fill in the profile (saved any time), switch it on for $9/month. */
@@ -33,9 +34,9 @@ export default function ProEditor({ token, businessId, initial, active, acc }: {
     const j = await call("profile", { profile: { ...p, services: services.filter((s) => s.name), team: team.filter((t) => t.name), owner: owner.name ? owner : undefined } }).catch(() => ({ error: "Could not save." }));
     setBusy(false); setMsg(j.error || (active ? "Saved. It is on your page now." : "Saved. It shows on your page once Verified Pro is on."));
   }
-  async function buy() {
+  async function buy(term: "month" | "year") {
     setBusy(true);
-    const j = await call("checkout").catch(() => ({ error: "Could not open payment." }));
+    const j = await call("checkout", { term }).catch(() => ({ error: "Could not open payment." }));
     if (j.url) { window.location.href = j.url; return; }
     setBusy(false); setMsg(j.error || "Could not open payment.");
   }
@@ -47,8 +48,12 @@ export default function ProEditor({ token, businessId, initial, active, acc }: {
     <div id="pro" className="mt-3 scroll-mt-24 bg-white p-5 shadow-sm ring-1 ring-black/5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[18px] font-black">{active ? "✓ Verified Pro is on" : "Verified Pro"}</p>
-        {!active && <button onClick={buy} disabled={busy} className="rounded-full px-5 py-2 text-[14.5px] font-black text-white disabled:opacity-50" style={{ background: acc }}>Turn on: $9/month</button>}
+        {!active && <span className="flex flex-wrap gap-2">
+          <button onClick={() => buy("year")} disabled={busy} className="rounded-full px-5 py-2 text-[15px] font-black text-white disabled:opacity-50" style={{ background: acc }}>{usdYear(900)} a year, 3 months free</button>
+          <button onClick={() => buy("month")} disabled={busy} className="rounded-full border-2 border-gray-900 px-5 py-2 text-[15px] font-bold disabled:opacity-50">$9 a month</button>
+        </span>}
       </div>
+      {!active && <p className="mt-2 text-[14px] text-gray-600">Monthly: cancel any time. Yearly: {YEAR_RULE.charAt(0).toLowerCase() + YEAR_RULE.slice(1)}</p>}
       {!active && <p className="mt-1 text-[14px] text-gray-600">A ✓ Verified mark next to your name, and the profile below on your page: when you started, your team, your services and rates. Customers compare on these; Google and AI assistants read them. Plus: each new review arrives by email with a reply already written for you, one click to post. Cancel any time.</p>}
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {field("founded", "Year founded", "2015")}

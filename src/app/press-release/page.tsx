@@ -1,3 +1,4 @@
+import SubscribeStrip from "@/components/SubscribeStrip";
 import PublishedWithUs from "@/components/PublishedWithUs";
 import type { Metadata } from "next";
 import { siteFromHeaders, slugOf } from "@/lib/topic-page";
@@ -76,6 +77,7 @@ export default function PressReleasePage({ searchParams }: { searchParams: { pai
         {searchParams.paid && <p className="mt-6 rounded bg-green-50 p-4 font-semibold text-green-900">Payment received, thank you. An editor will review your release within one business day and email you the link.</p>}
         {searchParams.cancelled && <p className="mt-6 rounded bg-yellow-50 p-4 text-yellow-900">Payment was cancelled; nothing was charged.</p>}
         <div className="mt-8"><PaidForm product="press_release" price={price} siteName={site.name} accent={site.accent || "#b91c1c"} /></div>
+        <SubscribeStrip kind="news" accent={site.accent || "#b91c1c"} />
         <section id="packs" className="mt-12 scroll-mt-24">
           <h2 className="text-[24px] font-extrabold">Publish often? Save with a pack</h2>
           <p className="mt-1 text-[15.5px] text-gray-700">Pay once, use the releases whenever you like within 12 months, on any of our 49 state news sites. You get your own account: pick the paper, paste the release, and see how many you have left.</p>

@@ -1,3 +1,4 @@
+import { termFields, yearCents } from "@/lib/yearly";
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import pool from "@/lib/db";
@@ -41,6 +42,7 @@ export async function POST(req: NextRequest) {
   const spot = v("spot", 10) as keyof typeof SPOTS;
   if (!Object.hasOwn(SPOTS, spot)) return bad("Choose a spot.");
   const product = SPOTS[spot], p = PRODUCTS[product], isStop = product === "guide_stop", isCasino = product === "guide_casino", monthly = isStop || isCasino || product === "guide_sponsor";
+  const year = monthly && v("term", 5) === "year", cents = year ? yearCents(p.cents) : p.cents;
   const business = v("business", 80), line = v("line", 90), email = v("email", 200);
   if (business.length < 2) return bad("Enter your business name.");
   if (line.length < 8) return bad("Write one short line, for example: Boat tours from the Riverwalk, every day at 5pm.");
@@ -81,14 +83,14 @@ export async function POST(req: NextRequest) {
   }
   const { rows: o } = await pool.query(
     `INSERT INTO paid_orders (site_slug, product, title, body, business, website, name, email, photo_url, cents, city, listing_category, stop_info) VALUES ($1,$2,$3,$4,$5,$6,$5,$7,$8,$9,$10,$11,$12) RETURNING id`,
-    [site.slug, product, line, `${p.name}: https://${site.domain}/guide/${g.slug}${isCasino ? `\nAddress: ${address}. Not live until you press Publish.` : ""}`, business, url.href, email, img, p.cents, g.name, g.slug, stop && JSON.stringify(stop)]);
+    [site.slug, product, line, `${p.name}: https://${site.domain}/guide/${g.slug}${isCasino ? `\nAddress: ${address}. Not live until you press Publish.` : ""}`, business, url.href, email, img, cents, g.name, g.slug, stop && JSON.stringify(stop)]);
   const page = `https://${site.domain}/guide/${g.slug}/advertise`;
   try {
     const session = await stripe<{ id: string; url: string }>("checkout/sessions", {
       mode: monthly ? "subscription" : "payment", customer_email: email,
-      "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "usd", "line_items[0][price_data][unit_amount]": String(p.cents),
-      ...(monthly ? { "line_items[0][price_data][recurring][interval]": "month", "subscription_data[metadata][kind]": product, "subscription_data[metadata][order_id]": String(o[0].id), expires_at: String(Math.floor(Date.now() / 1000) + 1830) } : {}),
-      "line_items[0][price_data][product_data][name]": `${g.name} Express Guide: ${(isStop ? "coin hunt stop, monthly" : p.name.replace(/^City guide /, ""))} – ${business}`.slice(0, 250),
+      "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "usd", "line_items[0][price_data][unit_amount]": String(cents),
+      ...(monthly ? { ...termFields(p.cents, year), "subscription_data[metadata][kind]": product, "subscription_data[metadata][order_id]": String(o[0].id), expires_at: String(Math.floor(Date.now() / 1000) + 1830) } : {}),
+      "line_items[0][price_data][product_data][name]": `${g.name} Express Guide: ${(isStop ? `coin hunt stop, ${year ? "12 months" : "monthly"}` : p.name.replace(/^City guide /, "").replace("monthly", year ? "12 months" : "monthly"))} – ${business}`.slice(0, 250),
       "metadata[order_id]": String(o[0].id), "metadata[site]": site.slug,
       success_url: `${page}?order={CHECKOUT_SESSION_ID}`, cancel_url: isStop || isCasino ? `${page}?spot=${spot}` : page,
     });

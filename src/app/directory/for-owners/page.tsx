@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import ProfileFx from "@/components/directory/ProfileFx";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { mockupOf } from "@/config/design-cfg";
-import { catalog, priceLabel, usd, FREE_ITEMS } from "@/lib/catalog";
+import { catalog, priceLabel, usd, yearLabel, FREE_ITEMS } from "@/lib/catalog";
 import AiReadyStrip from "@/components/AiReadyStrip";
 import { mockupOf as aiMock } from "@/config/design-cfg";
 import Footer from "@/components/Footer";
@@ -36,6 +36,7 @@ export default async function ForOwners() {
         {o.featured && <span className="mb-2 w-fit rounded-full px-3 py-0.5 text-[12px] font-black text-white" style={{ background: acc }}>Most chosen</span>}
         <b className="pf-display text-[21px] leading-tight">{o.name}</b>
         <p className="pf-display mt-1 text-[28px] font-black" style={{ color: acc }}>{priceLabel(o)}{o.save ? <span className="ml-2 align-middle font-sans text-[13px] font-bold text-emerald-700">save {usd(o.save)}</span> : null}</p>
+        {o.per === "month" && <p className="text-[17px] font-bold">or {yearLabel(o)}, one payment</p>}
         <p className="mt-2 flex-1 text-[14.5px] text-gray-700">{o.blurb}</p>
         <a href={o.href} className="pf-btn mt-4 inline-block w-fit rounded-full px-5 py-2.5 text-[14px] font-black text-white" style={{ background: o.featured ? acc : ink }}>{o.per === "once" ? "Order" : "Get it"} ›</a>
       </div>
@@ -75,8 +76,9 @@ export default async function ForOwners() {
         </div>
         <H2>Get found first</H2>
         <div className="mt-4 grid gap-4 md:grid-cols-3">{["spotlight", "spotlight_home", "spotlight_bundle"].map((id) => <Card key={id} id={id} />)}</div>
-        <H2>Monthly plans</H2>
-        <div className="mt-4 grid gap-4 md:grid-cols-3">{["pro_ai", "pro", "ai"].map((id) => <Card key={id} id={id} />)}</div>
+        <div id="plans" className="scroll-mt-24"><H2>Plans, by the month or the year</H2></div>
+        <p className="mt-3 text-[18px] font-bold">Pay 9 months and get 12.</p>
+        <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">{["pro_ai", "pro", "ai", "site", "premium"].map((id) => <Card key={id} id={id} />)}</div>
         <H2>In the news</H2>
         <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-4">{["interview", "sponsored", "press", "opening"].map((id) => <Card key={id} id={id} />)}</div>
         <H2>Extras</H2>

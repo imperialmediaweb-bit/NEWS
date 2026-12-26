@@ -1,3 +1,4 @@
+import { usdYear, YEAR_RULE } from "@/lib/yearly";
 import PublishedWithUs from "@/components/PublishedWithUs";
 import type { Metadata } from "next";
 import { siteFromHeaders } from "@/lib/topic-page";
@@ -41,7 +42,7 @@ export default function AgencyPlans({ searchParams }: { searchParams: { paid?: s
         ["How do we send articles?", "After payment you get a private link to your agency page. That is your agency panel: you pick the newspaper from the list of 50, paste the text, add a photo and send it. It goes live in about 30 minutes and you get the link by email, with a certificate and a delivery report. The page shows how many articles you have left this month."],
         ["Can you decline an article?", "Yes. We review every article and may decline one that breaks our rules (banned subjects, misleading or unlawful content). A declined article counts toward the monthly total and the plan is not refunded."],
         ["Where is each article published?", "On all 49 state newspapers of the network, each version rewritten for its state, so there is no duplicate content. You get every link within 24 hours and a complete PDF report."],
-        ["Is there a contract?", "No. The plan renews monthly and you can cancel any time; it stays active until the end of the paid month."],
+        ["Is there a contract?", "No. A monthly plan renews every month and you can cancel any time; it stays active until the end of the paid month. You can also pay for a year at once: you pay 9 months and get 12. That is one payment, it does not renew, and unused months are not refunded."],
         ["Do unused articles carry over?", "No, the count starts again on the 1st of every month. A few days before the month ends we email you if you still have articles left."],
         ["What is not accepted?", "Cannabis and CBD, vaping, drugs or supplements, crypto offers, payday loans, adult content and weapons. Casino content is published at the separate 18+ price."],
         ["Are links do-follow?", `Links in paid content are marked rel="sponsored", as Google requires. That keeps your clients and our sites safe from penalties.`],
@@ -52,6 +53,7 @@ export default function AgencyPlans({ searchParams }: { searchParams: { paid?: s
         {searchParams.cancelled && <p className="mb-6 rounded bg-yellow-50 p-4 text-yellow-900">Payment was cancelled; nothing was charged.</p>}
         {searchParams.error && <p className="mb-6 rounded bg-red-50 p-4 text-red-900">Please fill in your agency name and a valid email, then try again.</p>}
         <h2 className="text-[24px] font-black">Choose a plan</h2>
+        <p className="mt-1 text-[18px] font-bold">Pay for the year and get 3 months free.</p>
         <p className="mt-2 text-[15.5px]"><b>Every plan includes:</b> your own agency panel · white-label PDF reports with your logo · each article as a PDF to forward · a monthly report · extra articles on all 49 papers for $149 whenever you need them.</p>
         <a href="#network" className="mt-2 inline-block text-[15px] font-semibold underline">See the 49 newspapers in the network ↓</a>
         <div className="mt-5 grid gap-3 text-[15px] sm:grid-cols-3">
@@ -64,7 +66,11 @@ export default function AgencyPlans({ searchParams }: { searchParams: { paid?: s
             <form key={p.id} method="post" action="/api/agency/checkout" className="flex flex-col border-2 border-gray-900 bg-white p-5">
               <input type="hidden" name="plan" value={p.id} />
               <b className="text-[19px]">{p.name}{p.popular && <span className="ml-2 bg-gray-900 px-2 py-0.5 align-middle text-[11px] font-black uppercase text-white">Most popular</span>}</b>
-              <span className="mt-1 text-[28px] font-black">{usd(p.cents)}<span className="text-[15px] font-semibold text-gray-600">/month</span></span>
+              <fieldset className="mt-3 space-y-2">
+                <legend className="sr-only">How you pay</legend>
+                <label className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-gray-300 px-3 py-2.5 has-[:checked]:border-gray-900 has-[:checked]:bg-[#fff6e3]"><input type="radio" name="term" value="month" defaultChecked className="h-5 w-5 shrink-0" /><span><b className="block text-[24px] leading-tight">{usd(p.cents)}</b><span className="text-[15px]">a month</span></span></label>
+                <label className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-gray-300 px-3 py-2.5 has-[:checked]:border-gray-900 has-[:checked]:bg-[#fff6e3]"><input type="radio" name="term" value="year" className="h-5 w-5 shrink-0" /><span><b className="block text-[24px] leading-tight">{usdYear(p.cents)}</b><span className="text-[15px]">a year, 3 months free</span></span></label>
+              </fieldset>
               <ul className="mt-3 flex-1 space-y-1.5 text-[15px]">{p.points.map((x) => <li key={x}>✅ {x}</li>)}</ul>
               <label className="mt-4 text-[13px] font-semibold">Agency name<input name="agency" required maxLength={120} className="mt-1 block w-full border border-gray-400 px-3 py-2 text-[15px] font-normal" /></label>
               <label className="mt-2 text-[13px] font-semibold">Email<input name="email" type="email" required maxLength={200} className="mt-1 block w-full border border-gray-400 px-3 py-2 text-[15px] font-normal" /></label>
@@ -82,7 +88,7 @@ export default function AgencyPlans({ searchParams }: { searchParams: { paid?: s
             ))}
           </ul>
         </div>
-        <p className="mt-4 text-[14px] text-gray-600">Secure card payment by Stripe. Renews monthly, cancel any time.</p>
+        <p className="mt-4 text-[14px] text-gray-600">Secure card payment by Stripe. Monthly plans renew every month, cancel any time. Yearly plans: {YEAR_RULE.charAt(0).toLowerCase() + YEAR_RULE.slice(1)}</p>
         <p className="mt-6 text-[15px]">Just one release? <a href="/press-release" className="font-semibold underline">Press release, $49</a> · <a href="/sponsored-posts" className="font-semibold underline">Sponsored post</a> · <a href="/all-50-states" className="font-semibold underline">All 49 states, $149</a></p>
       </section>
     </SpecialPage>

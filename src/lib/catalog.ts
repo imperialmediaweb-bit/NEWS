@@ -1,3 +1,5 @@
+import { yearCents } from "@/lib/yearly";
+
 /**
  * Every offer for business owners, in one place, with today's prices (env overrides).
  * Used by the directory home, the "For business owners" page, the owner dashboard
@@ -6,7 +8,7 @@
 const c = (env: string | undefined, d: number) => Number(env || d);
 export const usd = (cents: number) => `$${(cents / 100).toFixed(0)}`;
 
-export type Offer = { id: string; name: string; cents: number; per: "month" | "year" | "once"; blurb: string; href: string; group: "plan" | "news" | "extra"; featured?: boolean; save?: number };
+export type Offer = { id: string; name: string; cents: number; per: "month" | "year" | "once"; blurb: string; href: string; group: "plan" | "news" | "extra"; featured?: boolean; save?: number; yearCents?: number };
 
 export function catalog(siteName = "the paper"): Offer[] {
   const pro = c(process.env.PRICE_VERIFIED_PRO_CENTS, 900), ai = c(process.env.PRICE_AI_ASSISTANT_CENTS, 900), both = c(process.env.PRICE_PRO_AI_BUNDLE_CENTS, 1500);
@@ -18,6 +20,8 @@ export function catalog(siteName = "the paper"): Offer[] {
     { id: "pro_ai", group: "plan", featured: true, name: "Pro + AI Assistant", cents: both, per: "month", save: pro + ai - both, href: "/directory/owner", blurb: "A ✓ Verified mark, a full profile, a “Book online” button, ready-written review replies, and an AI assistant that answers customers 24/7 and takes bookings synced with your calendar." },
     { id: "pro", group: "plan", name: "Verified Pro", cents: pro, per: "month", href: "/directory/owner", blurb: "A ✓ Verified mark, a full profile (services, prices, team), a “Book online” button and ready-written review replies." },
     { id: "ai", group: "plan", name: "AI Assistant", cents: ai, per: "month", href: "/directory/owner", blurb: "Answers your customers 24/7 in English and Spanish, on your listing and your own website, and takes appointment requests." },
+    { id: "site", group: "plan", name: "Business website", cents: c(process.env.PRICE_SITE_MONTH_CENTS, 2900), per: "month", yearCents: c(process.env.PRICE_SITE_YEAR_CENTS, 24900), href: "/directory/owner", blurb: "Your own website, built for you from your page, with a monthly article in the paper. See it free before you pay. The first month is $9." },
+    { id: "premium", group: "plan", name: "Website + first in town", cents: c(process.env.PRICE_PREMIUM_MONTH_CENTS, 5900), per: "month", yearCents: c(process.env.PRICE_PREMIUM_YEAR_CENTS, 53100), href: "/directory/owner", blurb: "The business website, and your business first in its city list while you are subscribed. The first month is $9." },
     { id: "interview", group: "news", name: "Meet the Owner interview", cents: c(process.env.PRICE_OWNER_INTERVIEW_CENTS, 7900), per: "once", href: "/meet-the-owner", blurb: "A feature on you and your business in the paper. Answer the questions by voice if you like." },
     { id: "sponsored", group: "news", name: "Sponsored article", cents: c(process.env.PRICE_SPONSORED_CENTS, 4900), per: "once", href: "/sponsored-posts", blurb: `Your own story in ${siteName}, clearly labelled, live in about 30 minutes.` },
     { id: "press", group: "news", name: "Press release", cents: c(process.env.PRICE_PRESS_RELEASE_CENTS, 4900), per: "once", href: "/press-release", blurb: `Your news in ${siteName}: a new service, an award, an event.` },
@@ -27,6 +31,9 @@ export function catalog(siteName = "the paper"): Offer[] {
   ];
 }
 export const priceLabel = (o: Offer) => `${usd(o.cents)}${o.per === "month" ? "/month" : o.per === "year" ? "/year" : ""}`;
+
+/** The price of a monthly plan paid for a year at once. */
+export const yearLabel = (o: Offer) => (o.per === "month" ? `${usd(o.yearCents || yearCents(o.cents))} a year` : "");
 
 /** What every owner gets for free. */
 export const FREE_ITEMS = [

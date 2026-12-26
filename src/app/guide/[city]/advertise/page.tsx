@@ -1,3 +1,4 @@
+import { usdYear, yearCents } from "@/lib/yearly";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import "../../guide.css";
@@ -33,10 +34,10 @@ export default async function GuideAdsPage({ params, searchParams }: { params: {
   const m = mockupOf(site.slug), ink = m?.ink || "#14213d", acc = m?.acc || site.accent || "#b91c1c";
   await ensurePaidTable();
   const session = typeof searchParams.order === "string" ? searchParams.order : "";
-  const { rows } = session ? await pool.query<{ product: string; status: string; business: string; until: string | null }>(
-    `SELECT product, status, business, to_char(paid_at + CASE product WHEN 'guide_banner_3' THEN interval '3 days' ELSE interval '7 days' END, 'FMMonth FMDD') AS until
+  const { rows } = session ? await pool.query<{ product: string; cents: number; status: string; business: string; until: string | null }>(
+    `SELECT product, cents, status, business, to_char(paid_at + CASE product WHEN 'guide_banner_3' THEN interval '3 days' ELSE interval '7 days' END, 'FMMonth FMDD') AS until
        FROM paid_orders WHERE stripe_session = $1 AND product LIKE 'guide\\_%' AND site_slug = $2 AND listing_category = $3`, [session, site.slug, g.slug]) : { rows: [] };
-  const order = rows[0], isStop = order?.product === "guide_stop", isCasino = order?.product === "guide_casino", monthly = isStop || isCasino || order?.product === "guide_sponsor";
+  const order = rows[0], isStop = order?.product === "guide_stop", isCasino = order?.product === "guide_casino", byYear = !!order && order.cents === yearCents(PRODUCTS[order.product as keyof typeof PRODUCTS]?.cents || 0), monthly = !byYear && (isStop || isCasino || order?.product === "guide_sponsor");
   const taken = !!(await sponsorTaken(site.slug, g.slug)), stopsFull = !!g.landmarks && (await guideStops(site.slug, g.slug)).length >= MAX_STOPS;
   return (
     <div className="cg" style={{ "--ink": ink, "--acc": acc, "--acc-dark": shade(acc, 0.24) } as React.CSSProperties}>
@@ -59,9 +60,9 @@ export default async function GuideAdsPage({ params, searchParams }: { params: {
             <h1 style={{ fontSize: "clamp(34px,5vw,58px)" }}>Be seen by people planning {g.name}</h1>
             <p className="cg-lead">The guide helps visitors and locals choose what to do, where to eat and where to stay. Your ad is labelled Sponsored and links straight to your website. It goes live as soon as you pay; casino ads wait for our approval.</p>
             <AdForm city={g.slug} guide={g.name} first={searchParams.spot} spots={[
-              { id: "sponsor", name: "Guide sponsor", price: usd(PRODUCTS.guide_sponsor.cents), per: "a month", text: "Only one. Right under the trip planner and next to the AI assistant.", taken },
-              ...(g.landmarks ? [{ id: "stop", name: "Coin hunt stop", price: usd(PRODUCTS.guide_stop.cents), per: "a month", text: "Your business is on the hunt. People who come in get your coin and your coupon.", taken: stopsFull }] : []),
-              { id: "casino", name: "Casino sponsor", price: usd(PRODUCTS.guide_casino.cents), per: "a month", text: "The sponsor spot, for a licensed casino near the city. No online casinos. Labelled 21+, and not shown on the coin hunt.", taken },
+              { id: "sponsor", name: "Guide sponsor", price: usd(PRODUCTS.guide_sponsor.cents), per: "a month", year: usdYear(PRODUCTS.guide_sponsor.cents), text: "Only one. Right under the trip planner and next to the AI assistant.", taken },
+              ...(g.landmarks ? [{ id: "stop", name: "Coin hunt stop", price: usd(PRODUCTS.guide_stop.cents), per: "a month", year: usdYear(PRODUCTS.guide_stop.cents), text: "Your business is on the hunt. People who come in get your coin and your coupon.", taken: stopsFull }] : []),
+              { id: "casino", name: "Casino sponsor", price: usd(PRODUCTS.guide_casino.cents), per: "a month", year: usdYear(PRODUCTS.guide_casino.cents), text: "The sponsor spot, for a licensed casino near the city. No online casinos. Labelled 21+, and not shown on the coin hunt.", taken },
               { id: "7", name: "Banner, 7 days", price: usd(PRODUCTS.guide_banner_7.cents), per: "once", text: "Inside the guide, in rotation with other banners.", taken: false },
               { id: "3", name: "Banner, 3 days", price: usd(PRODUCTS.guide_banner_3.cents), per: "once", text: "The same spots, for a weekend or an event.", taken: false },
             ]} />

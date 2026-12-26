@@ -1,3 +1,4 @@
+import SubscribeStrip from "@/components/SubscribeStrip";
 import type { Metadata } from "next";
 import { sites } from "@/config/sites";
 import { mockupOf } from "@/config/design-cfg";
@@ -63,6 +64,7 @@ export default async function Agencies({ searchParams }: { searchParams: { k?: s
               </>
             )}
           </div>
+          {!k && <SubscribeStrip kind="news" accent={acc} />}
         </main>
       </div>
       <Footer site={site} about={generateContent(site).footerAbout} />

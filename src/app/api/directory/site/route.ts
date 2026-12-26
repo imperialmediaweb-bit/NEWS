@@ -1,3 +1,4 @@
+import { YEAR_RULE } from "@/lib/yearly";
 import { NextRequest, NextResponse } from "next/server";
 import pool from "@/lib/db";
 import { getSiteByDomain } from "@/config/sites";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 const PRICES = {
   standard: { month: Number(process.env.PRICE_SITE_MONTH_CENTS || 2900), year: Number(process.env.PRICE_SITE_YEAR_CENTS || 24900) },
-  premium: { month: Number(process.env.PRICE_PREMIUM_MONTH_CENTS || 5900), year: Number(process.env.PRICE_PREMIUM_YEAR_CENTS || 54900) },
+  premium: { month: Number(process.env.PRICE_PREMIUM_MONTH_CENTS || 5900), year: Number(process.env.PRICE_PREMIUM_YEAR_CENTS || 53100) },
 };
 /** First month of a monthly plan costs this much (a one-time Stripe coupon for the difference). 0 turns it off. */
 const FIRST_MONTH_CENTS = Number(process.env.PRICE_FIRST_MONTH_CENTS ?? 900);
@@ -92,7 +93,7 @@ INSTRUCTION: ${instruction}`, 3500).catch(() => null);
       "line_items[0][price_data][recurring][interval]": plan,
       "line_items[0][price_data][product_data][name]": `${level === "premium" ? "Premium" : "Standard"}: ${biz.name} on ${site.name}`.slice(0, 250),
       ...(coupon ? { "discounts[0][coupon]": coupon } : {}),
-      "metadata[kind]": "business_site", "metadata[business_id]": String(biz.id), "metadata[plan]": plan, "metadata[level]": level,
+      "metadata[kind]": "business_site", "metadata[business_id]": String(biz.id), "metadata[plan]": plan, "metadata[term]": plan, ...(plan === "year" ? { "custom_text[submit][message]": YEAR_RULE } : {}), "metadata[level]": level,
       "subscription_data[metadata][kind]": "business_site", "subscription_data[metadata][business_id]": String(biz.id), "subscription_data[metadata][level]": level,
       success_url: `https://${site.domain}/b/${s.slug}?live=1`, cancel_url: `https://${site.domain}/directory/owner?t=${encodeURIComponent(String(body.token))}`,
     });

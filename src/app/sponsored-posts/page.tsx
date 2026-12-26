@@ -1,3 +1,4 @@
+import SubscribeStrip from "@/components/SubscribeStrip";
 import type { Metadata } from "next";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { sites } from "@/config/sites";
@@ -95,10 +96,7 @@ export default async function SponsoredPosts() {
           <span><b className="block text-[17px]">One article on all 49 state news sites</b><span className="text-[14.5px] text-gray-700">Live within 24 hours, with a report of every link.</span></span>
           <span className="mt-2 shrink-0 bg-gray-900 px-4 py-2.5 text-[14px] font-black text-white sm:mt-0">All 49 states: $149 ›</span>
         </a>
-        <a href="/agency-plans" className="mt-4 flex flex-col gap-1 border-2 border-gray-900 bg-white p-5 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between">
-          <span><b className="block text-[17px]">An agency with many clients?</b><span className="text-[14.5px] text-gray-700">Monthly plans: 1 to 8 articles a month on all 49 papers, from $129.</span></span>
-          <span className="mt-2 shrink-0 bg-gray-900 px-4 py-2.5 text-[14px] font-black text-white sm:mt-0">Agency plans ›</span>
-        </a>
+        <SubscribeStrip kind="news" accent={site.accent || "#b91c1c"} />
         <nav aria-label="By field" className="mt-8 flex flex-wrap gap-x-4 gap-y-2 text-[14.5px]">
           <b>Sponsored articles by field:</b>
           {[LAW_FIRMS_INDUSTRY, ...PRESS_INDUSTRIES].map((x) => <a key={x.slug} href={`/sponsored-posts/${x.slug}`} className="hover:underline">{x.name}</a>)}

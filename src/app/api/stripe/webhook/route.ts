@@ -1,9 +1,10 @@
+import { usdYear } from "@/lib/yearly";
 import { activateLaunchPack } from "@/lib/launch-pack";
 import { sendCustomer } from "@/lib/customer-email";
 import { NextRequest, NextResponse } from "next/server";
 import pool from "@/lib/db";
 import { sites } from "@/config/sites";
-import { ensurePaidTable, verifyStripe, PRODUCTS, type Product } from "@/lib/paid";
+import { ensurePaidTable, stripe, verifyStripe, PRODUCTS, type Product } from "@/lib/paid";
 import { Resend } from "resend";
 import { activateSpotlight } from "@/lib/spotlight-activate";
 import { agencyPlan, ensureAgencyTable, agencyLink, agencyNetworkOrder } from "@/lib/agency-plans";
@@ -91,6 +92,12 @@ export async function POST(req: NextRequest) {
     if (b?.level === "premium") await extendPremium(b.business_id, b.plan);
     return NextResponse.json({ ok: true });
   }
+  // paid for a year at once: 12 months, then it ends. If Stripe doesn't take it, answer with an error so Stripe sends the event again
+  const byYear = event.type === "checkout.session.completed" && event.data.object.metadata?.term === "year";
+  if (byYear && event.data.object.subscription) {
+    try { await stripe(`subscriptions/${event.data.object.subscription}`, { cancel_at_period_end: "true" }); }
+    catch (e) { console.error("[yearly] could not stop the renewal:", (e as Error).message); return NextResponse.json({ error: "try again" }, { status: 500 }); }
+  }
   // PR agency monthly plan started: tell the newsroom, and the agency how to send releases
   if (event.type === "checkout.session.completed" && (event.data.object.metadata?.kind === "agency_plan" || event.data.object.metadata?.kind === "agency_pack")) {
     const o = event.data.object, m = o.metadata!;
@@ -100,15 +107,15 @@ export async function POST(req: NextRequest) {
     const email = o.customer_details?.email || o.customer_email || "";
     await ensureAgencyTable().catch(() => null);
     const { rows: sub } = await pool.query<{ id: number }>(
-      `INSERT INTO agency_subs (email, agency, plan, site_slug, stripe_subscription, expires_at) VALUES ($1,$2,$3,$4,$5,$6)
+      `INSERT INTO agency_subs (email, agency, plan, site_slug, stripe_subscription, expires_at, term) VALUES ($1,$2,$3,$4,$5,$6,$7)
        ON CONFLICT (stripe_subscription) DO UPDATE SET status = 'active' RETURNING id`,
-      [email, m.agency || "Agency", m.plan, site.slug, o.subscription || `session:${o.id}`, plan?.pack ? new Date(Date.now() + 365 * 864e5).toISOString() : null]).catch(() => ({ rows: [] as { id: number }[] }));
+      [email, m.agency || "Agency", m.plan, site.slug, o.subscription || `session:${o.id}`, plan?.pack ? new Date(Date.now() + 365 * 864e5).toISOString() : null, byYear ? "year" : null]).catch(() => ({ rows: [] as { id: number }[] }));
     const link = sub[0] ? agencyLink(site.domain, sub[0].id) : "";
-    await notify(ADMIN_TO(), `[PAID] ${plan?.pack ? "Release pack" : "Agency plan"}: ${m.agency} – ${plan?.name || m.plan}`, `<p><b>${esc(m.agency)}</b> (${esc(email)}) started <b>${esc(plan?.name || m.plan)}</b>, $${((o.amount_total || plan?.cents || 0) / 100).toFixed(0)}${plan?.pack ? " one-time, 12 months to use" : "/month"}, from ${esc(site.name)}.</p><p>They send releases from their own page; each goes live by itself in about 30 minutes, like a paid release (you can still stop it in /admin/paid).</p><p>${link ? `Their account, if they lose the email: <a href="${link}">${link}</a>` : "<b>Their account could not be created automatically. Create it by hand (admin/agency) and send them the link.</b>"}</p>`);
+    await notify(ADMIN_TO(), `[PAID] ${plan?.pack ? "Release pack" : "Agency plan"}: ${m.agency} – ${plan?.name || m.plan}`, `<p><b>${esc(m.agency)}</b> (${esc(email)}) started <b>${esc(plan?.name || m.plan)}</b>, $${((o.amount_total || plan?.cents || 0) / 100).toFixed(0)}${plan?.pack ? " one-time, 12 months to use" : byYear ? " for a year" : "/month"}, from ${esc(site.name)}.</p><p>They send releases from their own page; each goes live by itself in about 30 minutes, like a paid release (you can still stop it in /admin/paid).</p><p>${link ? `Their account, if they lose the email: <a href="${link}">${link}</a>` : "<b>Their account could not be created automatically. Create it by hand (admin/agency) and send them the link.</b>"}</p>`);
     if (process.env.RESEND_API_KEY && email && plan) await sendCustomer(new Resend(process.env.RESEND_API_KEY), site.name, {
       to: email, replyTo: ADMIN_TO(),
       subject: plan.pack ? `${site.name}: your ${plan.name} are ready` : `${site.name}: your ${plan.name} plan is active`,
-      html: `<p>Hello ${esc(m.agency)},</p><p>${plan.pack ? `Thank you, your <b>${esc(plan.name)}</b> are ready: use them whenever you like within 12 months, on any of our 49 state news sites.` : `Thank you, your <b>${esc(plan.name)}</b> plan is active: ${plan.quota} article${plan.quota > 1 ? "s" : ""} a month${plan.network ? ", each on all 49 newspapers" : ""}, $${(plan.cents / 100).toFixed(0)} a month.`}</p><p><b>To publish an article</b>, open your account, choose the newspaper from the list of 50, paste the text and send it. It goes live within about 30 minutes, and you get the link by email, with a certificate of publication and a delivery report.</p><p style="margin:22px 0"><a href="${link}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">${plan.pack ? "Open my account" : "Open my agency page"}</a></p><p>Keep this email: the button is your private link. The page also shows how many articles you have left.</p>${plan.pack ? "" : "<p>The plan renews monthly; to cancel, just reply to this email.</p>"}<p>${esc(site.name)}</p>`,
+      html: `<p>Hello ${esc(m.agency)},</p><p>${plan.pack ? `Thank you, your <b>${esc(plan.name)}</b> are ready: use them whenever you like within 12 months, on any of our 49 state news sites.` : `Thank you, your <b>${esc(plan.name)}</b> plan is active: ${plan.quota} article${plan.quota > 1 ? "s" : ""} a month${plan.network ? ", each on all 49 newspapers" : ""}, ${byYear ? "paid for 12 months" : `$${(plan.cents / 100).toFixed(0)} a month`}.`}</p><p><b>To publish an article</b>, open your account, choose the newspaper from the list of 50, paste the text and send it. It goes live within about 30 minutes, and you get the link by email, with a certificate of publication and a delivery report.</p><p style="margin:22px 0"><a href="${link}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">${plan.pack ? "Open my account" : "Open my agency page"}</a></p><p>Keep this email: the button is your private link. The page also shows how many articles you have left.</p>${plan.pack ? "" : byYear ? "<p>You paid for 12 months. The plan ends then; it does not renew.</p>" : "<p>The plan renews monthly; to cancel, just reply to this email.</p>"}<p>${esc(site.name)}</p>`,
     }).catch(() => null);
     return NextResponse.json({ ok: true });
   }
@@ -118,7 +125,7 @@ export async function POST(req: NextRequest) {
     const { proSchema } = await import("@/lib/verified-pro");
     await proSchema();
     const { rows: vb } = await pool.query("UPDATE businesses SET pro_status = 'active', pro_sub = $2, updated_at = now() WHERE id = $1 RETURNING name, city, site_slug", [Number(m.business_id), event.data.object.subscription || null]).catch(() => ({ rows: [] }));
-    if (vb[0]) await notify(ADMIN_TO(), `[PAID] Verified Pro: ${vb[0].name} (${vb[0].city})`, `<p><b>${esc(vb[0].name)}</b>, ${esc(vb[0].city)} (${esc(sites[vb[0].site_slug]?.name)}) started Verified Pro, $9/month.</p>`);
+    if (vb[0]) await notify(ADMIN_TO(), `[PAID] Verified Pro: ${vb[0].name} (${vb[0].city})`, `<p><b>${esc(vb[0].name)}</b>, ${esc(vb[0].city)} (${esc(sites[vb[0].site_slug]?.name)}) started Verified Pro, ${byYear ? usdYear(900) + " for a year" : "$9/month"}.</p>`);
     return NextResponse.json({ ok: true });
   }
   // AI Photo Pack paid: paint the background (one OpenAI image) and email the owner
@@ -139,7 +146,7 @@ export async function POST(req: NextRequest) {
     await Promise.all([aiSchema(), proSchema()]);
     const sub = event.data.object.subscription || null;
     const { rows: ab } = await pool.query("UPDATE businesses SET ai_status = 'active', ai_sub = $2, pro_status = 'active', pro_sub = $2, updated_at = now() WHERE id = $1 RETURNING name, city, site_slug", [Number(m.business_id), sub]).catch(() => ({ rows: [] }));
-    if (ab[0]) await notify(ADMIN_TO(), `[PAID] Pro + AI Assistant: ${ab[0].name} (${ab[0].city})`, `<p><b>${esc(ab[0].name)}</b>, ${esc(ab[0].city)} (${esc(sites[ab[0].site_slug]?.name)}) took Verified Pro + AI Assistant, $15/month.</p>`);
+    if (ab[0]) await notify(ADMIN_TO(), `[PAID] Pro + AI Assistant: ${ab[0].name} (${ab[0].city})`, `<p><b>${esc(ab[0].name)}</b>, ${esc(ab[0].city)} (${esc(sites[ab[0].site_slug]?.name)}) took Verified Pro + AI Assistant, ${byYear ? usdYear(1500) + " for a year" : "$15/month"}.</p>`);
     return NextResponse.json({ ok: true });
   }
   // AI Assistant switched on
@@ -148,7 +155,7 @@ export async function POST(req: NextRequest) {
     const { aiSchema } = await import("@/lib/ai-assistant");
     await aiSchema();
     const { rows: ab } = await pool.query("UPDATE businesses SET ai_status = 'active', ai_sub = $2, updated_at = now() WHERE id = $1 RETURNING name, city, site_slug", [Number(m.business_id), event.data.object.subscription || null]).catch(() => ({ rows: [] }));
-    if (ab[0]) await notify(ADMIN_TO(), `[PAID] AI Assistant: ${ab[0].name} (${ab[0].city})`, `<p><b>${esc(ab[0].name)}</b>, ${esc(ab[0].city)} (${esc(sites[ab[0].site_slug]?.name)}) switched on the AI Assistant, $9/month.</p>`);
+    if (ab[0]) await notify(ADMIN_TO(), `[PAID] AI Assistant: ${ab[0].name} (${ab[0].city})`, `<p><b>${esc(ab[0].name)}</b>, ${esc(ab[0].city)} (${esc(sites[ab[0].site_slug]?.name)}) switched on the AI Assistant, ${byYear ? usdYear(900) + " for a year" : "$9/month"}.</p>`);
     return NextResponse.json({ ok: true });
   }
   // Business Website subscription started
@@ -225,7 +232,7 @@ export async function POST(req: NextRequest) {
       .send({
         from: `${site?.name || "Express"} <contact@alabama-express.com>`,
         to: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
-        subject: `[PAID $${(o.cents / 100).toFixed(2)}${["listing", "guide_sponsor", "guide_casino", "guide_stop"].includes(o.product) ? "/month" : ""}] ${PRODUCTS[o.product as Product]?.name}: ${o.title}`.slice(0, 180),
+        subject: `[PAID $${(o.cents / 100).toFixed(2)}${["listing", "guide_sponsor", "guide_casino", "guide_stop"].includes(o.product) ? (byYear ? " for a year" : "/month") : ""}] ${PRODUCTS[o.product as Product]?.name}: ${o.title}`.slice(0, 180),
         html: o.product === "spotlight" || o.product === "spotlight_home" || o.product === "spotlight_bundle"
           ? `<p>New Business Spotlight on ${site?.name}: <b>${o.business || o.title}</b> (${o.name} &lt;${o.email}&gt;).</p><p>The listing is upgraded now. The profile article <b>goes live automatically in 24 hours</b>. To stop it, open <a href="https://${site?.domain}/admin/paid">admin / paid</a> and press "Decline &amp; refund".</p>`
           : o.product === "spotlight_pack" ? `<p><b>${esc(o.business)}</b> (${esc(o.email)}) bought ${esc(o.title)}. They already have the link to add their clients. You get an email for each client added.</p>`

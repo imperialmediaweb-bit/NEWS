@@ -1,3 +1,4 @@
+import SubscribeStrip from "@/components/SubscribeStrip";
 import { redirect } from "next/navigation";
 import { packOf } from "@/lib/spotlight-packs";
 import { townStates } from "@/lib/extra-towns";
@@ -55,6 +56,7 @@ export default async function JoinDirectory({ searchParams }: { searchParams: { 
               <JoinForm pack={pack} st={site.stateAbbr} states={townStates()} siteName={site.name} state={site.state} cities={citiesOf(site.state).map(([n]) => n)} initial={initial || (pre as typeof initial)} prices={{ spotlight: usd(PRODUCTS.spotlight.cents), home: usd(PRODUCTS.spotlight_home.cents), bundle: usd(PRODUCTS.spotlight_bundle.cents), save: usd(PRODUCTS.spotlight_home.cents + PRODUCTS.plaque_print.cents + PRODUCTS.deal.cents - PRODUCTS.spotlight_bundle.cents) }} />
             </div>
           )}
+          {!pack && <SubscribeStrip kind="owner" accent={aiMock(site.slug)?.acc || "#b91c1c"} />}
           <div className="mt-8"><AiReadyStrip acc={aiMock(site.slug)?.acc || "#b91c1c"} ink={aiMock(site.slug)?.ink || "#14213d"} siteName={site.name} /></div>
           <GuideTestimonials siteSlug={site.slug} />
         </main>

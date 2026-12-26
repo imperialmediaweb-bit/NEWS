@@ -164,13 +164,13 @@ export default function SiteEditor({ token, businessId, initial, acc, live }: { 
             <p className="text-[16px] font-black">Premium</p>
             <p className="text-[13px] text-gray-600">Everything in Standard, plus your business first in its city list while you&apos;re subscribed.</p>
             <div className="mt-3 flex flex-col gap-2">
-              <button onClick={() => publish("year", "premium")} disabled={!!busy} className="rounded-full bg-gray-900 px-4 py-2.5 text-[14px] font-black text-white disabled:opacity-60">$549/year · 3 months free</button>
+              <button onClick={() => publish("year", "premium")} disabled={!!busy} className="rounded-full bg-gray-900 px-4 py-2.5 text-[14px] font-black text-white disabled:opacity-60">$531/year · 3 months free</button>
               <button onClick={() => publish("month", "premium")} disabled={!!busy} className="rounded-full px-4 py-2.5 text-[14px] font-black text-white disabled:opacity-60" style={{ background: acc }}>$9 first month, then $59/month</button>
             </div>
           </div>
         </div>
       )}
-      {!live && <p className="mt-2 text-[12.5px] text-gray-500">Cancel any time. Your page stays a private preview until you publish.</p>}
+      {!live && <p className="mt-2 text-[12.5px] text-gray-500">Monthly plans: cancel any time. Yearly plans: one payment for 12 months, no renewal, unused months are not refunded. Your page stays a private preview until you publish.</p>}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { termFields } from "@/lib/yearly";
 import { NextRequest, NextResponse } from "next/server";
 import pool from "@/lib/db";
 import { getSiteByDomain } from "@/config/sites";
@@ -15,7 +16,7 @@ export async function POST(req: NextRequest) {
   const host = (req.headers.get("host") || "").split(":")[0].replace(/^www\./, "");
   const site = getSiteByDomain(host);
   if (!site) return NextResponse.json({ error: "Unknown site" }, { status: 400 });
-  const body = (await req.json().catch(() => ({}))) as { token?: string; business_id?: number; action?: string; profile?: Record<string, unknown> };
+  const body = (await req.json().catch(() => ({}))) as { token?: string; business_id?: number; action?: string; term?: string; profile?: Record<string, unknown> };
   const own = body.token ? await ownerBusinesses(String(body.token), site.slug) : null;
   const biz = own?.businesses.find((b: { id: number }) => b.id === Number(body.business_id));
   if (!own || !biz) return NextResponse.json({ error: "Your owner link has expired. Ask for a new one." }, { status: 401 });
@@ -31,8 +32,7 @@ export async function POST(req: NextRequest) {
     const back = `https://${site.domain}/directory/owner?t=${encodeURIComponent(String(body.token))}`;
     const session = await stripe<{ id: string; url: string }>("checkout/sessions", {
       mode: "subscription", customer_email: own.email,
-      "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "usd", "line_items[0][price_data][unit_amount]": String(PRO_CENTS),
-      "line_items[0][price_data][recurring][interval]": "month",
+      "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "usd", ...termFields(PRO_CENTS, body.term === "year"),
       "line_items[0][price_data][product_data][name]": `Verified Pro: ${biz.name} on ${site.name}`.slice(0, 250),
       "metadata[kind]": "verified_pro", "metadata[business_id]": String(biz.id), "metadata[site]": site.slug,
       "subscription_data[metadata][kind]": "verified_pro", "subscription_data[metadata][business_id]": String(biz.id),

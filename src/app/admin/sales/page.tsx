@@ -18,7 +18,7 @@ function srcLabel(raw?: string | null): string {
 }
 const PRICES: Record<string, Record<string, number>> = {
   standard: { month: Number(process.env.PRICE_SITE_MONTH_CENTS || 2900), year: Number(process.env.PRICE_SITE_YEAR_CENTS || 24900) },
-  premium: { month: Number(process.env.PRICE_PREMIUM_MONTH_CENTS || 5900), year: Number(process.env.PRICE_PREMIUM_YEAR_CENTS || 54900) },
+  premium: { month: Number(process.env.PRICE_PREMIUM_MONTH_CENTS || 5900), year: Number(process.env.PRICE_PREMIUM_YEAR_CENTS || 53100) },
 };
 const $ = (c: number) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 

@@ -1,19 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { YEAR_RULE } from "@/lib/yearly";
 
-type Spot = { id: string; name: string; price: string; per: string; text: string; taken: boolean };
+type Spot = { id: string; name: string; price: string; per: string; text: string; taken: boolean; year?: string };
 
 /** Order form for a guide spot, with a live preview of the ad as visitors will see it. */
 export default function AdForm({ city, guide, spots, first }: { city: string; guide: string; spots: Spot[]; first?: string }) {
   const [spot, setSpot] = useState(spots.find((s) => s.id === first && !s.taken)?.id || spots.find((s) => !s.taken)?.id || "7");
   const [business, setBusiness] = useState(""), [line, setLine] = useState(""), [pic, setPic] = useState(""), [offer, setOffer] = useState("");
+  const [year, setYear] = useState(false);
   const [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const on = spots.find((s) => s.id === spot)!, stop = spot === "stop", casino = spot === "casino", main = casino || spot === "sponsor", monthly = stop || main;
   useEffect(() => () => { if (pic) URL.revokeObjectURL(pic); }, [pic]);
   async function go(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); setBusy(true); setErr("");
-    const f = new FormData(e.currentTarget); f.set("city", city); f.set("spot", spot);
+    const f = new FormData(e.currentTarget); f.set("city", city); f.set("spot", spot); f.set("term", monthly && year ? "year" : "month");
     const r = await fetch("/api/city-guide/ads", { method: "POST", body: f }).then((x) => x.json()).catch(() => null);
     if (r?.url) { window.location.href = r.url; return; }
     setBusy(false); setErr(r?.error || "No connection. Check your internet and try again.");
@@ -30,6 +32,11 @@ export default function AdForm({ city, guide, spots, first }: { city: string; gu
             </label>
           ))}
         </div>
+        {monthly && on.year && <div className="cg-spots" style={{ marginTop: 12 }}>
+          {([[false, "Pay every month", on.price, "a month"], [true, "Pay for the year", on.year, "a year, 3 months free"]] as [boolean, string, string, string][]).map(([y, t, p, per]) => (
+            <label key={t} data-on={year === y}><input type="radio" name="termpick" checked={year === y} onChange={() => setYear(y)} /><b>{t}</b><strong>{p}<small> {per}</small></strong></label>
+          ))}
+        </div>}
       </fieldset>
       <fieldset>
         <legend>{stop ? "2. Describe your stop" : "2. Write your ad"}</legend>
@@ -57,9 +64,9 @@ export default function AdForm({ city, guide, spots, first }: { city: string; gu
           <span><small>{main ? `Sponsored. ${guide} Express Guide sponsor${casino ? ". 21+" : ""}` : "Sponsored"}</small><b>{business || "Your business"}</b>{line || "Your line goes here"}{stop && <><br />Coupon after the visit: {offer || "your coupon"}</>}</span><i>{stop ? "I'm here" : "Visit website"}</i>
         </div>
       </div>
-      <button className="cg-pay" disabled={busy}>{busy ? "Opening the payment page…" : `Pay ${on.price}${monthly ? " a month" : ""} by card`}</button>
+      <button className="cg-pay" disabled={busy}>{busy ? "Opening the payment page…" : `Pay ${monthly && year ? `${on.year} for a year` : `${on.price}${monthly ? " a month" : ""}`} by card`}</button>
       {err && <p className="cg-err" role="alert">{err}</p>}
-      <p className="cg-small">{casino ? "Your ad goes live after we approve it. " : ""}{stop ? "You must honor the coupon while your stop is live. " : ""}{monthly ? `Renews every month at ${on.price} until you cancel. You can cancel online at any time and keep the spot until the month you paid for ends.` : "One payment, no renewal."} Secure checkout by Stripe. We can decline an ad and refund it in full. <a href="/directory/terms">Terms</a></p>
+      <p className="cg-small">{casino ? "Your ad goes live after we approve it. " : ""}{stop ? "You must honor the coupon while your stop is live. " : ""}{monthly && year ? YEAR_RULE : monthly ? `Renews every month at ${on.price} until you cancel. You can cancel online at any time and keep the spot until the month you paid for ends.` : "One payment, no renewal."} Secure checkout by Stripe. We can decline an ad and refund it in full. <a href="/directory/terms">Terms</a></p>
     </form>
   );
 }

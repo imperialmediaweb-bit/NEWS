@@ -58,6 +58,7 @@ export function ensureAgencyTable() {
       ALTER TABLE agency_subs ADD COLUMN IF NOT EXISTS logo_url TEXT;
       ALTER TABLE agency_subs ADD COLUMN IF NOT EXISTS display_name TEXT;
       ALTER TABLE agency_subs ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
+      ALTER TABLE agency_subs ADD COLUMN IF NOT EXISTS term VARCHAR(5);
       ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS units INT;
       ALTER TABLE paid_orders ADD COLUMN IF NOT EXISTS upgraded_order_id INT`))
     .catch((e) => { ready = null; throw e; });
@@ -70,7 +71,7 @@ export const agencyToken = (id: number) =>
 
 export const agencyLink = (domain: string, id: number) => `https://${domain}/agency-plans/submit?a=${id}&t=${agencyToken(id)}`;
 
-export type AgencySub = { id: number; email: string; agency: string; plan: string; site_slug: string | null; status: string; logo_url: string | null; display_name: string | null; expires_at: string | null };
+export type AgencySub = { id: number; email: string; agency: string; plan: string; site_slug: string | null; status: string; logo_url: string | null; display_name: string | null; expires_at: string | null; term?: string | null };
 
 /** The agency behind a submit link, if the key is right; with how many releases it has sent this month. */
 export async function agencyFromLink(a: string | null | undefined, t: string | null | undefined): Promise<(AgencySub & { used: number }) | null> {
@@ -79,7 +80,7 @@ export async function agencyFromLink(a: string | null | undefined, t: string | n
   const want = agencyToken(id);
   if (!crypto.timingSafeEqual(Buffer.from(want), Buffer.from(t))) return null;
   await ensureAgencyTable();
-  const { rows } = await pool.query<AgencySub>(`SELECT id, email, agency, plan, site_slug, CASE WHEN expires_at IS NOT NULL AND expires_at < now() THEN 'expired' ELSE status END AS status, logo_url, display_name, expires_at FROM agency_subs WHERE id = $1`, [id]);
+  const { rows } = await pool.query<AgencySub>(`SELECT id, email, agency, plan, site_slug, CASE WHEN expires_at IS NOT NULL AND expires_at < now() THEN 'expired' ELSE status END AS status, logo_url, display_name, expires_at, term FROM agency_subs WHERE id = $1`, [id]);
   if (!rows[0]) return null;
   const used = await agencyUsed(id, !!agencyPlan(rows[0].plan)?.pack);
   return { ...rows[0], used };

@@ -1,9 +1,10 @@
+import { termFields } from "@/lib/yearly";
 import { NextRequest, NextResponse } from "next/server";
 import { getSiteByDomain } from "@/config/sites";
 import { stripe } from "@/lib/paid";
 import { agencyPlan } from "@/lib/agency-plans";
 
-/** Agency plan form → Stripe Checkout (monthly subscription). A plain form post, answered with a redirect. */
+/** Agency plan form → Stripe Checkout (by the month or by the year). A plain form post, answered with a redirect. */
 export const dynamic = "force-dynamic";
 
 const clean = (v: FormDataEntryValue | null, n: number) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -36,8 +37,7 @@ export async function POST(req: NextRequest) {
     customer_email: email,
     "line_items[0][quantity]": "1",
     "line_items[0][price_data][currency]": "usd",
-    "line_items[0][price_data][unit_amount]": String(plan.cents),
-    "line_items[0][price_data][recurring][interval]": "month",
+    ...termFields(plan.cents, clean(form.get("term"), 5) === "year"),
     "line_items[0][price_data][product_data][name]": `${plan.name}: ${plan.short} — Express News Network`,
     ...Object.fromEntries(Object.entries(meta).flatMap(([k, v]) => [[`metadata[${k}]`, v], [`subscription_data[metadata][${k}]`, v]])),
     success_url: `${back}?paid=1`,
