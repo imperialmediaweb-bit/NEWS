@@ -17,6 +17,7 @@ export async function GET(req: NextRequest) {
   const back = o.product === "obituary" ? "obituaries/submit" : o.product === "press_release" ? "press-release" : o.product === "owner_interview" ? "meet-the-owner" : o.product === "grand_opening" ? "grand-opening" : "promote";
   // monthly guide spots start again from their own form, never as a one-time payment
   if (["guide_sponsor", "guide_casino", "guide_stop"].includes(o.product)) return NextResponse.redirect(`https://${site.domain}/guide/${o.listing_category}/advertise`, 303);
+  if (o.product === "spotlight_pack") return NextResponse.redirect(`https://${site.domain}/directory/agencies`, 303);
   // towns are chosen again on their own page, so the list and the price are checked again
   if (o.product === "extra_towns") {
     const { rows: t } = await pool.query(`SELECT b.slug, p.body FROM paid_orders p JOIN businesses b ON b.id = p.business_id WHERE p.id = $1`, [id]);

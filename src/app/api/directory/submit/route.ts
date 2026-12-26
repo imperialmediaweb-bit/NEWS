@@ -51,6 +51,20 @@ export async function POST(req: NextRequest) {
   const more = String(f.get("more_towns") || "").slice(0, 6000).split("\n").map((x) => parseTown(x)).filter((t) => t && siteOfState(t.st)).slice(0, MAX_TOWNS).map((t) => townLine(t!));
   if (more.length) d.more_towns = Array.from(new Set(more)).join("\n");
 
+  // a client of a Spotlight pack: the place is checked before anything is saved
+  const { packOf, takePlace } = await import("@/lib/spotlight-packs");
+  const packKey = clean(f.get("pack"), 60), pack = packKey ? await packOf(packKey) : null;
+  if (packKey) {
+    if (!pack?.paid || pack.expired) return NextResponse.json({ error: "This pack link doesn't work. Open it again from our email." }, { status: 400 });
+    if (!pack.left) return NextResponse.json({ error: "All the places in your pack are used." }, { status: 400 });
+    if (tier !== "spotlight") return NextResponse.json({ error: "Your pack is for Business Spotlight." }, { status: 400 });
+    if ((clean(f.get("article"), 6000) || d.description).length < 120) return NextResponse.json({ error: "The article needs a few sentences. Press “Write it for me”, or write it yourself." }, { status: 400 });
+    if (mode === "claim") {
+      const b = await getBusiness(site.slug, clean(f.get("business_slug"), 200)) as { tier?: string; tier_until?: string | null } | null;
+      if (b?.tier && b.tier !== "free" && b.tier_until && new Date(b.tier_until).getTime() > Date.now()) return NextResponse.json({ error: `${d.name} already has Spotlight. No place was used.` }, { status: 400 });
+    }
+  }
+
   await dirSchema();
   // one free page per business; other locations and towns are paid (src/lib/one-free-page.ts)
   if (mode === "new" && tier === "free") {
@@ -107,13 +121,29 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, review: true, testimonial: `/directory/testimonial?b=${businessId}&s=${testimonialSig(businessId)}` });
   }
 
-  if (!process.env.STRIPE_SECRET_KEY) return NextResponse.json({ error: "Payments are not set up yet." }, { status: 503 });
+  if (!pack && !process.env.STRIPE_SECRET_KEY) return NextResponse.json({ error: "Payments are not set up yet." }, { status: 503 });
   // a customer who types the button's words ("Write it for me") as the headline gets the standard one
   const typed = clean(f.get("article_title"), 140);
   const title = (typed && !/^\W*(write|improve|make|do)\b.*\b(for me|my text|it)\W*$/i.test(typed) && typed.length >= 12 ? typed : "") || `${d.name}: a ${catBySlug(d.category)!.one} in ${d.city}`;
   const article = clean(f.get("article"), 6000) || d.description;
   if (article.length < 120) return NextResponse.json({ error: "The Spotlight article needs a few sentences. Use \"Write it for me\" or write it yourself." }, { status: 400 });
   await ensurePaidTable();
+  if (pack) {
+    const used = await takePlace(pack, { site_slug: site.slug, title, body: article, business: d.name, website: d.website || null, name: owner, email, photo_url: d.photo_url || null, city: d.city, phone: d.phone || null, business_id: businessId });
+    if (!used) return NextResponse.json({ error: "All the places in your pack are used." }, { status: 400 });
+    await pool.query(`UPDATE business_claims SET order_id = $2 WHERE id = $1`, [claimId, used.id]);
+    const { activateSpotlight } = await import("@/lib/spotlight-activate");
+    await activateSpotlight(used, claimId);
+    if (process.env.RESEND_API_KEY) {
+      const e = (x: string) => x.replace(/[<>&"]/g, "");
+      await new Resend(process.env.RESEND_API_KEY).emails.send({
+        from: `${site.name} <contact@alabama-express.com>`, to: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
+        subject: `[Spotlight pack] ${d.name} (${d.city}), place ${pack.used.length + 1} of ${pack.total}`.slice(0, 180),
+        html: `<p><b>${e(d.name)}</b>, ${e(d.city)}, was added from a paid pack by ${e(owner)} (${e(email)}). The listing is first in its town now. The article goes live in 24 hours. To stop it, open <a href="${ADMIN_URL}/admin/paid">paid orders</a>: declining gives the place back to the pack.</p>`,
+      }).catch(() => null);
+    }
+    return NextResponse.json({ ok: true, packLeft: Math.max(0, pack.left - 1), slug });
+  }
   const p = PRODUCTS[tier as "spotlight" | "spotlight_home" | "spotlight_bundle"];
   const { rows: o } = await pool.query(
     `INSERT INTO paid_orders (site_slug, product, title, body, business, website, name, email, photo_url, cents, city, phone, business_id)

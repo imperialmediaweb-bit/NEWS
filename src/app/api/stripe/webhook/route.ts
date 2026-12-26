@@ -5,7 +5,7 @@ import pool from "@/lib/db";
 import { sites } from "@/config/sites";
 import { ensurePaidTable, verifyStripe, PRODUCTS, type Product } from "@/lib/paid";
 import { Resend } from "resend";
-import { applyClaim } from "@/lib/directory";
+import { activateSpotlight } from "@/lib/spotlight-activate";
 import { agencyPlan, ensureAgencyTable, agencyLink, agencyNetworkOrder } from "@/lib/agency-plans";
 
 /** Stripe webhook: checkout.session.completed marks the order paid and tells the newsroom. */
@@ -203,17 +203,10 @@ export async function POST(req: NextRequest) {
   if (o && o.product === "news_brief") await pool.query("UPDATE paid_orders SET auto_publish_at = now() + interval '1 hour' WHERE id = $1", [o.id]);
   // Business Spotlight: the listing upgrades now, the profile article goes live in 24 hours unless declined
   if (o && (o.product === "spotlight" || o.product === "spotlight_home" || o.product === "spotlight_bundle") && o.business_id) {
-    await pool.query("UPDATE paid_orders SET auto_publish_at = now() + interval '24 hours' WHERE id = $1", [o.id]);
-    // the owner's fields from the form (a paid Spotlight counts as proof of ownership)
-    const claimId = Number(event.data.object.metadata?.claim_id);
-    if (claimId) await applyClaim(claimId).catch(() => null);
-    await pool.query(
-      `UPDATE businesses SET tier = $2, tier_until = now() + interval '12 months', claimed = TRUE, status = 'active',
-              owner_email = COALESCE(owner_email, $3), photo_url = COALESCE($4, photo_url), website = COALESCE($5, website), updated_at = now()
-        WHERE id = $1`,
-      [o.business_id, o.product, o.email, o.photo_url, o.website]
-    ).catch(() => null);
+    await activateSpotlight(o, Number(event.data.object.metadata?.claim_id));
   }
+  // a pack of Spotlight places: the buyer gets the private link
+  if (o && o.product === "spotlight_pack") await (await import("@/lib/spotlight-packs")).openPack(o).catch((e) => console.error("[spotlight-pack]", e));
   // more towns: live right after payment when every town is one we know; otherwise the order waits in /admin/paid
   let townsWait: string[] | null = null;
   if (o && o.product === "extra_towns") {
@@ -235,6 +228,7 @@ export async function POST(req: NextRequest) {
         subject: `[PAID $${(o.cents / 100).toFixed(2)}${["listing", "guide_sponsor", "guide_casino", "guide_stop"].includes(o.product) ? "/month" : ""}] ${PRODUCTS[o.product as Product]?.name}: ${o.title}`.slice(0, 180),
         html: o.product === "spotlight" || o.product === "spotlight_home" || o.product === "spotlight_bundle"
           ? `<p>New Business Spotlight on ${site?.name}: <b>${o.business || o.title}</b> (${o.name} &lt;${o.email}&gt;).</p><p>The listing is upgraded now. The profile article <b>goes live automatically in 24 hours</b>. To stop it, open <a href="https://${site?.domain}/admin/paid">admin / paid</a> and press "Decline &amp; refund".</p>`
+          : o.product === "spotlight_pack" ? `<p><b>${esc(o.business)}</b> (${esc(o.email)}) bought ${esc(o.title)}. They already have the link to add their clients. You get an email for each client added.</p>`
           : o.product === "extra_towns" ? `<p><b>${esc(o.business)}</b> (${esc(o.city)}) paid for more towns on ${site?.name}: ${esc(String(o.body).split("\n").join("; "))}. From ${esc(o.email)}.</p>${townsWait?.length ? `<p><b>Not live yet.</b> Please check: ${esc(townsWait.join("; "))}. Then <a href="https://florida-expres.com/admin/paid">Publish or Decline &amp; refund</a>.</p>` : `<p>The pages <b>are live</b>. To take them down and refund: <a href="https://florida-expres.com/admin/paid?status=published">paid orders</a>.</p>`}`
           : o.product.startsWith("guide_") ? `<p>New ad in the ${esc(o.city)} guide on ${site?.name}: <b>${esc(o.business)}</b>, “${esc(o.title)}”, <a href="${esc(o.website)}">${esc(o.website)}</a> (${esc(o.email)}).</p>${o.product === "guide_casino" ? `<p><b>It is NOT live.</b> It waits for you: open <a href="https://${site?.domain}/admin/paid">admin / paid</a> and press "Publish", or "Decline &amp; refund".</p>` : `<p>It is live now. To remove it, open <a href="https://${site?.domain}/admin/paid">admin / paid</a> and press "Decline &amp; refund".</p>`}`
           : `<p>New paid ${o.product} on ${site?.name} from ${o.name} &lt;${o.email}&gt;: <b>${String(o.title || "").replace(/</g, "&lt;")}</b>.</p><p>It <b>goes live automatically in 30 minutes</b> and the customer gets the link by email. To stop it, open <a href="https://${site?.domain}/admin/paid">admin / paid</a> and press "Decline &amp; refund".</p>`,

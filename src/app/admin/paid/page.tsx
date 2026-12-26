@@ -63,6 +63,18 @@ async function act(formData: FormData) {
     revalidatePath("/admin/paid");
     return;
   }
+  // a pack of Spotlight places: refunded in full only while no place is used
+  if (o.product === "spotlight_pack") {
+    const { rows: used } = await pool.query(`SELECT 1 FROM paid_orders WHERE source_info = $1 AND status NOT IN ('declined', 'refunded', 'cancelled') LIMIT 1`, [`pack:${id}`]);
+    if (action === "decline" && !used[0] && o.stripe_session) {
+      const s = await fetch(`https://api.stripe.com/v1/checkout/sessions/${o.stripe_session}`, { headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` } }).then((r) => r.json());
+      if (!s.payment_intent) throw new Error("Stripe did not return this payment; nothing was refunded.");
+      await stripe("refunds", { payment_intent: s.payment_intent });
+      await pool.query("UPDATE paid_orders SET status = 'refunded' WHERE id = $1", [id]);
+    }
+    revalidatePath("/admin/paid");
+    return;
+  }
   if (["listing", "guide_sponsor", "guide_casino", "guide_stop"].includes(o.product)) {
     if ((o.product === "listing" || o.product === "guide_casino") && action === "publish" && o.status === "paid") await pool.query("UPDATE paid_orders SET status = 'published', published_at = now() WHERE id = $1", [id]);
     if ((action === "decline" && o.status === "paid") || (action === "end" && (o.status === "published" || o.product.startsWith("guide_")))) {
@@ -84,6 +96,10 @@ async function act(formData: FormData) {
   } else if (action === "decline" && !o.stripe_session && String((o as { source_info?: string | null }).source_info || "").startsWith("agency:")) {
     // an article from an agency plan or a release pack: declined, still counted, nothing to refund
     await pool.query("UPDATE paid_orders SET status = 'declined' WHERE id = $1", [id]);
+  } else if (action === "decline" && !o.stripe_session && String((o as { source_info?: string | null }).source_info || "").startsWith("pack:")) {
+    // a client added from a Spotlight pack: declined, the place goes back to the pack
+    await pool.query("UPDATE paid_orders SET status = 'declined' WHERE id = $1", [id]);
+    if (o.business_id) await pool.query("UPDATE businesses SET tier = 'free', tier_until = NULL WHERE id = $1", [o.business_id]);
   } else if (action === "decline" && o.stripe_session) {
     const s = await fetch(`https://api.stripe.com/v1/checkout/sessions/${o.stripe_session}`, { headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` } }).then((r) => r.json());
     if (s.payment_intent) await stripe("refunds", { payment_intent: s.payment_intent });
@@ -121,8 +137,8 @@ export default async function PaidPage({ searchParams }: { searchParams: { statu
             )}
             <p className="mt-2 text-sm text-gray-700">From {o.name} &lt;{o.email}&gt;</p>
             {o.product === "listing" && <p className="mt-1 text-sm font-semibold text-indigo-800">Directory listing · {o.listing_category} · {o.city}{o.phone ? ` · ${o.phone}` : ""} · ${(o.cents / 100).toFixed(2)}/month</p>}
-            {status === "published" && (o.product === "deal" || o.product === "extra_towns") && (
-              <form action={act} className="mt-3"><input type="hidden" name="id" value={o.id} /><button name="action" value="decline" className="rounded bg-red-700 px-4 py-1.5 text-sm font-bold text-white">{o.product === "deal" ? "Remove deal" : "Remove these pages"} &amp; refund</button></form>
+            {status === "published" && (o.product === "deal" || o.product === "extra_towns" || o.product === "spotlight_pack") && (
+              <form action={act} className="mt-3"><input type="hidden" name="id" value={o.id} /><button name="action" value="decline" className="rounded bg-red-700 px-4 py-1.5 text-sm font-bold text-white">{o.product === "deal" ? "Remove deal" : o.product === "spotlight_pack" ? "Close the pack (only if no place is used)" : "Remove these pages"} &amp; refund</button></form>
             )}
             {status === "published" && (o.product === "listing" || o.product === "guide_casino") && (
               <form action={act} className="mt-3">

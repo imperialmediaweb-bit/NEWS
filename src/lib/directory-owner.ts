@@ -47,7 +47,7 @@ export async function sendOwnerWelcome(siteSlug: string, businessId: number) {
     const ds = full ? await draftSite(full) : null;
     if (ds) preview = `https://${site.domain}/b/${ds.slug}?t=${token}`;
   } catch { /* the owner can still build it from the dashboard */ }
-  const { rows: asked } = await pool.query(`SELECT data->>'more_towns' AS t, reviewed_by = 'offer' AS offer FROM business_claims WHERE business_id = $1 AND lower(email) = lower($2) ORDER BY id DESC LIMIT 1`, [businessId, b.owner_email]);
+  const { rows: asked } = await pool.query(`SELECT data->>'more_towns' AS t, reviewed_by = 'offer' AS offer, offer_kind AS kind FROM business_claims WHERE business_id = $1 AND lower(email) = lower($2) ORDER BY id DESC LIMIT 1`, [businessId, b.owner_email]);
   const towns = String(asked[0]?.t || "").split("\n").filter(Boolean);
   const { welcomeHtml } = await import("@/lib/welcome-email");
   const { guideFor } = await import("@/lib/city-guides");
@@ -56,11 +56,12 @@ export async function sendOwnerWelcome(siteSlug: string, businessId: number) {
   const g = guideFor(siteSlug, slugOf(b.city || ""));
   const postal = process.env.NEWSLETTER_POSTAL_ADDRESS, unsub = `https://${site.domain}/api/directory/unsubscribe?b=${businessId}&s=${optoutSig(businessId)}`;
   // asked for many towns before the one-free-page rule: this email says it in place of the usual welcome
-  const more = asked[0]?.offer && towns.length ? await import("@/lib/more-towns-email") : null;
+  const agency = asked[0]?.offer && asked[0].kind === "agency" ? await import("@/lib/agency-offer-email") : null;
+  const more = !agency && asked[0]?.offer && towns.length ? await import("@/lib/more-towns-email") : null;
   await new Resend(process.env.RESEND_API_KEY).emails.send({
     from: `${site.name} <contact@alabama-express.com>`, to: b.owner_email, replyTo: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
-    subject: more ? more.moreTownsSubject(b.name, b.city) : `${b.name} is live: add your free coupon`.slice(0, 180),
-    html: more ? more.moreTownsHtml({ site, name: b.name, city: b.city, slug: b.slug, towns, dash, postal, unsub }) : welcomeHtml({
+    subject: agency ? agency.agencyOfferSubject(b.name, b.city).slice(0, 180) : more ? more.moreTownsSubject(b.name, b.city) : `${b.name} is live: add your free coupon`.slice(0, 180),
+    html: agency ? agency.agencyOfferHtml({ site, name: b.name, city: b.city, slug: b.slug, dash, postal, unsub }) : more ? more.moreTownsHtml({ site, name: b.name, city: b.city, slug: b.slug, towns, dash, postal, unsub }) : welcomeHtml({
       towns,
       site, name: b.name, city: b.city, slug: b.slug, dash, preview,
       guide: g?.published ? { name: g.name, slug: g.slug } : null,

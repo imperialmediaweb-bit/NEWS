@@ -17,7 +17,7 @@ const KEYS = ["name", "category", "city", "address", "zip", "phone", "website", 
  *     Spotlight, the profile article. The owner checks everything.
  *  3. Choose Free, Spotlight ($49) or Spotlight + Homepage ($149), then pay.
  */
-export default function JoinForm({ siteName, state, cities, initial, prices, st, states }: { st: string; states: { st: string; name: string }[]; siteName: string; state: string; cities: string[]; initial: (Fields & { slug: string }) | null; prices: { bundle?: string; save?: string; spotlight: string; home: string } }) {
+export default function JoinForm({ siteName, state, cities, initial, prices, st, states, pack }: { pack?: { token: string; left: number; back: string } | null; st: string; states: { st: string; name: string }[]; siteName: string; state: string; cities: string[]; initial: (Fields & { slug: string }) | null; prices: { bundle?: string; save?: string; spotlight: string; home: string } }) {
   const [f, setF] = useState<Fields>(() => Object.fromEntries(KEYS.map((k) => [k, initial?.[k] || ""])));
   const [claimSlug, setClaimSlug] = useState<string | null>(initial?.slug || null);
   const [matches, setMatches] = useState<Match[] | null>(null);
@@ -29,6 +29,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices, st,
   const [tier, setTier] = useState<"free" | "spotlight" | "spotlight_home" | "spotlight_bundle">("spotlight");
   const [towns, setTowns] = useState<string[]>([]);
   const [townDraft, setTownDraft] = useState(false);
+  const [done, setDone] = useState<{ left: number; slug: string } | null>(null); // a client added from a Spotlight pack
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; link?: { label: string; href: string } } | null>(null);
   const [reviewHref, setReviewHref] = useState<string | null>(null);
@@ -65,6 +66,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices, st,
     data.set("mode", claimSlug ? "claim" : "new");
     if (claimSlug) data.set("business_slug", claimSlug);
     data.set("more_towns", towns.join("\n"));
+    if (pack) data.set("pack", pack.token);
     data.set("tier", tier); data.set("article_title", title); data.set("article", article);
     // where the owner came from: the first page of this visit and its referrer, plus this page's referrer
     try {
@@ -74,6 +76,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices, st,
     const r = await fetch("/api/directory/submit", { method: "POST", body: data }).then(async (x) => ({ ok: x.ok, j: await x.json() })).catch(() => null);
     if (r?.ok && r.j.url) { window.location.href = r.j.url; return; }
     setBusy(false);
+    if (r?.ok && r.j.packLeft !== undefined) { setDone({ left: r.j.packLeft, slug: r.j.slug }); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     if (r?.ok && r.j.review) { setMsg({ ok: true, text: `Thank you! ${siteName} will check your listing within one business day and email you when it's live.${towns.length ? ` The same email has the link to add your other ${towns.length} for ${usdWhole(townPrice(towns.length).cents)}. You pay nothing until then.` : ""}` }); setJoined(true); if (r.j.testimonial) setReviewHref(r.j.testimonial); return; }
     setMsg({ ok: false, text: r?.j?.error || "Something went wrong. Nothing was charged.", link: r?.j?.link });
   }
@@ -89,10 +92,20 @@ export default function JoinForm({ siteName, state, cities, initial, prices, st,
     ...(prices.bundle ? [{ id: "spotlight_bundle" as const, name: "Complete package", price: prices.bundle, points: ["Spotlight + 7 days on the homepage", "Readers' Choice award plaque + badge", "A coupon with your own code (30 days)", `Save ${prices.save}`] }] : []),
   ];
 
+  if (done && pack) return (
+    <div>
+      <h2 className="pf-display text-[30px] font-black leading-tight">{f.name} is first in {f.city}</h2>
+      <p className="mt-2 text-[17px] text-gray-700">The article goes live on {siteName} in 24 hours. You have {done.left} {done.left === 1 ? "place" : "places"} left.</p>
+      <a href={pack.back} className="mt-6 block rounded-xl bg-gray-900 px-6 py-4 text-center text-[19px] font-black text-white">{done.left ? "Add another client" : "See all my clients"}</a>
+      <a href={`/directory/listing/${done.slug}`} className="mt-4 block text-center text-[17px] font-bold underline underline-offset-4">See this page</a>
+    </div>
+  );
+
   return (
     <form onSubmit={submit} className="mt-6 space-y-6">
+      {pack && <p className="rounded-xl border-[3px] border-gray-900 bg-[#ffc83d] px-4 py-3 text-[17px] font-bold">Business Spotlight for your client. This uses 1 of your {pack.left} {pack.left === 1 ? "place" : "places"}, nothing to pay.</p>}
       <section>
-        <h2 className="text-[20px] font-black">1. Find your business</h2>
+        <h2 className="text-[20px] font-black">1. {pack ? "Find your client's business" : "Find your business"}</h2>
         <p className="mt-1 text-[14.5px] text-gray-600">Type the name and town, and your website if you have one. We&apos;ll look for your listing and fill in the details for you.</p>
         <div className="mt-4 grid gap-3 md:grid-cols-3">
           {L({ k: "name", label: "Business name" })}
@@ -118,7 +131,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices, st,
       </section>
 
       <section className="mt-8 border-t border-gray-200 pt-8">
-        <h2 className="text-[20px] font-black">2. Your details</h2>
+        <h2 className="text-[20px] font-black">2. {pack ? "Business details" : "Your details"}</h2>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           <label className="text-[14px] font-bold">Category<select value={f.category} onChange={set("category")} required className={field}><option value="">Choose…</option>{DIR_CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.group} · {c.name}</option>)}</select></label>
           {L({ k: "phone", label: "Phone", type: "tel" })}
@@ -138,18 +151,18 @@ export default function JoinForm({ siteName, state, cities, initial, prices, st,
         <label className="mt-4 block text-[14px] font-bold">Listing description<textarea value={f.description} onChange={set("description")} rows={3} maxLength={900} className={field} /></label>
       </section>
 
-      <section className="mt-8 border-t border-gray-200 pt-8">
+      {!pack && <section className="mt-8 border-t border-gray-200 pt-8">
         <h2 className="text-[20px] font-black">3. Do you have other locations or serve other towns?</h2>
         <p className="mt-1 text-[16px] text-gray-700">One page is free. Every other location or town is a paid page. Add them now and pay only after your free page is live.</p>
         <details className="mt-3">
           <summary className="w-fit cursor-pointer rounded-xl border-[3px] border-gray-900 px-5 py-3 text-[17px] font-black">Yes, add them{towns.length ? ` (${towns.length})` : ""}</summary>
           <div className="mt-5"><TownPicker value={towns} onChange={setTowns} st={st} states={states} ink="#1d2430" own={f.city} onDraft={setTownDraft} /></div>
         </details>
-      </section>
+      </section>}
 
       <section className="mt-8 border-t border-gray-200 pt-8">
-        <h2 className="text-[20px] font-black">4. Choose your plan</h2>
-        <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <h2 className="text-[20px] font-black">{pack ? "3. The article" : "4. Choose your plan"}</h2>
+        {!pack && <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {plans.map((p) => (
             <button type="button" key={p.id} onClick={() => setTier(p.id)} aria-pressed={tier === p.id} className={`relative border-2 p-4 text-left transition ${tier === p.id ? "border-gray-900 bg-gray-50 shadow-md" : "border-gray-200 hover:border-gray-400"}`}>
               {p.best && <span className="absolute -top-3 left-3 bg-amber-400 px-2 py-0.5 text-[11px] font-black uppercase">Most popular</span>}
@@ -158,7 +171,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices, st,
               <ul className="mt-2 space-y-1 text-[13.5px] text-gray-700">{p.points.map((x) => <li key={x}>✓ {x}</li>)}</ul>
             </button>
           ))}
-        </div>
+        </div>}
         {tier !== "free" && (
           <div className="mt-5 border-t pt-4">
             <p className="text-[14px] font-bold">Your Spotlight article <span className="font-normal text-gray-500">(published on {siteName}, labelled as sponsored. Use “Write it for me” above or write your own.)</span></p>
@@ -169,7 +182,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices, st,
       </section>
 
       <section className="mt-8 border-t border-gray-200 pt-8">
-        <h2 className="text-[20px] font-black">5. About you</h2>
+        <h2 className="text-[20px] font-black">{pack ? "4. Your contact" : "5. About you"}</h2>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           <label className="text-[14px] font-bold">Your name<input name="owner_name" required maxLength={120} className={field} /></label>
           <label className="text-[14px] font-bold">Your email<input name="owner_email" type="email" required maxLength={200} className={field} /></label>
@@ -178,7 +191,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices, st,
         <input name="company_url" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
         <label className="mt-4 flex items-start gap-2 text-[14px]">
           <input type="checkbox" name="consent" required className="mt-1" />
-          <span>I own or manage this business, the details are true, and I understand {tier === "free" ? "the listing is checked before it goes live" : `Spotlight is a one-time payment of ${tier === "spotlight" ? prices.spotlight : tier === "spotlight_bundle" ? prices.bundle : prices.home}, the article is labelled as sponsored and goes live within 24 hours unless ${siteName} declines it (full refund)`}. I agree to the <a href="/directory/terms" target="_blank" className="underline">directory terms</a>.</span>
+          <span>{pack ? "The owner agreed to this" : "I own or manage this business"}, the details are true, and I understand {tier === "free" ? "the listing is checked before it goes live" : pack ? "this uses one place from my pack, the article is labelled as sponsored" : `Spotlight is a one-time payment of ${tier === "spotlight" ? prices.spotlight : tier === "spotlight_bundle" ? prices.bundle : prices.home}, the article is labelled as sponsored and goes live within 24 hours unless ${siteName} declines it (full refund)`}. I agree to the <a href="/directory/terms" target="_blank" className="underline">directory terms</a>.</span>
         </label>
         {msg && <p className={`mt-4 p-3 text-[14.5px] font-semibold ${msg.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"}`}>{msg.text}{msg.link && <a href={msg.link.href} className="mt-3 block w-fit rounded-xl bg-gray-900 px-5 py-3 text-[16px] font-black text-white">{msg.link.label}</a>}</p>}
         {joined && reviewHref && (
@@ -200,9 +213,9 @@ export default function JoinForm({ siteName, state, cities, initial, prices, st,
           </div>
         )}
         <button disabled={busy} className="mt-4 w-full rounded-full bg-gray-900 px-6 py-4 shadow-lg transition hover:-translate-y-0.5 text-[17px] font-black uppercase tracking-wider text-white disabled:opacity-60">
-          {busy ? "One moment…" : tier === "free" ? `Submit free listing` : `Continue to secure payment · ${tier === "spotlight" ? prices.spotlight : tier === "spotlight_bundle" ? prices.bundle : prices.home}`}
+          {busy ? "One moment…" : pack ? "Add this client" : tier === "free" ? `Submit free listing` : `Continue to secure payment · ${tier === "spotlight" ? prices.spotlight : tier === "spotlight_bundle" ? prices.bundle : prices.home}`}
         </button>
-        <p className="mt-2 text-center text-[13px] text-gray-500">Card payment by Stripe. We don&apos;t list adult services, cannabis or vape shops, weapons or gambling. {state} businesses only.</p>
+        <p className="mt-2 text-center text-[13px] text-gray-500">{pack ? "" : "Card payment by Stripe. "}We don&apos;t list adult services, cannabis or vape shops, weapons or gambling. {state} businesses only.</p>
       </section>
     </form>
   );

@@ -69,7 +69,7 @@ export async function GET(req: NextRequest) {
     const [first, rest = ""] = p.get("offer")!.split(":");
     if (!/^\d+$/.test(first)) return NextResponse.json({ error: "offer=first:other,other" }, { status: 400 });
     const { pickOffer } = await import("@/lib/town-offers");
-    return NextResponse.json({ marked: await pickOffer(Number(first), rest.split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 60), p.get("sure") === "1", p.get("noaddr") === "1") });
+    return NextResponse.json({ marked: await pickOffer(Number(first), rest.split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 60), p.get("sure") === "1", p.get("noaddr") === "1", p.get("agency") === "1" ? "agency" : null) });
   }
   // queue=1: read-only picture of the requests waiting for approval, oldest first
   if (p.get("queue") === "1") {

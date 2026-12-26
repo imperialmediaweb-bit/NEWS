@@ -14,13 +14,13 @@ import { parseTown, townLine, usPhone } from "@/lib/town-packs";
 const PER_DAY = 20, PER_RUN = 2;
 type Claim = { vetted?: boolean; id: number; business_id: number; site_slug: string; email: string; data: Record<string, string> };
 
-/** Mark one request as the free page (offer_of = its own id) and the others as its paid towns. Only waiting requests of the same sender. `sure` = checked by hand, its website need not confirm; `noAddress` = the street they gave is in another town, so it is not shown. */
-export async function pickOffer(first: number, others: number[], sure = false, noAddress = false): Promise<number> {
+/** Mark one request as the free page (offer_of = its own id) and the others as its paid towns. Only waiting requests of the same sender. `sure` = checked by hand, its website need not confirm; `noAddress` = the street they gave is in another town, so it is not shown; kind 'agency' = a marketing agency, its email is about its clients. */
+export async function pickOffer(first: number, others: number[], sure = false, noAddress = false, kind: string | null = null): Promise<number> {
   await dirSchema();
   const { rowCount } = await pool.query(`
-    UPDATE business_claims c SET offer_of = f.id, offer_note = NULL, vetted = (c.id = f.id AND $3) FROM business_claims f, businesses b
+    UPDATE business_claims c SET offer_of = f.id, offer_note = NULL, vetted = (c.id = f.id AND $3), offer_kind = $4 FROM business_claims f, businesses b
      WHERE f.id = $1 AND f.status = 'pending' AND b.id = c.business_id AND b.status = 'pending' AND c.status = 'pending' AND c.order_id IS NULL
-       AND c.id = ANY($2::int[]) AND (lower(c.email) = lower(f.email) OR lower(trim(c.name)) = lower(trim(f.name)))`, [first, [first, ...others], sure]);
+       AND c.id = ANY($2::int[]) AND (lower(c.email) = lower(f.email) OR lower(trim(c.name)) = lower(trim(f.name)))`, [first, [first, ...others], sure, kind]);
   if (noAddress && rowCount) {
     await pool.query(`UPDATE business_claims SET data = data - 'address' - 'zip' WHERE offer_of = $1 AND status = 'pending'`, [first]);
     await pool.query(`UPDATE businesses SET address = NULL, zip = NULL, lat = NULL, lon = NULL WHERE status = 'pending' AND id = (SELECT business_id FROM business_claims WHERE id = $1)`, [first]);

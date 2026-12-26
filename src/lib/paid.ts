@@ -27,6 +27,7 @@ export const PRODUCTS = {
   plaque_print: { name: "Readers' Choice award plaque (print-ready, with digital badge)", cents: Number(process.env.PRICE_PLAQUE_PRINT_CENTS || 4900) },
   press_release: { name: "Press release", cents: Number(process.env.PRICE_PRESS_RELEASE_CENTS || 4900) },
   extra_towns: { name: "Business page in more towns (12 months)", cents: 1900 }, // real price: src/lib/town-packs.ts
+  spotlight_pack: { name: "Business Spotlight places (pack)", cents: 19900 }, // real prices: src/lib/spotlight-packs.ts
   spotlight: { name: "Business Spotlight (12 months)", cents: Number(process.env.PRICE_SPOTLIGHT_CENTS || 4900) },
   spotlight_home: { name: "Business Spotlight + 7 days on the homepage", cents: Number(process.env.PRICE_SPOTLIGHT_HOME_CENTS || 14900) },
   spotlight_bundle: { name: "Complete package: Spotlight + homepage + award plaque + coupon", cents: Number(process.env.PRICE_SPOTLIGHT_BUNDLE_CENTS || 19900) },
