@@ -8,6 +8,7 @@ import PhotoPack from "@/components/directory/PhotoPack";
 import AssistantPanel from "@/components/directory/AssistantPanel";
 import GrowPanel from "@/components/directory/GrowPanel";
 import Drawer from "@/components/directory/Drawer";
+import OfferBoard from "@/components/directory/OfferBoard";
 import Completeness from "@/components/directory/Completeness";
 import { plaqueTier, plaquePaid, TIER_LABEL } from "@/lib/plaque";
 import LogoUpload from "@/components/directory/LogoUpload";
@@ -25,7 +26,7 @@ import EventForm from "@/components/directory/EventForm";
 import BadgePicker from "@/components/directory/BadgePicker";
 import { upcomingEvents } from "@/lib/business-events";
 import { rank, isSpotlight, ownerPosition } from "@/lib/directory";
-import { pressPageFor } from "@/config/press-industries";
+
 import { catBySlug } from "@/lib/directory-categories";
 import { mockupOf } from "@/config/design-cfg";
 import Footer from "@/components/Footer";
@@ -96,18 +97,8 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
   const { rows: orders } = await pool.query(
     `SELECT id, product, title, article_slug, status, business, website, city FROM paid_orders WHERE site_slug = $1 AND lower(email) = $2 AND status IN ('paid', 'published') ORDER BY id DESC LIMIT 20`,
     [site.slug, own.email]).catch(() => ({ rows: [] as Record<string, string>[] }));
-  const firstBiz = own.businesses[0] as Record<string, string> | undefined;
   const lastOrder = orders[0] as Record<string, string> | undefined;
   const joinLink = lastOrder?.business ? `/directory/join?name=${encodeURIComponent(lastOrder.business)}${lastOrder.website ? `&website=${encodeURIComponent(lastOrder.website)}` : ""}${lastOrder.city ? `&city=${encodeURIComponent(lastOrder.city)}` : ""}` : "/directory/join";
-  const cards: [string, string, string, string][] = [
-    ...(firstBiz ? [] : [["🏢", "Add your business to the guide", `A free page in the ${site.state} Business Guide, with reviews and a contact button.`, joinLink] as [string, string, string, string]]),
-    ["📣", "Publish news", `An opening, a new service, an award: in ${site.name} for $49, with free writing help.`, firstBiz ? pressPageFor(firstBiz.category) : "/press-release"],
-    ["🌐", "Your own website", "Built for you; publish it when you like: $9 the first month, then $29/month, with a monthly article.", firstBiz ? "#site" : "/directory/join"],
-    ["🎙️", "Meet the Owner", `Your story in ${site.name}, in your own words, with your photo: $79.`, firstBiz ? `/meet-the-owner?b=${firstBiz.slug}` : "/meet-the-owner"],
-    ["🎉", "Grand opening", `Opening or a new location? Announce it in ${site.name}: $39.`, firstBiz ? `/grand-opening?b=${firstBiz.slug}` : "/grand-opening"],
-    ["⭐", "First in your town", "Business Spotlight: the top of your field in your town for 12 months, $49.", firstBiz ? `/directory/join?b=${firstBiz.slug}` : "/directory/join"],
-    ["🇺🇸", "All of America", "Your news on all 49 state news sites, $149.", "/all-50-states"],
-  ];
   const items = await Promise.all(own.businesses.map(async (b: Record<string, never>) => {
     const [stats, ranking, { rows: reviews }, bsite, { rows: questions }, { rows: leads }] = await Promise.all([
       ownerStats(b.id as number),
@@ -171,6 +162,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
           </section>
         )}
         {items.length === 0 && orders.length === 0 && <p>Nothing yet for this email on {site.name}.</p>}
+        {items.length === 0 && <p><a href={joinLink} className="inline-block rounded-full px-5 py-3 text-[15px] font-black text-white" style={{ background: acc }}>Add your business, free</a></p>}
         {items.map(({ b, pos, reviews, bsite, questions, leads, standing, stats, coupon, plaque, plaqueOwned }) => {
           const cat = catBySlug(b.category as string);
           const badgeUrl = `https://${site.domain}/api/directory/top10?b=${b.slug}`;
@@ -194,6 +186,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                   ))}
                 </div>
               </div>
+              <OfferBoard slug={String(b.slug)} city={String(b.city)} acc={acc} articleUsed={rewards[b.id as number]?.status === "approved" && !!rewards[b.id as number]?.used_order} />
               {(() => {
                 const bb = b as unknown as { description?: string | null; photo_url?: string | null; logo_url?: string | null; hours?: string | null; website?: string | null; phone?: string | null };
                 const edit = `/directory/join?b=${b.slug}`;
@@ -264,6 +257,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                 rating={Number(b.rating_count) > 0 ? `★ ${(Number(b.rating_sum) / Number(b.rating_count)).toFixed(1)} · ${b.rating_count} reviews` : ""} status={packs[b.id as number]} />
               </Drawer>
               <Drawer icon="🖨️" title="Print and share">
+              <div id="kit" className="scroll-mt-20" />
               <StickerKit token={searchParams.t!} businessId={b.id as number} slug={String(b.slug)} domain={site.domain} siteName={site.name} acc={acc} ink={ink}
                 status={rewards[b.id as number]?.status === "approved" ? (rewards[b.id as number]?.used_order ? "used" : "approved") : "none"} />
                   <a href={`/api/directory/qr?b=${b.slug}&format=sign`} target="_blank" rel="noopener" className="block bg-white p-4 text-[14px] font-bold shadow-sm hover:underline">🖨 Print your “Review us” QR sign</a>
@@ -289,6 +283,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
               )}
               </Drawer>
               <Drawer icon="📰" title="Get in the news">
+              <div id="article" className="scroll-mt-20" />
               <OwnerAgent token={searchParams.t!} businessId={b.id as number} businessName={String(b.name)} businessSlug={String(b.slug)} email={own.email} website={b.website as string | null} siteName={site.name} acc={acc} />
               <BriefBox token={searchParams.t!} businessId={b.id as number} siteName={site.name} included={!!bsite && isLive(bsite)} acc={acc} />
               </Drawer>
@@ -348,17 +343,6 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
             </section>
           );
         })}
-        <Drawer icon="🛍️" title="Everything we offer">
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {cards.map(([i, t, d, href]) => (
-              <a key={t} href={href} className="block rounded-2xl bg-white p-4 ring-1 ring-black/10 transition hover:ring-gray-900">
-                <p className="text-[16px] font-bold"><span aria-hidden>{i} </span>{t}</p>
-                <p className="mt-1 text-[14px] text-gray-600">{d}</p>
-                <p className="mt-2 text-[13px] font-semibold text-gray-500">Learn more ›</p>
-              </a>
-            ))}
-          </div>
-        </Drawer>
       </main>
       </div>
       <Footer site={site} about={generateContent(site).footerAbout} />

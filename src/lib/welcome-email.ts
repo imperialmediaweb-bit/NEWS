@@ -1,5 +1,5 @@
 import type { SiteConfig } from "@/config/site-config";
-import { PRODUCTS } from "@/lib/paid";
+import { ownerOffers } from "@/lib/owner-offers";
 import { expressCodes } from "@/lib/deal-express";
 
 /**
@@ -12,12 +12,11 @@ type Input = {
   guide?: { name: string; slug: string } | null; postal?: string; unsub?: string;
 };
 const e = (x: string) => String(x).replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]!);
-const usd = (p: keyof typeof PRODUCTS) => `$${(PRODUCTS[p].cents / 100).toFixed(0)}`;
 const INK = "#1d2430", SOFT = "#4a5160", SERIF = "Georgia,'Times New Roman',serif";
 
 export function welcomeHtml({ site, name, city, slug, dash, preview, guide, postal, unsub }: Input) {
   const d = `https://${site.domain}`, acc = site.accent || "#b91c1c";
-  const page = `${d}/directory/listing/${slug}`, coupon = `${d}/directory/deal?b=${slug}`, join = `${d}/directory/join?b=${slug}`;
+  const page = `${d}/directory/listing/${slug}`, coupon = `${d}/directory/deal?b=${slug}`;
   const h = (t: string) => `<h2 style="font-family:${SERIF};font-size:24px;line-height:1.25;margin:34px 0 6px;color:${INK}">${t}</h2>`;
   const offer = (img: string, href: string, title: string, price: string, per: string, text: string) => `<tr>
 <td width="60" style="width:60px;padding:14px 12px 14px 0;border-top:1px solid #e3e0d8;vertical-align:middle"><img src="${d}/email/${img}.png" width="56" height="56" alt="" style="display:block;border:0"></td>
@@ -44,15 +43,14 @@ export function welcomeHtml({ site, name, city, slug, dash, preview, guide, post
 <p style="margin:10px 0 18px;text-align:center;font-size:15px;color:${SOFT}">Example. You decide the discount: 10%, 15% or 25%.</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${acc}" style="background:${acc};border-radius:10px"><a href="${coupon}" style="display:block;padding:18px 12px;color:#ffffff;text-decoration:none;font-weight:bold;font-size:20px">Make my free coupon</a></td></tr></table>
 <p style="margin:10px 0 0;text-align:center;font-size:14px;color:${SOFT}">Use this same email address, then confirm by link.</p>
+${h("Free for your shop")}
+${table([
+    offer("diploma", `${d}/directory/certificate/${slug}`, "Your certificate", "Free", "", "Print it and hang it on your wall."),
+    offer("sticker", `${dash}#kit`, "Window sticker", "Free", "", "Put it up, send us a photo and get one free article."),
+  ])}
 <p style="margin:22px 0 0;text-align:center;font-size:16px"><a href="${dash}" style="color:${INK};font-weight:bold">Edit my page or answer customers</a></p>
 <p style="margin:4px 0 0;text-align:center;font-size:14px;color:${SOFT}">Link expired? <a href="${d}/directory/owner" style="color:${SOFT}">Get a new one</a></p>
-${h("Want more customers?")}
-${table([
-    offer("spotlight", join, "Business Spotlight", usd("spotlight"), "once", `Top of the ${e(city)} list for 12 months.`),
-    offer("news", dash, "An article about you", "$29", "once", "First 7 days only, then $49."),
-    offer("site", preview || dash, "Your own website", "$29", "a month", "The preview is free."),
-    offer("pack", join, "Complete package", usd("spotlight_bundle"), "once", "Spotlight, homepage, plaque, coupon."),
-  ])}
+${ownerOffers({ base: d, slug, city, account: dash, website: preview || dash }).map((g) => h(e(g.title)) + table(g.items.map((o) => offer(o.img, o.href, o.title, o.price, o.per, e(o.text))))).join("")}
 ${guide ? `<p style="margin:20px 0 0;text-align:center">New: our <a href="${d}/guide/${guide.slug}" style="color:${INK}">${e(guide.name)} guide</a> for visitors and locals.</p>` : ""}
 <p style="margin:20px 0 0;text-align:center"><a href="${d}/directory/for-owners" style="color:${INK};font-weight:bold">See everything</a> or reply to this email.</p>
 ${postal ? `<p style="margin:30px 0 0;text-align:center;font-size:12px;color:#666666">${e(site.name)}, ${e(postal)}<br>You get this because ${e(name)} was listed in our business guide with this email address.${unsub ? ` <a href="${unsub}" style="color:#666666">Unsubscribe</a>` : ""}</p>` : ""}
