@@ -5,7 +5,7 @@ import { sites } from "@/config/sites";
 /**
  * Send one paid customer a follow-up email in the site's customer template (a correction, an update).
  *   POST /api/admin/order-email  Bearer CRON_SECRET
- *   { id, subject, intro (HTML, {name} is replaced), button?: {label, href}, body? (HTML), send?: true }
+ *   { id (order) or listing (business id), subject, intro (HTML, {name} is replaced), button?: {label, href}, body? (HTML), send?: true }
  * Without send:true it only returns the preview (to, subject, html) and sends nothing.
  */
 export const dynamic = "force-dynamic";
@@ -13,7 +13,10 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   if (!process.env.CRON_SECRET || req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const j = await req.json().catch(() => ({}));
-  const { rows } = await pool.query(`SELECT id, site_slug, name, email FROM paid_orders WHERE id = $1`, [Number(j.id)]);
+  // listing: the owner of a directory page (its confirmed email) instead of a paid order
+  const { rows } = j.listing
+    ? await pool.query(`SELECT id, site_slug, NULL AS name, owner_email AS email FROM businesses WHERE id = $1 AND claimed`, [Number(j.listing)])
+    : await pool.query(`SELECT id, site_slug, name, email FROM paid_orders WHERE id = $1`, [Number(j.id)]);
   const o = rows[0];
   if (!o?.email) return NextResponse.json({ error: "order or email not found" }, { status: 404 });
   if (!j.subject || !j.intro) return NextResponse.json({ error: "subject and intro required" }, { status: 400 });
