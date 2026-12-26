@@ -1,3 +1,4 @@
+import { townStates } from "@/lib/extra-towns";
 import { streetBg } from "@/components/directory/Shopfront";
 import DirectoryNav from "@/components/directory/DirectoryNav";
 import GuideTestimonials from "@/components/GuideTestimonials";
@@ -44,7 +45,7 @@ export default async function JoinDirectory({ searchParams }: { searchParams: { 
           {searchParams.cancelled && <p className="mb-4 rounded-2xl bg-amber-50 p-4 font-semibold text-amber-800 shadow ring-1 ring-amber-200">Payment cancelled. Nothing was charged.</p>}
           {!searchParams.paid && (
             <div className="rounded-3xl bg-white p-5 shadow-[0_30px_80px_-30px_rgba(0,0,0,.35)] ring-1 ring-black/5 md:p-9">
-              <JoinForm siteName={site.name} state={site.state} cities={citiesOf(site.state).map(([n]) => n)} initial={initial || (pre as typeof initial)} prices={{ spotlight: usd(PRODUCTS.spotlight.cents), home: usd(PRODUCTS.spotlight_home.cents), bundle: usd(PRODUCTS.spotlight_bundle.cents), save: usd(PRODUCTS.spotlight_home.cents + PRODUCTS.plaque_print.cents + PRODUCTS.deal.cents - PRODUCTS.spotlight_bundle.cents) }} />
+              <JoinForm st={site.stateAbbr} states={townStates()} siteName={site.name} state={site.state} cities={citiesOf(site.state).map(([n]) => n)} initial={initial || (pre as typeof initial)} prices={{ spotlight: usd(PRODUCTS.spotlight.cents), home: usd(PRODUCTS.spotlight_home.cents), bundle: usd(PRODUCTS.spotlight_bundle.cents), save: usd(PRODUCTS.spotlight_home.cents + PRODUCTS.plaque_print.cents + PRODUCTS.deal.cents - PRODUCTS.spotlight_bundle.cents) }} />
             </div>
           )}
           <div className="mt-8"><AiReadyStrip acc={aiMock(site.slug)?.acc || "#b91c1c"} ink={aiMock(site.slug)?.ink || "#14213d"} siteName={site.name} /></div>

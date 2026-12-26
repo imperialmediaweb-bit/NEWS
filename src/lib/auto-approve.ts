@@ -1,5 +1,6 @@
 import pool from "@/lib/db";
 import { applyClaim, dirSchema } from "@/lib/directory";
+import { firstPageOf } from "@/lib/one-free-page";
 import { rejectSender } from "@/lib/reject-sender";
 
 /**
@@ -85,6 +86,11 @@ export async function autoReviewClaims(): Promise<{ approved: number; duplicates
         duplicates++; if (isOld) oldDone++;
       }
       continue; // otherwise a person decides
+    }
+    // the business already has its free page (sent before this rule reached the form): not a second free one
+    if (!isOld && c.biz_status === "pending") {
+      const asked = { name: d.name || "", city: d.city || "", address: d.address, phone: d.phone, website: d.website };
+      if (await firstPageOf(asked, c.business_id).catch(() => null)) continue;
     }
     let ok = false;
     if (c.biz_status === "pending") ok = await websiteConfirms(d.website, phone, d.name || "");

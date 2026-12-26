@@ -4,8 +4,8 @@ import { getSiteByDomain } from "@/config/sites";
 import { getBusiness } from "@/lib/directory";
 import { slugOf } from "@/lib/topic-page";
 import { ensurePaidTable, stripe, bannedReason } from "@/lib/paid";
-import { siteOfState, townsOf } from "@/lib/extra-towns";
-import { MAX_TOWNS, parseTown, townPrice } from "@/lib/town-packs";
+import { hasTown, siteOfState, townsOf } from "@/lib/extra-towns";
+import { MAX_TOWNS, parseTown, townLine, townPrice } from "@/lib/town-packs";
 
 /** Order a business's page in more towns: checks the list, sets the price here (never in the browser), then Stripe Checkout. */
 export const dynamic = "force-dynamic";
@@ -25,14 +25,13 @@ export async function POST(req: NextRequest) {
   const have = await townsOf(biz.id);
   const towns: string[] = [];
   for (const raw of j.towns) {
-    const t = parseTown(String(raw).slice(0, 80));
+    const t = parseTown(String(raw).slice(0, 160));
     if (!t) return bad(`We can't read “${String(raw).slice(0, 40)}”. Write a town and its state, like Tampa, FL.`);
     const s = siteOfState(t.st);
     if (!s) return bad(`We don't have a newspaper in ${t.st} yet. Remove ${t.town} to continue.`);
-    const key = `${s.slug}/${slugOf(t.town)}`;
-    if (have.has(key)) return bad(`${biz.name} already has a page in ${t.town}, ${t.st}. Remove it to continue.`);
-    if (towns.some((x) => x.toLowerCase() === `${t.town}, ${t.st}`.toLowerCase())) continue;
-    towns.push(`${t.town}, ${t.st}`);
+    if (hasTown(have, s.slug, slugOf(t.town), t.address)) return bad(`${biz.name} already has a page in ${t.town}, ${t.st}${t.address ? " at this address" : ". For a second location there, add its street address"}. Remove it to continue.`);
+    const line = townLine(t);
+    if (!towns.some((x) => x.toLowerCase() === line.toLowerCase())) towns.push(line);
   }
   const banned = bannedReason(biz.name, biz.description || "", biz.website || "");
   if (banned) return bad(`We can't list businesses related to ${banned}. Nothing was charged.`);

@@ -51,20 +51,8 @@ async function act(formData: FormData) {
   }
   // a business's page in more towns: publish creates the pages and emails the links; decline or remove refunds and hides them
   if (o.product === "extra_towns") {
-    const { publishExtraTowns, hideExtraTowns } = await import("@/lib/extra-towns");
-    if (action === "publish" && o.status === "paid") {
-      const pages = await publishExtraTowns(o as typeof o & { body: string });
-      const site = sites[o.site_slug];
-      if (process.env.RESEND_API_KEY && pages.length && site) {
-        const { customerEmail, sendCustomer } = await import("@/lib/customer-email");
-        const { Resend } = await import("resend");
-        await sendCustomer(new Resend(process.env.RESEND_API_KEY), site.name, {
-          to: o.email, replyTo: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com", subject: `Your ${pages.length} new ${pages.length === 1 ? "page is" : "pages are"} live`,
-          html: customerEmail({ site: site.name, domain: site.domain, accent: site.accent, title: `Your new ${pages.length === 1 ? "page is" : "pages are"} live`,
-            intro: `<p>They stay up for 12 months. Changes you make on your first page reach these pages within the hour.</p>`, body: `<ul>${pages.map((p) => `<li><a href="${p.url}">${p.town}</a></li>`).join("")}</ul>` }),
-        }).catch(() => null);
-      }
-    }
+    const { publishTownOrder, hideExtraTowns } = await import("@/lib/extra-towns");
+    if (action === "publish" && o.status === "paid") await publishTownOrder(o);
     if (action === "decline" && (o.status === "paid" || o.status === "published") && o.stripe_session) {
       const s = await fetch(`https://api.stripe.com/v1/checkout/sessions/${o.stripe_session}`, { headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` } }).then((r) => r.json());
       if (!s.payment_intent) throw new Error("Stripe did not return this payment; nothing was refunded or hidden.");

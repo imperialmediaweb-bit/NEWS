@@ -47,6 +47,8 @@ export async function sendOwnerWelcome(siteSlug: string, businessId: number) {
     const ds = full ? await draftSite(full) : null;
     if (ds) preview = `https://${site.domain}/b/${ds.slug}?t=${token}`;
   } catch { /* the owner can still build it from the dashboard */ }
+  const { rows: asked } = await pool.query(`SELECT data->>'more_towns' AS t FROM business_claims WHERE business_id = $1 AND lower(email) = lower($2) ORDER BY id DESC LIMIT 1`, [businessId, b.owner_email]);
+  const towns = String(asked[0]?.t || "").split("\n").filter(Boolean);
   const { welcomeHtml } = await import("@/lib/welcome-email");
   const { guideFor } = await import("@/lib/city-guides");
   const { slugOf } = await import("@/lib/topic-page");
@@ -56,6 +58,7 @@ export async function sendOwnerWelcome(siteSlug: string, businessId: number) {
     from: `${site.name} <contact@alabama-express.com>`, to: b.owner_email, replyTo: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
     subject: `${b.name} is live: add your free coupon`.slice(0, 180),
     html: welcomeHtml({
+      towns,
       site, name: b.name, city: b.city, slug: b.slug, dash, preview,
       guide: g?.published ? { name: g.name, slug: g.slug } : null,
       postal: process.env.NEWSLETTER_POSTAL_ADDRESS, unsub: `https://${site.domain}/api/directory/unsubscribe?b=${businessId}&s=${optoutSig(businessId)}`,

@@ -1,3 +1,4 @@
+import { townPrice, usdWhole } from "@/lib/town-packs";
 import type { SiteConfig } from "@/config/site-config";
 import { ownerOffers } from "@/lib/owner-offers";
 import { expressCodes } from "@/lib/deal-express";
@@ -8,13 +9,14 @@ import { expressCodes } from "@/lib/deal-express";
  * Drawings are in public/email; everything still reads with images switched off.
  */
 type Input = {
+  /** other locations and towns asked for at sign-up, "Miami, FL @ 12 Bay St" */ towns?: string[];
   site: SiteConfig; name: string; city: string; slug: string; dash: string; preview: string | null;
   guide?: { name: string; slug: string } | null; postal?: string; unsub?: string;
 };
 const e = (x: string) => String(x).replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]!);
 const INK = "#1d2430", SOFT = "#4a5160", SERIF = "Georgia,'Times New Roman',serif";
 
-export function welcomeHtml({ site, name, city, slug, dash, preview, guide, postal, unsub }: Input) {
+export function welcomeHtml({ site, name, city, slug, dash, preview, guide, postal, unsub, towns = [] }: Input) {
   const d = `https://${site.domain}`, acc = site.accent || "#b91c1c";
   const page = `${d}/directory/listing/${slug}`, coupon = `${d}/directory/deal?b=${slug}`;
   const h = (t: string) => `<h2 style="font-family:${SERIF};font-size:24px;line-height:1.25;margin:34px 0 6px;color:${INK}">${t}</h2>`;
@@ -43,6 +45,10 @@ export function welcomeHtml({ site, name, city, slug, dash, preview, guide, post
 <p style="margin:10px 0 18px;text-align:center;font-size:15px;color:${SOFT}">Example. You decide the discount: 10%, 15% or 25%.</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${acc}" style="background:${acc};border-radius:10px"><a href="${coupon}" style="display:block;padding:18px 12px;color:#ffffff;text-decoration:none;font-weight:bold;font-size:20px">Make my free coupon</a></td></tr></table>
 <p style="margin:10px 0 0;text-align:center;font-size:14px;color:${SOFT}">Use this same email address, then confirm by link.</p>
+${towns.length ? `${h(`Your other ${towns.length === 1 ? "location" : `${towns.length} locations and towns`}`)}
+<p style="margin:0 0 12px">${e(towns.map((t) => t.replace(" @ ", ": ")).join("; "))}</p>
+<p style="margin:0 0 14px">You asked for these too. Your first page is free. ${towns.length === 1 ? "This one is" : "These are"} <b>${usdWhole(townPrice(towns.length).cents)}</b> for 12 months, paid once.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="border:3px solid ${INK};border-radius:10px"><a href="${d}/directory/towns?b=${slug}&amp;towns=${encodeURIComponent(towns.join("|"))}" style="display:block;padding:14px 12px;color:${INK};text-decoration:none;font-weight:bold;font-size:18px">Add ${towns.length === 1 ? "it" : "them"}</a></td></tr></table>` : ""}
 ${h("Free for your shop")}
 ${table([
     offer("diploma", `${d}/directory/certificate/${slug}`, "Your certificate", "Free", "", "Print it and hang it on your wall."),

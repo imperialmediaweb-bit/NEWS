@@ -18,7 +18,7 @@ export function ownerOffers(o: { base: string; slug: string; city: string; accou
     ] },
     { title: "Get more customers", items: [
       { img: "spotlight", href: join, title: "Business Spotlight", price: usd("spotlight"), per: "once", text: `Top of the ${o.city} list for 12 months.` },
-      { img: "towns", href: `${o.base}/directory/towns?b=${o.slug}`, title: "More towns", price: usdWhole(TOWN_PACKS[0].cents), per: "a town", text: `Your page in other towns you serve, 12 months. 5 for ${usdWhole(TOWN_PACKS[1].cents)}.` },
+      { img: "towns", href: `${o.base}/directory/towns?b=${o.slug}`, title: "More locations and towns", price: usdWhole(TOWN_PACKS[0].cents), per: "each", text: `A page for each, 12 months. 5 for ${usdWhole(TOWN_PACKS[1].cents)}.` },
       { img: "home", href: join, title: "Spotlight and homepage", price: usd("spotlight_home"), per: "once", text: "Also 7 days on our homepage." },
       { img: "pack", href: join, title: "Complete package", price: usd("spotlight_bundle"), per: "once", text: "Spotlight, homepage, plaque, coupon." },
       { img: "banner", href: `${o.base}/directory/banner?b=${o.slug}`, title: "Banner", price: usd("dir_banner_3"), per: "3 days", text: `Or 7 days for ${usd("dir_banner_7")}.` },

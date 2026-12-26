@@ -1,5 +1,7 @@
 "use client";
 
+import TownPicker from "@/components/directory/TownPicker";
+import { townPrice, usdWhole } from "@/lib/town-packs";
 import { useState } from "react";
 import { DIR_CATEGORIES } from "@/lib/directory-categories";
 
@@ -15,7 +17,7 @@ const KEYS = ["name", "category", "city", "address", "zip", "phone", "website", 
  *     Spotlight, the profile article. The owner checks everything.
  *  3. Choose Free, Spotlight ($49) or Spotlight + Homepage ($149), then pay.
  */
-export default function JoinForm({ siteName, state, cities, initial, prices }: { siteName: string; state: string; cities: string[]; initial: (Fields & { slug: string }) | null; prices: { bundle?: string; save?: string; spotlight: string; home: string } }) {
+export default function JoinForm({ siteName, state, cities, initial, prices, st, states }: { st: string; states: { st: string; name: string }[]; siteName: string; state: string; cities: string[]; initial: (Fields & { slug: string }) | null; prices: { bundle?: string; save?: string; spotlight: string; home: string } }) {
   const [f, setF] = useState<Fields>(() => Object.fromEntries(KEYS.map((k) => [k, initial?.[k] || ""])));
   const [claimSlug, setClaimSlug] = useState<string | null>(initial?.slug || null);
   const [matches, setMatches] = useState<Match[] | null>(null);
@@ -25,8 +27,10 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
   const [title, setTitle] = useState("");
   const [article, setArticle] = useState("");
   const [tier, setTier] = useState<"free" | "spotlight" | "spotlight_home" | "spotlight_bundle">("spotlight");
+  const [towns, setTowns] = useState<string[]>([]);
+  const [townDraft, setTownDraft] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; link?: { label: string; href: string } } | null>(null);
   const [reviewHref, setReviewHref] = useState<string | null>(null);
   const [joined, setJoined] = useState(false);
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -53,11 +57,14 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
     setMsg({ ok: true, text: "Done. Read it and change anything that isn't exactly right." });
   }
   async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault(); setBusy(true); setMsg(null);
+    e.preventDefault(); setMsg(null);
+    if (townDraft) { setMsg({ ok: false, text: "You typed another town in step 3. Press “Add this town”, or clear it." }); return; }
+    setBusy(true);
     const data = new FormData(e.currentTarget);
     for (const k of KEYS) data.set(k, f[k] || "");
     data.set("mode", claimSlug ? "claim" : "new");
     if (claimSlug) data.set("business_slug", claimSlug);
+    data.set("more_towns", towns.join("\n"));
     data.set("tier", tier); data.set("article_title", title); data.set("article", article);
     // where the owner came from: the first page of this visit and its referrer, plus this page's referrer
     try {
@@ -67,8 +74,8 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
     const r = await fetch("/api/directory/submit", { method: "POST", body: data }).then(async (x) => ({ ok: x.ok, j: await x.json() })).catch(() => null);
     if (r?.ok && r.j.url) { window.location.href = r.j.url; return; }
     setBusy(false);
-    if (r?.ok && r.j.review) { setMsg({ ok: true, text: `Thank you! ${siteName} will check your listing within one business day and email you when it's live.` }); setJoined(true); if (r.j.testimonial) setReviewHref(r.j.testimonial); return; }
-    setMsg({ ok: false, text: r?.j?.error || "Something went wrong. Nothing was charged." });
+    if (r?.ok && r.j.review) { setMsg({ ok: true, text: `Thank you! ${siteName} will check your listing within one business day and email you when it's live.${towns.length ? ` The same email has the link to add your other ${towns.length} for ${usdWhole(townPrice(towns.length).cents)}. You pay nothing until then.` : ""}` }); setJoined(true); if (r.j.testimonial) setReviewHref(r.j.testimonial); return; }
+    setMsg({ ok: false, text: r?.j?.error || "Something went wrong. Nothing was charged.", link: r?.j?.link });
   }
 
   const field = "mt-1 w-full rounded-xl border border-gray-300 bg-white px-3.5 py-3 text-[16px] transition focus:border-gray-900 focus:outline-none focus:ring-4 focus:ring-gray-900/10";
@@ -132,7 +139,16 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
       </section>
 
       <section className="mt-8 border-t border-gray-200 pt-8">
-        <h2 className="text-[20px] font-black">3. Choose your plan</h2>
+        <h2 className="text-[20px] font-black">3. Do you have other locations or serve other towns?</h2>
+        <p className="mt-1 text-[16px] text-gray-700">One page is free. Every other location or town is a paid page. Add them now and pay only after your free page is live.</p>
+        <details className="mt-3">
+          <summary className="w-fit cursor-pointer rounded-xl border-[3px] border-gray-900 px-5 py-3 text-[17px] font-black">Yes, add them{towns.length ? ` (${towns.length})` : ""}</summary>
+          <div className="mt-5"><TownPicker value={towns} onChange={setTowns} st={st} states={states} ink="#1d2430" onDraft={setTownDraft} /></div>
+        </details>
+      </section>
+
+      <section className="mt-8 border-t border-gray-200 pt-8">
+        <h2 className="text-[20px] font-black">4. Choose your plan</h2>
         <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {plans.map((p) => (
             <button type="button" key={p.id} onClick={() => setTier(p.id)} aria-pressed={tier === p.id} className={`relative border-2 p-4 text-left transition ${tier === p.id ? "border-gray-900 bg-gray-50 shadow-md" : "border-gray-200 hover:border-gray-400"}`}>
@@ -153,7 +169,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
       </section>
 
       <section className="mt-8 border-t border-gray-200 pt-8">
-        <h2 className="text-[20px] font-black">4. About you</h2>
+        <h2 className="text-[20px] font-black">5. About you</h2>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           <label className="text-[14px] font-bold">Your name<input name="owner_name" required maxLength={120} className={field} /></label>
           <label className="text-[14px] font-bold">Your email<input name="owner_email" type="email" required maxLength={200} className={field} /></label>
@@ -164,7 +180,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices }: {
           <input type="checkbox" name="consent" required className="mt-1" />
           <span>I own or manage this business, the details are true, and I understand {tier === "free" ? "the listing is checked before it goes live" : `Spotlight is a one-time payment of ${tier === "spotlight" ? prices.spotlight : tier === "spotlight_bundle" ? prices.bundle : prices.home}, the article is labelled as sponsored and goes live within 24 hours unless ${siteName} declines it (full refund)`}. I agree to the <a href="/directory/terms" target="_blank" className="underline">directory terms</a>.</span>
         </label>
-        {msg && <p className={`mt-4 p-3 text-[14.5px] font-semibold ${msg.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"}`}>{msg.text}</p>}
+        {msg && <p className={`mt-4 p-3 text-[14.5px] font-semibold ${msg.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"}`}>{msg.text}{msg.link && <a href={msg.link.href} className="mt-3 block w-fit rounded-xl bg-gray-900 px-5 py-3 text-[16px] font-black text-white">{msg.link.label}</a>}</p>}
         {joined && reviewHref && (
           <a href={reviewHref} className="mt-4 block rounded-2xl border-2 border-gray-900 bg-amber-50 p-4 text-[15px] hover:bg-amber-100">
             <b className="block text-[17px]">★ How was listing with us?</b>

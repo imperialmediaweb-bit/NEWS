@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import pool from "@/lib/db";
+import { MAX_TOWNS, parseTown, townLine } from "@/lib/town-packs";
 import { getSiteByDomain } from "@/config/sites";
 import { r2Put, r2Ready, r2Url } from "@/lib/r2";
 import { slugOf } from "@/lib/topic-page";
@@ -45,7 +46,19 @@ export async function POST(req: NextRequest) {
   const banned = bannedReason(d.name, d.description, clean(f.get("article"), 6000), d.website);
   if (banned) return NextResponse.json({ error: `We can't list businesses related to ${banned}. Nothing was charged.` }, { status: 400 });
 
+  // other locations and towns they asked for: kept with the request; the welcome email carries the link to pay for them
+  const { siteOfState } = await import("@/lib/extra-towns");
+  const more = String(f.get("more_towns") || "").slice(0, 6000).split("\n").map((x) => parseTown(x)).filter((t) => t && siteOfState(t.st)).slice(0, MAX_TOWNS).map((t) => townLine(t!));
+  if (more.length) d.more_towns = Array.from(new Set(more)).join("\n");
+
   await dirSchema();
+  // one free page per business; other locations and towns are paid (src/lib/one-free-page.ts)
+  if (mode === "new" && tier === "free") {
+    const { firstPageOf, oneFreeMessage } = await import("@/lib/one-free-page");
+    const asked = { name: d.name, city: d.city, address: d.address, phone: d.phone, website: d.website };
+    const first = await firstPageOf(asked).catch((e) => { console.error("[one-free-page]", e); return null; });
+    if (first) return NextResponse.json(oneFreeMessage(asked, first, site), { status: 409 });
+  }
   const photo = f.get("photo");
   if (photo && typeof photo !== "string" && photo.size > 0) {
     if (photo.size > 8 * 1024 * 1024 || !/^image\/(jpeg|png|webp)$/i.test(photo.type)) return NextResponse.json({ error: "The photo must be JPG, PNG or WebP, up to 8 MB." }, { status: 400 });
