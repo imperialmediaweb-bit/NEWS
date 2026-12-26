@@ -4,12 +4,12 @@ import { expressCodes } from "@/lib/deal-express";
 
 /**
  * The first email a business owner gets once the listing is live: the free coupon first, then the
- * dashboard, the city guide (only where one exists) and a few paid offers, with today's prices.
+ * dashboard and a few paid offers, with today's prices; one line about the city guide where there is one.
  * Drawings are in public/email; everything still reads with images switched off.
  */
 type Input = {
   site: SiteConfig; name: string; city: string; slug: string; dash: string; preview: string | null;
-  guide?: { name: string; slug: string; hunt: boolean } | null; postal?: string; unsub?: string;
+  guide?: { name: string; slug: string } | null; postal?: string; unsub?: string;
 };
 const e = (x: string) => String(x).replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]!);
 const usd = (p: keyof typeof PRODUCTS) => `$${(PRODUCTS[p].cents / 100).toFixed(0)}`;
@@ -45,13 +45,6 @@ export function welcomeHtml({ site, name, city, slug, dash, preview, guide, post
 <p style="margin:10px 0 0;text-align:center;font-size:14px;color:${SOFT}">Use this same email address, then confirm by link.</p>
 <p style="margin:22px 0 0;text-align:center;font-size:16px"><a href="${dash}" style="color:${INK};font-weight:bold">Edit my page or answer customers</a></p>
 <p style="margin:4px 0 0;text-align:center;font-size:14px;color:${SOFT}">Link expired? <a href="${d}/directory/owner" style="color:${SOFT}">Get a new one</a></p>
-${guide ? `${h(`Be in our ${e(guide.name)} guide`)}
-<p style="margin:0"><a href="${d}/guide/${guide.slug}" style="color:${INK}">See the guide</a> for visitors and locals.</p>
-${table([
-    ...(guide.hunt ? [offer("coin", `${d}/guide/${guide.slug}/advertise?spot=stop`, "Coin hunt stop", usd("guide_stop"), "a month", "Players come to you for a coin.")] : []),
-    offer("banner", `${d}/guide/${guide.slug}/advertise`, "Banner", usd("guide_banner_3"), "3 days", `Or 7 days for ${usd("guide_banner_7")}.`),
-    offer("sponsor", `${d}/guide/${guide.slug}/advertise?spot=sponsor`, "Guide sponsor", usd("guide_sponsor"), "a month", "Only one business at a time."),
-  ])}` : ""}
 ${h("Want more customers?")}
 ${table([
     offer("spotlight", join, "Business Spotlight", usd("spotlight"), "once", `Top of the ${e(city)} list for 12 months.`),
@@ -59,6 +52,7 @@ ${table([
     offer("site", preview || dash, "Your own website", "$29", "a month", "The preview is free."),
     offer("pack", join, "Complete package", usd("spotlight_bundle"), "once", "Spotlight, homepage, plaque, coupon."),
   ])}
+${guide ? `<p style="margin:20px 0 0;text-align:center">New: our <a href="${d}/guide/${guide.slug}" style="color:${INK}">${e(guide.name)} guide</a> for visitors and locals.</p>` : ""}
 <p style="margin:20px 0 0;text-align:center"><a href="${d}/directory/for-owners" style="color:${INK};font-weight:bold">See everything</a> or reply to this email.</p>
 ${postal ? `<p style="margin:30px 0 0;text-align:center;font-size:12px;color:#666666">${e(site.name)}, ${e(postal)}<br>You get this because ${e(name)} was listed in our business guide with this email address.${unsub ? ` <a href="${unsub}" style="color:#666666">Unsubscribe</a>` : ""}</p>` : ""}
 </div></div>`;

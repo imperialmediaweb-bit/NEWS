@@ -57,7 +57,7 @@ export async function sendOwnerWelcome(siteSlug: string, businessId: number) {
     subject: `${b.name} is live: add your free coupon`.slice(0, 180),
     html: welcomeHtml({
       site, name: b.name, city: b.city, slug: b.slug, dash, preview,
-      guide: g?.published ? { name: g.name, slug: g.slug, hunt: !!g.landmarks } : null,
+      guide: g?.published ? { name: g.name, slug: g.slug } : null,
       postal: process.env.NEWSLETTER_POSTAL_ADDRESS, unsub: `https://${site.domain}/api/directory/unsubscribe?b=${businessId}&s=${optoutSig(businessId)}`,
     }),
   }).catch(() => null);
