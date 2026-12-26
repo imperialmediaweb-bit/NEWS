@@ -19,7 +19,7 @@ import { rejectSender } from "@/lib/reject-sender";
 const digits = (v: unknown) => String(v || "").replace(/\D/g, "").slice(-10);
 const hostOf = (u: unknown) => { try { return new URL(String(u)).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; } };
 
-async function websiteConfirms(website: string, phone: string, name: string): Promise<boolean> {
+export async function websiteConfirms(website: string, phone: string, name: string): Promise<boolean> {
   if (!website) return false;
   try {
     const r = await fetch(website, { headers: { "User-Agent": "Mozilla/5.0 (compatible; ExpressDirectory/1.0)" }, signal: AbortSignal.timeout(10000), redirect: "follow" });

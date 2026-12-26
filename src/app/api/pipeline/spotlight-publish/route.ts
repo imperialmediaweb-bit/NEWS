@@ -24,6 +24,8 @@ export async function GET(req: NextRequest) {
   await ensurePaidTable();
   // listings and claims that check out are approved; repeats are dropped
   const review = await autoReviewClaims().catch((e) => ({ error: String(e) }));
+  // businesses that asked for many towns: one page free, one email with the price of the others
+  const offers = await (await import("@/lib/town-offers")).townOffersTick().catch((e) => ({ error: String(e) }));
   // monthly articles for live websites are written first, then everything due goes live
   const written = await writeMonthlyArticles().catch(() => 0);
   const published = await autoPublishSpotlights();
@@ -57,5 +59,5 @@ export async function GET(req: NextRequest) {
   const businessOfWeek = await publishBusinessOfWeek().catch(() => 0);
   // the nationwide offer now rides in the 'it's live' email; no separate email
   const upgradeOffers = 0;
-  return NextResponse.json({ review, written, published, reports, followups, monthly, invites, indexed, deliveryReports, upgradeOffers, agencyReminders, cartReminders, dataStories, nominees, alerts, assistant, businessOfWeek });
+  return NextResponse.json({ offers, review, written, published, reports, followups, monthly, invites, indexed, deliveryReports, upgradeOffers, agencyReminders, cartReminders, dataStories, nominees, alerts, assistant, businessOfWeek });
 }

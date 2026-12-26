@@ -55,6 +55,23 @@ export async function GET(req: NextRequest) {
     await pool.query(`UPDATE businesses SET status = 'hidden', updated_at = now() WHERE id = ANY($1::int[]) AND status = 'pending'`, [rows.map((r) => r.business_id)]);
     return NextResponse.json({ rejected: rows });
   }
+  // detail=468,469: what those waiting requests say (read-only), with the page the sender already has, if any
+  if (p.get("detail")) {
+    const { offerSchema } = await import("@/lib/town-offers");
+    await offerSchema();
+    const { rows } = await pool.query(
+      `SELECT c.id, c.status, c.site_slug, c.email, c.offer_of, c.offer_note, c.reviewed_by, b.status AS biz_status, b.slug, c.data->>'name' AS name, c.data->>'city' AS city, c.data->>'address' AS address, c.data->>'phone' AS phone, c.data->>'website' AS website, left(c.data->>'description', 160) AS about, c.data->>'more_towns' AS more_towns,
+              (SELECT string_agg(o.site_slug || '/' || o.slug, ', ') FROM businesses o WHERE lower(o.owner_email) = lower(c.email) AND o.claimed AND o.status = 'active') AS has
+         FROM business_claims c JOIN businesses b ON b.id = c.business_id WHERE c.id = ANY($1::int[]) ORDER BY c.id`, [p.get("detail")!.split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 300)]);
+    return NextResponse.json({ rows });
+  }
+  // offer=468:469,470: the first request gets the free page, the others become its paid towns (one email, sent by the half-hour run)
+  if (p.get("offer")) {
+    const [first, rest = ""] = p.get("offer")!.split(":");
+    if (!/^\d+$/.test(first)) return NextResponse.json({ error: "offer=first:other,other" }, { status: 400 });
+    const { pickOffer } = await import("@/lib/town-offers");
+    return NextResponse.json({ marked: await pickOffer(Number(first), rest.split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 60)) });
+  }
   // queue=1: read-only picture of the requests waiting for approval, oldest first
   if (p.get("queue") === "1") {
     const { rows } = await pool.query(
