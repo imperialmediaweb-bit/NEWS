@@ -180,45 +180,27 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                     <p className="text-[14px] text-gray-500">{cat?.icon} {cat?.name} · {b.city}{isSpotlight(b as never) ? " · ★ Business Spotlight" : ""}</p>
                   </div>
                 </div>
-                <div className="mt-5 grid grid-cols-2 gap-2.5 md:grid-cols-4">
+                <a href="#edit" className="mt-5 block rounded-2xl px-5 py-4 text-center text-[18px] font-black text-white" style={{ background: acc }}>Edit my page</a>
+                <div className="mt-2.5 grid grid-cols-2 gap-2.5 md:grid-cols-4">
                   {([["👀", "View my page", `/directory/listing/${b.slug}`], ["🏷️", "Post a free coupon", `/directory/deal?b=${b.slug}`], ["⭐", "Ask for reviews", `/directory/listing/${b.slug}#review`], ["📈", `${Number((stats as Record<string, number>)?.view || 0)} page views`, "#grow"]] as [string, string, string][]).map(([i, t, h]) => (
                     <a key={t} href={h} className="flex items-center gap-2.5 rounded-2xl bg-[#f6f5f1] px-3.5 py-3 text-[14px] font-bold text-gray-900 transition hover:-translate-y-0.5 hover:shadow-sm"><span className="text-[20px]">{i}</span>{t}</a>
                   ))}
                 </div>
               </div>
-              <OfferBoard slug={String(b.slug)} city={String(b.city)} acc={acc} articleUsed={rewards[b.id as number]?.status === "approved" && !!rewards[b.id as number]?.used_order} />
-              {(() => {
-                const bb = b as unknown as { description?: string | null; photo_url?: string | null; logo_url?: string | null; hours?: string | null; website?: string | null; phone?: string | null };
-                const edit = `/directory/join?b=${b.slug}`;
-                return <Completeness acc={acc} ink={ink} steps={[
-                  { label: "Write a full description", done: (bb.description || "").length >= 120, href: edit },
-                  { label: "Add a photo", done: !!bb.photo_url, href: edit },
-                  { label: "Upload your logo", done: !!bb.logo_url, href: `#logo-${b.id}` },
-                  { label: "Add your opening hours", done: !!bb.hours, href: edit },
-                  { label: "Add your website and phone", done: !!bb.website && !!bb.phone, href: edit },
-                  { label: "Get your first review", done: reviews.length >= 1, href: `/directory/listing/${b.slug}#review` },
-                  { label: "Reach 3 reviews", done: reviews.length >= 3, href: `/directory/listing/${b.slug}#review` },
-                  { label: "Post a coupon (free with an EXPRESS code)", done: coupon, href: `/directory/deal?b=${b.slug}` },
-                  { label: "Business Spotlight: top of your field + profile article", done: isSpotlight(b as never), href: edit, paid: "$49" },
-                ]} />;
-              })()}
-              {rcPhase() === "open" && (() => {
-                const link = voteLink(site.domain, b as unknown as { city_slug: string; category: string; slug: string });
-                const msg = `We're nominated for ${site.name} Readers' Choice ${RC_YEAR}! If you like working with us, please vote for ${String(b.name)} here: ${link}`;
-                return (
-                  <div className="mt-3 rounded-xl bg-amber-50 p-5 ring-1 ring-amber-200">
-                    <p className="text-[17px] font-black">🏆 You&apos;re nominated: Readers&apos; Choice {RC_YEAR}</p>
-                    <p className="mt-1 text-[14.5px] text-gray-700">Readers vote for the best {cat?.name.toLowerCase()} in {String(b.city)} until {rcDate(RC_CLOSES)}. Share your vote link with customers; the winner is announced {rcDate(RC_RESULTS)}.</p>
-                    <input readOnly value={link} className="mt-3 w-full rounded border border-amber-300 bg-white px-3 py-2 text-[13.5px]" />
-                    <p className="mt-3 flex flex-wrap gap-2 text-[14px] font-bold">
-                      <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`} target="_blank" rel="noopener" className="rounded bg-[#1877f2] px-3 py-1.5 text-white">Share on Facebook</a>
-                      <a href={`mailto:?subject=${encodeURIComponent(`Vote for ${String(b.name)}`)}&body=${encodeURIComponent(msg)}`} className="rounded bg-gray-900 px-3 py-1.5 text-white">Email customers</a>
-                      <a href={`sms:?&body=${encodeURIComponent(msg)}`} className="rounded bg-green-700 px-3 py-1.5 text-white">Text customers</a>
-                    </p>
-                  </div>
-                );
-              })()}
-              <div className="mt-5 space-y-3">
+              <div className="mt-6 space-y-3">
+              <h3 className="pf-display text-[23px] font-black leading-tight">Manage your business</h3>
+              <Drawer icon="✏️" title="Edit my page">
+              <div id="edit" className="scroll-mt-20" />
+              <a href={`/directory/join?b=${b.slug}`} className="inline-block rounded-full px-5 py-3 text-[15px] font-black text-white" style={{ background: acc }}>Edit my details</a>
+              <div id={`logo-${b.id}`} className="scroll-mt-24" />
+              <LogoUpload token={searchParams.t!} businessId={b.id as number} current={(b as unknown as { logo_url?: string | null }).logo_url || null} acc={acc} />
+              <BadgePicker token={searchParams.t!} businessId={b.id as number} current={(b as unknown as { badges?: string[] | null }).badges || []} />
+              <EventForm token={searchParams.t!} businessId={b.id as number} events={eventsOf[b.id as number] || []} />
+              <ProEditor token={searchParams.t!} businessId={b.id as number} initial={(b as unknown as { profile?: Profile | null }).profile || null}
+                active={(b as unknown as { pro_status?: string }).pro_status === "active" || (!!bsite && isLive(bsite))} acc={acc} />
+              <PhotoPack token={searchParams.t!} businessId={b.id as number} name={String(b.name)} line={`${cat?.name || ""} · ${b.city}, ${site.stateAbbr}`} siteName={site.name} domain={site.domain} acc={acc}
+                rating={Number(b.rating_count) > 0 ? `★ ${(Number(b.rating_sum) / Number(b.rating_count)).toFixed(1)} · ${b.rating_count} reviews` : ""} status={packs[b.id as number]} />
+              </Drawer>
               <Drawer icon="⭐" title={`Reviews and messages (${reviews.length + leads.length})`}>
               {(questions.length > 0 || leads.length > 0) && (
                 <div className="mt-5 grid gap-5 md:grid-cols-2">
@@ -244,17 +226,6 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                   )) : <p className="mt-2 text-[15px] text-gray-600">No reviews yet. Print your free QR sign and ask happy customers to scan it.</p>}
                 </div>
               <ReviewLinkBox url={`https://${site.domain}/directory/listing/${b.slug}#review`} name={String(b.name)} />
-              </Drawer>
-              <Drawer icon="✏️" title="Edit my page">
-              <a href={`/directory/join?b=${b.slug}`} className="inline-block rounded-full px-5 py-3 text-[15px] font-black text-white" style={{ background: acc }}>Edit my details</a>
-              <div id={`logo-${b.id}`} className="scroll-mt-24" />
-              <LogoUpload token={searchParams.t!} businessId={b.id as number} current={(b as unknown as { logo_url?: string | null }).logo_url || null} acc={acc} />
-              <BadgePicker token={searchParams.t!} businessId={b.id as number} current={(b as unknown as { badges?: string[] | null }).badges || []} />
-              <EventForm token={searchParams.t!} businessId={b.id as number} events={eventsOf[b.id as number] || []} />
-              <ProEditor token={searchParams.t!} businessId={b.id as number} initial={(b as unknown as { profile?: Profile | null }).profile || null}
-                active={(b as unknown as { pro_status?: string }).pro_status === "active" || (!!bsite && isLive(bsite))} acc={acc} />
-              <PhotoPack token={searchParams.t!} businessId={b.id as number} name={String(b.name)} line={`${cat?.name || ""} · ${b.city}, ${site.stateAbbr}`} siteName={site.name} domain={site.domain} acc={acc}
-                rating={Number(b.rating_count) > 0 ? `★ ${(Number(b.rating_sum) / Number(b.rating_count)).toFixed(1)} · ${b.rating_count} reviews` : ""} status={packs[b.id as number]} />
               </Drawer>
               <Drawer icon="🖨️" title="Print and share">
               <div id="kit" className="scroll-mt-20" />
@@ -339,6 +310,38 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
               </a>
               </Drawer>
               </div>
+              <OfferBoard slug={String(b.slug)} city={String(b.city)} acc={acc} articleUsed={rewards[b.id as number]?.status === "approved" && !!rewards[b.id as number]?.used_order} />
+              {(() => {
+                const bb = b as unknown as { description?: string | null; photo_url?: string | null; logo_url?: string | null; hours?: string | null; website?: string | null; phone?: string | null };
+                const edit = `/directory/join?b=${b.slug}`;
+                return <Completeness acc={acc} ink={ink} steps={[
+                  { label: "Write a full description", done: (bb.description || "").length >= 120, href: edit },
+                  { label: "Add a photo", done: !!bb.photo_url, href: edit },
+                  { label: "Upload your logo", done: !!bb.logo_url, href: `#logo-${b.id}` },
+                  { label: "Add your opening hours", done: !!bb.hours, href: edit },
+                  { label: "Add your website and phone", done: !!bb.website && !!bb.phone, href: edit },
+                  { label: "Get your first review", done: reviews.length >= 1, href: `/directory/listing/${b.slug}#review` },
+                  { label: "Reach 3 reviews", done: reviews.length >= 3, href: `/directory/listing/${b.slug}#review` },
+                  { label: "Post a coupon (free with an EXPRESS code)", done: coupon, href: `/directory/deal?b=${b.slug}` },
+                  { label: "Business Spotlight: top of your field + profile article", done: isSpotlight(b as never), href: edit, paid: "$49" },
+                ]} />;
+              })()}
+              {rcPhase() === "open" && (() => {
+                const link = voteLink(site.domain, b as unknown as { city_slug: string; category: string; slug: string });
+                const msg = `We're nominated for ${site.name} Readers' Choice ${RC_YEAR}! If you like working with us, please vote for ${String(b.name)} here: ${link}`;
+                return (
+                  <div className="mt-3 rounded-xl bg-amber-50 p-5 ring-1 ring-amber-200">
+                    <p className="text-[17px] font-black">🏆 You&apos;re nominated: Readers&apos; Choice {RC_YEAR}</p>
+                    <p className="mt-1 text-[14.5px] text-gray-700">Readers vote for the best {cat?.name.toLowerCase()} in {String(b.city)} until {rcDate(RC_CLOSES)}. Share your vote link with customers; the winner is announced {rcDate(RC_RESULTS)}.</p>
+                    <input readOnly value={link} className="mt-3 w-full rounded border border-amber-300 bg-white px-3 py-2 text-[13.5px]" />
+                    <p className="mt-3 flex flex-wrap gap-2 text-[14px] font-bold">
+                      <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`} target="_blank" rel="noopener" className="rounded bg-[#1877f2] px-3 py-1.5 text-white">Share on Facebook</a>
+                      <a href={`mailto:?subject=${encodeURIComponent(`Vote for ${String(b.name)}`)}&body=${encodeURIComponent(msg)}`} className="rounded bg-gray-900 px-3 py-1.5 text-white">Email customers</a>
+                      <a href={`sms:?&body=${encodeURIComponent(msg)}`} className="rounded bg-green-700 px-3 py-1.5 text-white">Text customers</a>
+                    </p>
+                  </div>
+                );
+              })()}
               <p className="mt-5 text-[14px]"><a href={`/directory/testimonial?b=${b.id}&s=${testimonialSig(Number(b.id))}`} className="text-gray-600 underline">Tell us how the guide works for you</a></p>
             </section>
           );
