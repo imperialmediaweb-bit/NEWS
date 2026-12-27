@@ -20,6 +20,6 @@ export async function POST(req: NextRequest) {
   if (!allowed(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const j = await req.json().catch(() => ({}));
   if (!sites[j.site]) return NextResponse.json({ error: "unknown site" }, { status: 400 });
-  void makeReel(j.site, Number(j.article) || undefined).then((r) => console.log("[reels]", JSON.stringify(r).slice(0, 400)), (e) => console.error("[reels]", e));
+  void makeReel(j.site, Number(j.article) || undefined).then((r) => { modelNote.last = `${j.site}: ${r.note.slice(0, 300)}`; console.log("[reels]", JSON.stringify(r).slice(0, 400)); }, (e) => console.error("[reels]", e));
   return NextResponse.json({ started: true });
 }

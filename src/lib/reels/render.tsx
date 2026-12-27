@@ -34,6 +34,7 @@ async function overlay(slug: string, say: string, mark?: string, cover?: string)
   const [f5, f8, f9] = await loadFonts();
   const logo = await readFile(path.join(process.cwd(), "public", "logos", `${slug}.svg`), "utf8");
   const box = (logo.match(/viewBox="([^"]+)"/)?.[1] || "0 0 560 168").split(/\s+/).map(Number);
+  const lh = Math.min(120, Math.round((330 * box[3]) / box[2]));
   const at = mark ? say.indexOf(mark) : -1;
   // each word is its own piece so the line can wrap; words inside the mark are yellow
   const words: { w: string; y: boolean }[] = []; let pos = 0;
@@ -41,11 +42,13 @@ async function overlay(slug: string, say: string, mark?: string, cover?: string)
   const img = new ImageResponse(
     (
       <div style={{ width: 1080, height: 1920, display: "flex", position: "relative", fontFamily: "Inter", color: "#fff", backgroundImage: "linear-gradient(180deg, rgba(0,0,0,.4) 0%, rgba(0,0,0,0) 16%, rgba(0,0,0,0) 45%, rgba(0,0,0,.72) 74%, rgba(0,0,0,.8) 100%)" }}>
-        <div style={{ position: "absolute", top: 150, left: 60, display: "flex", background: "#fff", padding: "18px 26px", borderRadius: 14 }}>
+        <div style={{ position: "absolute", top: 150, left: 60, display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
+        <div style={{ display: "flex", background: "#fff", padding: "18px 26px", borderRadius: 14 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img alt="" src={`data:image/svg+xml;base64,${Buffer.from(logo).toString("base64")}`} width={330} height={Math.round((330 * box[3]) / box[2])} />
+          <img alt="" src={`data:image/svg+xml;base64,${Buffer.from(logo).toString("base64")}`} width={Math.round((lh * box[2]) / box[3])} height={lh} />
         </div>
-        {cover ? <div style={{ position: "absolute", top: 330, left: 60, display: "flex", flexDirection: "column", background: sites[slug]?.accent || "#C74A26", padding: "20px 30px 26px", fontSize: coverLines(cover).some((x) => x.length > 13) ? 88 : coverLines(cover).length > 2 ? 104 : 120, fontWeight: 900, lineHeight: 1.02, letterSpacing: -3 }}>{coverLines(cover).map((x, i) => <span key={i}>{x}</span>)}</div> : null}
+        {cover ? <div style={{ marginTop: 34, display: "flex", flexDirection: "column", background: sites[slug]?.accent || "#C74A26", padding: "20px 30px 26px", fontSize: coverLines(cover).some((x) => x.length > 13) ? 88 : coverLines(cover).length > 2 ? 104 : 120, fontWeight: 900, lineHeight: 1.02, letterSpacing: -3 }}>{coverLines(cover).map((x, i) => <span key={i}>{x}</span>)}</div> : null}
+        </div>
         <div style={{ position: "absolute", left: 60, bottom: 470, width: 880, display: "flex", flexWrap: "wrap", fontSize: say.length > 95 ? 58 : 66, fontWeight: 800, lineHeight: 1.18, letterSpacing: -1 }}>
           {words.map((x, i) => <span key={i} style={{ marginRight: 17, color: x.y ? "#ffd45c" : "#fff", textShadow: "0 3px 12px rgba(0,0,0,.65)" }}>{x.w}</span>)}
         </div>

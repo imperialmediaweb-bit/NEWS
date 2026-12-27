@@ -6,13 +6,26 @@ export type Story = { id: number; title: string; summary: string | null; content
 export const plain = (html: string) => html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;|&#x27;|&rsquo;/g, "'").replace(/\s+/g, " ").trim();
 
 /** Which model answered last and what the others said; shown in the admin API. */
-export const modelNote = { used: "", failed: "" };
+export const modelNote = { used: "", failed: "", last: "" };
+
+/** The newest small model this account can use, so a retired one never stops the videos. */
+let newest: { at: number; id: string } | null = null;
+async function writerModel(key: string): Promise<string> {
+  if (process.env.REEL_MODEL) return process.env.REEL_MODEL;
+  if (newest && Date.now() - newest.at < 86400000) return newest.id;
+  const d = await fetch("https://api.openai.com/v1/models", { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(15000) }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+  const ver = (id: string) => Number(id.match(/^gpt-(\d+(?:\.\d+)?)-mini$/)?.[1] || 0);
+  const id = ((d?.data || []) as { id: string }[]).map((m) => m.id).filter((m) => ver(m) > 5).sort((a, b) => ver(b) - ver(a))[0];
+  if (!id) return "gpt-4o-mini";
+  newest = { at: Date.now(), id };
+  return id;
+}
 
 export async function askJson<T>(prompt: string, maxTokens = 4000): Promise<T> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) throw new Error("OPENAI_API_KEY not set");
   let last = "";
-  for (const model of [process.env.REEL_MODEL || "gpt-5-mini", "gpt-4o-mini"]) {
+  for (const model of Array.from(new Set([await writerModel(key), "gpt-4o-mini"]))) {
     try {
       const r = await fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST", signal: AbortSignal.timeout(90000), headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
@@ -61,6 +74,8 @@ export function problemsOf(s: ReelScript, article: string): string[] {
   for (const w of all.match(NUMBER_WORDS) || []) if (!low.includes(w.toLowerCase())) out.push(`"${w}" is not in the article; write figures as the article does`);
   for (const l of [...s.lines.map((x) => x.say), s.description]) for (const m of l.match(/(?<![.!?"“”:]\s)(?<=\s)[A-Z][a-z]{2,}/g) || []) if (!low.includes(m.toLowerCase()) && !(MONTH.test(m) && low.includes(m.slice(0, 3).toLowerCase() + "."))) out.push(`the name "${m}" is not in the article`);
   if (/\b(today|yesterday|tomorrow|tonight|this morning|breaking)\b/i.test(all.replace(/"[^"]*"|“[^”]*”/g, ""))) out.push("no today, yesterday, tomorrow, tonight or breaking");
+  if (s.lines.length && !/\?["”]?$/.test(s.lines[s.lines.length - 1].say)) out.push("the last line must be a question to the viewers");
+  if (/recent date|this initiative|this project aims|stay tuned|in conclusion/i.test(all)) out.push("empty filler such as \"on a recent date\" or \"this initiative\"; say something concrete or drop the line");
   if (/[—–]|#/.test(all)) out.push("no dashes or hashtags");
   return Array.from(new Set(out));
 }
@@ -71,7 +86,7 @@ export async function writeScript(paper: string, state: string, a: Story): Promi
   for (let i = 0; i < 4; i++) {
     const s = await askJson<ReelScript>(`Write the narration of a 35 to 45 second vertical news video for ${paper} (${state}).
 Use only facts in the article below. Do not add, guess, round, or strengthen anything. If the article credits a news outlet, agency or person for the report, one line must say so ("according to ...").
-Style: how a friendly local reporter talks. Each line is exactly one spoken sentence of 6 to 14 words, never two sentences. Leave out details that are not needed. The first line says what happened, where, and why it is surprising or matters. No hype, no greeting, no "in conclusion", no dashes. Write figures with digits. Name the day or date only as the article does. The last line asks viewers one easy question about their own experience and invites a comment; no line may ask for likes or shares.
+Style: how a friendly local reporter talks. Each line is exactly one spoken sentence of 6 to 14 words, never two sentences. Leave out details that are not needed. The first line says what happened, where, and why it is surprising or matters. No hype, no greeting, no "in conclusion", no dashes. Give the most striking detail of the story, then what it means for people who live there; do not read out a press release. Every line must add a new fact. Write figures with digits. Name the day or date only as the article does. The last line asks viewers one easy question about their own experience and invites a comment; no line may ask for likes or shares.
 "cover": 2 to 5 words shown big on the first picture, accurate and catchy, not misleading.
 "mark": 1 to 3 consecutive words copied exactly from the same line, to be highlighted.
 "photo": a 2 to 4 word search for a stock photo that fits that line: common objects, animals, places or weather, never a named person, company or brand, no text or numbers. Make the searches different from each other.
