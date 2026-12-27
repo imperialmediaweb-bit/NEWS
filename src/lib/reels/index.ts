@@ -26,9 +26,24 @@ export async function setSetting(key: string, value: string): Promise<void> {
 }
 export const reelSites = async () => (await setting("reels_sites", "florida-express,texas-express")).split(/[,\s]+/).filter((s) => sites[s]);
 
+/** One video at a time, whoever asks for it. */
+let line: Promise<unknown> = Promise.resolve();
+export function makeReel(slug: string, articleId?: number): Promise<{ ok: boolean; id?: number; note: string }> {
+  const job = line.then(() => make(slug, articleId));
+  line = job.catch(() => null);
+  return job;
+}
+
+/** A write that must not get lost when the database is busy for a moment. */
+async function save(sql: string, args: unknown[]): Promise<void> {
+  for (let i = 0; ; i++) try { await pool.query(sql, args); return; } catch (e) { if (i >= 4) throw e; await new Promise((r) => setTimeout(r, 5000 * (i + 1))); }
+}
+
+const cleanUp = () => pool.query(`UPDATE fb_reels SET status = 'failed', error = 'stopped halfway' WHERE status = 'making' AND created_at < now() - interval '30 minutes'`);
+
 /** Makes one video for a paper from its best recent story. */
-export async function makeReel(slug: string, articleId?: number): Promise<{ ok: boolean; id?: number; note: string }> {
-  await ensureReels();
+async function make(slug: string, articleId?: number): Promise<{ ok: boolean; id?: number; note: string }> {
+  await ensureReels(); await cleanUp();
   if (!r2Ready()) return { ok: false, note: "no video storage" };
   const site = sites[slug];
   const { rows } = await pool.query<Story>(
@@ -55,12 +70,12 @@ export async function makeReel(slug: string, articleId?: number): Promise<{ ok: 
       const v = await renderReel(slug, script, photos);
       const key = `reels/${slug}-${a.id}-${Date.now().toString(36)}`;
       await r2Put(`${key}.mp4`, v.mp4, "video/mp4"); await r2Put(`${key}.jpg`, v.cover, "image/jpeg");
-      await pool.query(`UPDATE fb_reels SET status = 'pending', script = $2, credits = $3, video_url = $4, cover_url = $5, seconds = $6 WHERE id = $1`,
+      await save(`UPDATE fb_reels SET status = 'pending', script = $2, credits = $3, video_url = $4, cover_url = $5, seconds = $6 WHERE id = $1`,
         [reel, JSON.stringify(script), Array.from(new Set(photos.flatMap((p) => (p ? [p.credit] : [])))).join(", "), r2Url(`${key}.mp4`), r2Url(`${key}.jpg`), v.seconds]);
       return { ok: true, id: reel, note: a.title };
     } catch (e) {
       const error = String(e).slice(0, 500); notes.push(`${a.id}: ${error}`);
-      await pool.query(`UPDATE fb_reels SET status = 'failed', error = $2 WHERE id = $1`, [reel, error]);
+      await save(`UPDATE fb_reels SET status = 'failed', error = $2 WHERE id = $1`, [reel, error]);
     }
   }
   return { ok: false, note: notes.join(" | ") || "no story good enough" };
@@ -113,7 +128,7 @@ export async function listReels(limit = 40): Promise<Reel[]> {
 export async function reelsTick(): Promise<unknown> {
   if ((await setting("reels_on", "0")) !== "1") return { off: true };
   await ensureReels();
-  await pool.query(`UPDATE fb_reels SET status = 'failed', error = 'stopped halfway' WHERE status = 'making' AND created_at < now() - interval '30 minutes'`);
+  await cleanUp();
   await pool.query(`UPDATE fb_reels SET status = 'check', error = 'stopped while posting' WHERE status = 'posting' AND created_at < now() - interval '30 minutes'`);
   const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(new Date()));
   const due = hour >= 22 || hour < 10 ? 0 : hour >= 16 ? 2 : 1;
