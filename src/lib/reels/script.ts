@@ -71,7 +71,7 @@ export function problemsOf(s: ReelScript, article: string): string[] {
   if (words < 35 || words > 66) out.push(`the narration has ${words} words; use 45 to 60`);
   for (const l of s.lines) if (l.say.length > 125) out.push(`this line has ${l.say.split(" ").length} words, cut it to 14 or fewer: "${l.say}"`);
   for (const n of nums(all)) if (!have.has(n)) out.push(`the number ${n} is not in the article`);
-  if (nums(said).length > 4) out.push(`the narration has ${nums(said).length} figures; keep the 3 most important`);
+  if (nums(said).length > 5) out.push(`the narration has ${nums(said).length} figures (${nums(said).join(", ")}); keep at most 3 of them, a date counts too, and tell the rest in words without figures`);
   for (const w of all.match(NUMBER_WORDS) || []) if (!low.includes(w.toLowerCase())) out.push(`"${w}" is not in the article; write figures as the article does`);
   for (const l of [...s.lines.map((x) => x.say), s.description]) for (const m of l.match(/(?<![.!?"“”:]\s)(?<=\s)[A-Z][a-z]{2,}/g) || []) if (!low.includes(m.toLowerCase()) && !(MONTH.test(m) && low.includes(m.slice(0, 3).toLowerCase() + "."))) out.push(`the name "${m}" is not in the article`);
   if (/\b(today|yesterday|tomorrow|tonight|this morning|breaking)\b/i.test(all.replace(/"[^"]*"|“[^”]*”/g, ""))) out.push("no today, yesterday, tomorrow, tonight or breaking");
@@ -83,7 +83,7 @@ export function problemsOf(s: ReelScript, article: string): string[] {
 export async function writeScript(paper: string, state: string, a: Story): Promise<ReelScript> {
   const article = `${a.title}\n${plain(a.content)}`.slice(0, 7000);
   let fix = "";
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     const s = await askJson<ReelScript>(`Write the narration of a 20 to 25 second vertical news video for ${paper} (${state}).
 Use only facts in the article below. Do not add, guess, round, or strengthen anything. If the article credits a news outlet, agency or person for the report, one line must say so ("according to ...").
 Style: how a friendly local reporter talks. Each line is exactly one spoken sentence of 6 to 14 words, never two sentences. Leave out details that are not needed. The first line says what happened, where, and why it is surprising or matters. No hype, no greeting, no "in conclusion", no dashes. Give the most striking detail of the story, then what it means for people who live there; do not read out a press release. Every line must add a new fact. Write figures with digits, and use at most 3 figures in the whole video: viewers cannot follow more. Write months in full. When the article joins town names with a dash, write them with "and" or keep only the best known one. Name the day or date only as the article does. Tell only the most interesting part, so viewers want to read the rest; never hide or tease a fact in a misleading way. Do not write a closing line or ask for likes, shares or comments: "read the full story" is added after your last line.
@@ -107,7 +107,7 @@ ${article}`);
       const said = [s.cover, ...s.lines.map((l) => l.say), s.description.replace(/[^.!?]*\?\s*$/, "").trim() || s.description];
       const v = await askJson<{ checks?: { n?: number; passage?: string; ok?: boolean; problem?: string }[] }>(`Fact check a short news video against the article. For each numbered sentence, copy the passage of the article it rests on, then decide.
 ok = true when the article says the same thing, also in other words, shortened, or with some details left out. Sentences follow each other, so "he" or "the plan" refers to the sentence before.
-ok = false only when the sentence states something the article does not say, contradicts it, makes it stronger or more certain, credits the wrong person or source, presents a plan or forecast as a fact, or would leave viewers with a wrong idea. Sentence 1 is the headline: it is also not ok when it is not natural, complete English (like "Florida Home Drops") or too vague to tell what the news is (like "Holiday Travel Relief"). Then say in "problem" exactly what is wrong and what the article says instead.
+ok = false only when the sentence states something the article does not say, contradicts it, makes it stronger or more certain, credits the wrong person or source, presents a plan or forecast as a fact, or would leave viewers with a wrong idea. Sentence 1 is a short headline of 2 to 5 words, so missing details are fine; it is not ok only when it is false, not natural English (like "Florida Home Drops"), or does not name the subject at all (like "Holiday Travel Relief"). "Therapy Dogs at the Airport" is a good one. Then say in "problem" exactly what is wrong and what the article says instead.
 JSON: {"checks":[{"n":1,"passage":"","ok":true,"problem":""}]}, one entry for every sentence.
 SENTENCES:
 ${said.map((t, n) => `${n + 1}. ${t}`).join("\n")}
