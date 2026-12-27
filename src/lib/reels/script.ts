@@ -17,7 +17,7 @@ export async function askJson<T>(prompt: string, maxTokens = 4000): Promise<T> {
       });
       if (!r.ok) throw new Error(`${model} ${r.status} ${(await r.text()).slice(0, 160)}`);
       return JSON.parse((await r.json())?.choices?.[0]?.message?.content || "") as T;
-    } catch (e) { last = String(e).slice(0, 220); }
+    } catch (e) { last = String(e).slice(0, 220); console.error("[reels] model", model, last); }
   }
   throw new Error(last);
 }
@@ -35,20 +35,26 @@ Answer as JSON: {"best":[ids]}. Use an empty list if none is good enough.`, 1500
   return (j.best || []).map(Number).filter((x) => known.has(x)).slice(0, 5);
 }
 
+/** One sentence per caption: a line with several sentences becomes several lines. */
+const split = (lines: ReelLine[]): ReelLine[] => lines.flatMap((l) => (l.say.match(/.+?(?:[.!?]["”']?(?=\s+["“]?[A-Z])|$)/g) || [l.say]).map((x) => x.trim()).filter(Boolean)
+  .reduce<string[]>((a, x) => { const i = a.length - 1; if (i >= 0 && (/\b(?:St|Dr|Mr|Mrs|Ms|Ft|Mt|Jr|Sr|Lt|Sgt|Gov|Sen|Rep|No|[A-Z])\.$/.test(a[i]) || x.length < 18)) a[i] += " " + x; else a.push(x); return a; }, [])
+  .map((say) => ({ say, photo: l.photo, mark: l.mark && say.includes(l.mark) ? l.mark : undefined })));
+
 const nums = (t: string) => (t.replace(/(\d),(?=\d{3})/g, "$1").match(/\d+(?:\.\d+)?/g) || []);
+const MONTH = /^(January|February|March|April|August|September|October|November|December)$/;
 const NUMBER_WORDS = /\b(eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|half|double|triple)\b/gi;
 
 /** Mistakes that code can see: figures and names that the article does not contain, wrong length. */
 export function problemsOf(s: ReelScript, article: string): string[] {
   const out: string[] = [], said = s.lines.map((l) => l.say).join(" "), all = `${s.cover} ${said} ${s.description}`, have = new Set(nums(article)), low = article.toLowerCase();
   if (!s.cover || s.cover.length > 34) out.push("cover must be 2 to 5 short words, at most 34 characters");
-  if (s.lines.length < 7 || s.lines.length > 11) out.push("use 7 to 11 lines");
+  if (s.lines.length < 7 || s.lines.length > 12) out.push(`there are ${s.lines.length} lines; use 8 to 10, each one short sentence`);
   const words = said.split(/\s+/).length;
   if (words < 60 || words > 125) out.push(`the narration has ${words} words; use 70 to 110`);
-  for (const l of s.lines) if (l.say.length > 125) out.push(`line too long: "${l.say.slice(0, 50)}..."`);
+  for (const l of s.lines) if (l.say.length > 125) out.push(`this line has ${l.say.split(" ").length} words, cut it to 14 or fewer: "${l.say}"`);
   for (const n of nums(all)) if (!have.has(n)) out.push(`the number ${n} is not in the article`);
   for (const w of all.match(NUMBER_WORDS) || []) if (!low.includes(w.toLowerCase())) out.push(`"${w}" is not in the article; write figures as the article does`);
-  for (const l of [...s.lines.map((x) => x.say), s.description]) for (const m of l.match(/(?<![.!?"“”:]\s)(?<=\s)[A-Z][a-z]{2,}/g) || []) if (!low.includes(m.toLowerCase())) out.push(`the name "${m}" is not in the article`);
+  for (const l of [...s.lines.map((x) => x.say), s.description]) for (const m of l.match(/(?<![.!?"“”:]\s)(?<=\s)[A-Z][a-z]{2,}/g) || []) if (!low.includes(m.toLowerCase()) && !(MONTH.test(m) && low.includes(m.slice(0, 3).toLowerCase() + "."))) out.push(`the name "${m}" is not in the article`);
   if (/\b(today|yesterday|tomorrow|tonight|this morning|breaking)\b/i.test(all.replace(/"[^"]*"|“[^”]*”/g, ""))) out.push("no today, yesterday, tomorrow, tonight or breaking");
   if (/[—–]|#/.test(all)) out.push("no dashes or hashtags");
   return Array.from(new Set(out));
@@ -57,10 +63,10 @@ export function problemsOf(s: ReelScript, article: string): string[] {
 export async function writeScript(paper: string, state: string, a: Story): Promise<ReelScript> {
   const article = `${a.title}\n${plain(a.content)}`.slice(0, 7000);
   let fix = "";
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     const s = await askJson<ReelScript>(`Write the narration of a 35 to 45 second vertical news video for ${paper} (${state}).
 Use only facts in the article below. Do not add, guess, round, or strengthen anything. If the article credits a news outlet, agency or person for the report, one line must say so ("according to ...").
-Style: how a friendly local reporter talks. Short plain sentences. The first line says what happened, where, and why it is surprising or matters. No hype, no greeting, no "in conclusion", no dashes. Write figures with digits. Name the day or date only as the article does. The last line asks viewers one easy question about their own experience and invites a comment; no line may ask for likes or shares.
+Style: how a friendly local reporter talks. Each line is exactly one spoken sentence of 6 to 14 words, never two sentences. Leave out details that are not needed. The first line says what happened, where, and why it is surprising or matters. No hype, no greeting, no "in conclusion", no dashes. Write figures with digits. Name the day or date only as the article does. The last line asks viewers one easy question about their own experience and invites a comment; no line may ask for likes or shares.
 "cover": 2 to 5 words shown big on the first picture, accurate and catchy, not misleading.
 "mark": 1 to 3 consecutive words copied exactly from the same line, to be highlighted.
 "photo": a 2 to 4 word search for a stock photo that fits that line: common objects, animals, places or weather, never a named person, company or brand, no text or numbers. Make the searches different from each other.
@@ -69,7 +75,7 @@ JSON: {"cover":"","lines":[{"say":"","mark":"","photo":""}],"description":""} wi
 ${fix}
 ARTICLE:
 ${article}`);
-    s.lines = (s.lines || []).filter((l) => l?.say && l?.photo).map((l) => ({ say: String(l.say).trim(), mark: l.mark && l.say.includes(l.mark) ? l.mark : undefined, photo: String(l.photo).slice(0, 60) }));
+    s.lines = split((s.lines || []).filter((l) => l?.say && l?.photo).map((l) => ({ say: String(l.say).trim(), mark: l.mark && l.say.includes(l.mark) ? l.mark : undefined, photo: String(l.photo).slice(0, 60) })));
     s.cover = String(s.cover || "").trim(); s.description = String(s.description || "").trim();
     let bad = problemsOf(s, article);
     if (!bad.length) {
