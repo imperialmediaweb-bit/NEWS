@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sites } from "@/config/sites";
 import { modelNote } from "@/lib/reels/script";
-import { listReels, makeReel, setting } from "@/lib/reels";
+import { listReels, makeReel, postReel, setting } from "@/lib/reels";
 
 /**
  * GET  /api/admin/reels              the last videos and the settings
  * POST /api/admin/reels { site, article? }   makes one video now, in the background; it only waits for approval, nothing is posted
+ * POST /api/admin/reels { post: id, video }   publishes one approved video; video is its exact address, so a remade one is never sent by mistake
  */
 export const dynamic = "force-dynamic";
 export const maxDuration = 600;
@@ -19,6 +20,11 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   if (!allowed(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const j = await req.json().catch(() => ({}));
+  if (j.post) {
+    const reel = (await listReels(200)).find((x) => x.id === Number(j.post));
+    if (!reel || !j.video || reel.video_url !== j.video) return NextResponse.json({ error: "not the approved video" }, { status: 409 });
+    return NextResponse.json(await postReel(reel.id));
+  }
   if (!sites[j.site]) return NextResponse.json({ error: "unknown site" }, { status: 400 });
   void makeReel(j.site, Number(j.article) || undefined).then((r) => { modelNote.last = `${j.site}: ${r.note.slice(0, 300)}`; console.log("[reels]", JSON.stringify(r).slice(0, 400)); }, (e) => console.error("[reels]", e));
   return NextResponse.json({ started: true });
