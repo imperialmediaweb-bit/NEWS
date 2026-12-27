@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sites } from "@/config/sites";
 import { modelNote } from "@/lib/reels/script";
-import { listReels, makeReel, postReel, setSetting, setting } from "@/lib/reels";
+import { listReels, makeReel, postReel, rejectReel, setSetting, setting } from "@/lib/reels";
 
 /**
  * GET  /api/admin/reels              the last videos and the settings
  * POST /api/admin/reels { site, article? }   makes one video now, in the background; it only waits for approval, nothing is posted
  * POST /api/admin/reels { post: id, video }   publishes one approved video; video is its exact address, so a remade one is never sent by mistake
- * POST /api/admin/reels { on: true|false }   the daily videos on or off; publishing without approval can only be switched in /admin/reels
+ * POST /api/admin/reels { on: true|false, autopost: true|false }   daily videos on or off, publishing without approval on or off
+ * POST /api/admin/reels { reject: id }   drops a waiting video
  */
 export const dynamic = "force-dynamic";
 export const maxDuration = 600;
@@ -21,8 +22,13 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   if (!allowed(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const j = await req.json().catch(() => ({}));
-  if (typeof j.on === "boolean") {
-    await setSetting("reels_on", j.on ? "1" : "0");
+  if (j.reject) {
+    await rejectReel(Number(j.reject));
+    return NextResponse.json({ reel: (await listReels(200)).find((x) => x.id === Number(j.reject))?.status });
+  }
+  if (typeof j.on === "boolean" || typeof j.autopost === "boolean") {
+    if (typeof j.on === "boolean") await setSetting("reels_on", j.on ? "1" : "0");
+    if (typeof j.autopost === "boolean") await setSetting("reels_autopost", j.autopost ? "1" : "0");
     return NextResponse.json({ on: await setting("reels_on", "0"), autopost: await setting("reels_autopost", "0") });
   }
   if (j.post) {

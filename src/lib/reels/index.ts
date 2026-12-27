@@ -135,7 +135,7 @@ export async function reelsTick(): Promise<unknown> {
   const auto = (await setting("reels_autopost", "0")) === "1";
   for (const slug of due ? await reelSites() : []) {
     const { rows } = await pool.query(
-      `SELECT count(*) FILTER (WHERE status IN ('making','pending','posting','posted','rejected','check') AND (created_at AT TIME ZONE 'America/New_York')::date = (now() AT TIME ZONE 'America/New_York')::date)::int AS made,
+      `SELECT count(*) FILTER (WHERE status IN ('making','pending','posting','posted','check') AND (created_at AT TIME ZONE 'America/New_York')::date = (now() AT TIME ZONE 'America/New_York')::date)::int AS made,
               count(*) FILTER (WHERE status = 'pending')::int AS waiting,
               count(*) FILTER (WHERE status = 'failed' AND created_at > now() - interval '20 hours')::int AS failed,
               max(posted_at) > now() - interval '4 hours' AS recent,
