@@ -70,7 +70,7 @@ for (let i = 0; i < job.lines.length; i++) {
   let p = job.photos[i]; const own = !!p;
   if (!p) { p = good[spare++ % good.length]; if (p === prev) p = good[spare++ % good.length]; }
   prev = p;
-  const { bg, at } = await crop(p, own ? 1 : 1.35), ov = await overlay(job.lines[i].say, job.lines[i].mark, i === 0 ? job.cover : undefined, at < 0.42);
+  const { bg, at } = await crop(p, own ? 1 : 1.35), ov = await overlay(job.lines[i].say, job.lines[i].mark, i === 0 ? job.cover : undefined, at < 0.48);
   if (i === 0) await sharp(await sharp(bg).resize(1080, 1920).toBuffer()).composite([{ input: ov }]).jpeg({ quality: 86 }).toFile(f("cover.jpg"));
   await writeFile(f(`b${i}.jpg`), bg); await writeFile(f(`o${i}.png`), ov);
   const n = job.frames[i], z = i % 2 ? `1.07-0.07*on/${n}` : `1+0.07*on/${n}`;

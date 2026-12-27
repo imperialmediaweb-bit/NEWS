@@ -20,6 +20,9 @@ type Look = { shows?: string; score?: number; american?: boolean; real?: boolean
 async function look(buf: Buffer, title: string, state: string, line: string, named: boolean): Promise<{ no: string } | { x: number; y: number; score: number }> {
   const sharp = (await import("sharp")).default;
   const small = await sharp(buf).resize(768, 768, { fit: "inside" }).jpeg({ quality: 72 }).toBuffer();
+  // captions sit on a dark shade already, so a dark photo leaves nothing to see
+  const light = (await sharp(small).greyscale().stats()).channels[0].mean;
+  if (light < 60) return { no: "too dark" };
   const { data: v } = await visionJson<Look>(
     `You are the picture editor of a local newspaper in ${state}, USA. A short video about this news uses stock photos: "${title}". This photo would be shown while the narrator says: "${line}".
 Answer as JSON:
