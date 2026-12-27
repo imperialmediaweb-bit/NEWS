@@ -216,9 +216,11 @@ export function middleware(req: NextRequest) {
 
   // ─── 0b2. Old WordPress addresses of a page (/x/feed, /x/amp) and the bare obituary pages ───
   // They answered 404 to Google and Bing; the page they belonged to is still here.
-  const oldSuffix = pathname.match(/^\/(?!feed\/|web-stories\/|api\/|admin)(.+?)\/(?:feed|amp)\/?$/);
+  const oldSuffix = pathname.match(/^\/(?!feed\/|web-stories\/|api\/|admin)(.+?)\/(?:feed|amp|tagdivofficial)\/?$/);
   const moved = pathname === "/comments/feed" || pathname === "/comments/feed/" ? "/feed"
     : oldSuffix ? `/${oldSuffix[1]}`
+    : /^\/category\/[a-z-]+\/?$/.test(pathname) ? pathname.replace(/^\/category/, "").replace(/\/$/, "") // WordPress sections
+    : pathname === "/directory/listing/sms:" ? "/directory" // how some robots read a "share by text" link
     : /^\/(place-an-obituary|obituaries)\/?$/.test(pathname) ? "/obituaries/submit" : null;
   if (moved) return NextResponse.redirect(new URL(moved, `https://${host || req.nextUrl.host}`), 301);
 
