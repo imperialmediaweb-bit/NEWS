@@ -5,6 +5,9 @@ export type Story = { id: number; title: string; summary: string | null; content
 
 export const plain = (html: string) => html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;|&#x27;|&rsquo;/g, "'").replace(/\s+/g, " ").trim();
 
+/** Which model answered last and what the others said; shown in the admin API. */
+export const modelNote = { used: "", failed: "" };
+
 export async function askJson<T>(prompt: string, maxTokens = 4000): Promise<T> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) throw new Error("OPENAI_API_KEY not set");
@@ -13,11 +16,13 @@ export async function askJson<T>(prompt: string, maxTokens = 4000): Promise<T> {
     try {
       const r = await fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST", signal: AbortSignal.timeout(90000), headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-        body: JSON.stringify({ model, response_format: { type: "json_object" }, messages: [{ role: "user", content: prompt }], ...(/^(gpt-[5-9]|o[0-9])/.test(model) ? { max_completion_tokens: maxTokens + 4000 } : { max_tokens: maxTokens, temperature: 0.4 }) }),
+        body: JSON.stringify({ model, response_format: { type: "json_object" }, messages: [{ role: "user", content: prompt }], ...(/^(gpt-[5-9]|o[0-9])/.test(model) ? { max_completion_tokens: maxTokens + 4000, reasoning_effort: "low" } : { max_tokens: maxTokens, temperature: 0.4 }) }),
       });
       if (!r.ok) throw new Error(`${model} ${r.status} ${(await r.text()).slice(0, 160)}`);
-      return JSON.parse((await r.json())?.choices?.[0]?.message?.content || "") as T;
-    } catch (e) { last = String(e).slice(0, 220); console.error("[reels] model", model, last); }
+      const out = JSON.parse((await r.json())?.choices?.[0]?.message?.content || "") as T;
+      modelNote.used = model;
+      return out;
+    } catch (e) { last = modelNote.failed = `${model}: ${String(e).slice(0, 220)}`; console.error("[reels] model", model, last); }
   }
   throw new Error(last);
 }
@@ -77,12 +82,23 @@ ARTICLE:
 ${article}`);
     s.lines = split((s.lines || []).filter((l) => l?.say && l?.photo).map((l) => ({ say: String(l.say).trim(), mark: l.mark && l.say.includes(l.mark) ? l.mark : undefined, photo: String(l.photo).slice(0, 60) })));
     s.cover = String(s.cover || "").trim(); s.description = String(s.description || "").trim();
+    const tidy = (t: string) => t.replace(/\s+[—–]\s+/g, ", ").replace(/[—–]/g, "-");
+    s.cover = tidy(s.cover); s.description = tidy(s.description);
+    s.lines = s.lines.map((l) => ({ ...l, say: tidy(l.say), mark: l.mark && tidy(l.mark) }));
     let bad = problemsOf(s, article);
     if (!bad.length) {
-      const v = await askJson<{ wrong?: string[] }>(`You are a strict fact checker. Compare the video text with the article. List every statement that the article does not support, that is stronger than the article, that misattributes a quote or a source, or that would mislead a viewer. Ignore the closing question. JSON: {"wrong":["..."]}, empty when all is supported.
-VIDEO: ${s.cover} | ${s.lines.map((l) => l.say).join(" ")} | ${s.description}
-ARTICLE: ${article}`, 1500);
-      bad = (v.wrong || []).map(String);
+      // every sentence is checked by itself, with the passage it rests on; only a clear "no" with a reason counts
+      const said = [s.cover, ...s.lines.slice(0, -1).map((l) => l.say), s.description];
+      const v = await askJson<{ checks?: { n?: number; passage?: string; ok?: boolean; problem?: string }[] }>(`Fact check a short news video against the article. For each numbered sentence, copy the passage of the article it rests on, then decide.
+ok = true when the article says the same thing, also in other words, shortened, or with some details left out. Sentences follow each other, so "he" or "the plan" refers to the sentence before.
+ok = false only when the sentence states something the article does not say, contradicts it, makes it stronger or more certain, credits the wrong person or source, presents a plan or forecast as a fact, or would leave viewers with a wrong idea. Then say in "problem" exactly what is wrong and what the article says instead.
+JSON: {"checks":[{"n":1,"passage":"","ok":true,"problem":""}]}, one entry for every sentence.
+SENTENCES:
+${said.map((t, n) => `${n + 1}. ${t}`).join("\n")}
+ARTICLE:
+${article}`, 3500);
+      if ((v.checks || []).length < said.length) bad = ["the fact check was incomplete"];
+      else bad = v.checks!.filter((c) => c.ok !== true).map((c) => `"${said[Number(c.n) - 1] || ""}": ${c.problem || "not supported by the article"}`);
     }
     if (!bad.length) return s;
     fix = `Your last version was rejected. Fix all of this:\n- ${bad.slice(0, 10).join("\n- ")}\nLast version: ${JSON.stringify(s)}`;

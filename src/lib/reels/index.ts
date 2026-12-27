@@ -39,7 +39,9 @@ export async function makeReel(slug: string, articleId?: number): Promise<{ ok: 
         AND NOT EXISTS (SELECT 1 FROM fb_reels r WHERE r.site_slug = $1 AND r.article_id = a.id AND ($2::int IS NULL OR r.status <> 'failed'))
       ORDER BY a.published_at DESC LIMIT 40`, [slug, articleId || null]);
   if (!rows.length) return { ok: false, note: "no new story" };
-  const order = articleId ? [articleId] : await pickStories(site.name, site.state, rows);
+  // an old or broken date in the title means a badly made article
+  const year = new Date().getFullYear(), fresh = rows.filter((a) => !(a.title.match(/\b(?:19|20)\d\d\b/g) || []).some((y) => Number(y) < year - 1));
+  const order = articleId ? [articleId] : await pickStories(site.name, site.state, fresh);
   const notes: string[] = [];
   for (const id of order.slice(0, 3)) {
     const a = rows.find((x) => x.id === id)!;

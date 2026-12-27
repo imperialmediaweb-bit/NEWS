@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sites } from "@/config/sites";
+import { modelNote } from "@/lib/reels/script";
 import { listReels, makeReel, setting } from "@/lib/reels";
 
 /**
@@ -12,7 +13,7 @@ const allowed = (req: NextRequest) => !!process.env.CRON_SECRET && req.headers.g
 
 export async function GET(req: NextRequest) {
   if (!allowed(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  return NextResponse.json({ on: await setting("reels_on", "0"), autopost: await setting("reels_autopost", "0"), sites: await setting("reels_sites", "florida-express,texas-express"), voice: !!process.env.AZURE_SPEECH_KEY, reels: await listReels() });
+  return NextResponse.json({ on: await setting("reels_on", "0"), autopost: await setting("reels_autopost", "0"), sites: await setting("reels_sites", "florida-express,texas-express"), voice: !!process.env.AZURE_SPEECH_KEY, model: modelNote, reels: await listReels() });
 }
 
 export async function POST(req: NextRequest) {
