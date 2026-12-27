@@ -3,6 +3,7 @@ import { serviceTownsOf } from "@/config/service-towns";
 import { PRESS_INDUSTRIES, LAW_FIRMS_INDUSTRY, dirCategoriesFor, DIR_TOWN_MIN, FIELD_TOWN_LISTED } from "@/config/press-industries";
 import { DIR_CATEGORIES } from "@/lib/directory-categories";
 import { publishedGuides, publishedTopics } from "@/lib/city-guides";
+import { categoryVariants } from "@/lib/category-data";
 import { categoryCounts } from "@/lib/directory";
 import { STATE_CITIES, TEAMS } from "@/lib/pipeline/google-news";
 import { PLACES } from "@/lib/pipeline/relevance";
@@ -179,7 +180,12 @@ export async function GET(request: NextRequest) {
         changeFrequency: "weekly",
         priority: 0.6,
       }));
-      entries = [...entries, ...articlePages];
+      // a section without a single story answers 404: leave it out until it has one
+      const { rows: used } = await pool.query<{ category: string }>("SELECT DISTINCT category FROM articles WHERE site_id = $1", [siteId]);
+      const has = new Set(used.map((r) => r.category));
+      const empty = new Set(["local-news", "us-news", "world-news", "politics", "sports", "entertainment", "business", "technology"]
+        .filter((c) => !categoryVariants(c).some((v) => has.has(v))).map((c) => `${baseUrl}/${c}`));
+      entries = [...entries.filter((e) => !empty.has(e.url)), ...articlePages];
     }
   } catch {
     // busy database: "try again" keeps the list the search engine already has; a short one would drop pages
