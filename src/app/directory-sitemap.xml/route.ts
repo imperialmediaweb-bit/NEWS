@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
     const { indexSchema } = await import("@/lib/listing-index");
     await indexSchema();
     const [{ rows: cc }, { rows: cats }, { rows: cities }, { rows: biz }] = await Promise.all([
-      pool.query(`SELECT city_slug, category, COUNT(*)::int n, COUNT(*) FILTER (WHERE parent_id IS NULL)::int own, COUNT(*) FILTER (WHERE rating_count > 0)::int reviewed FROM businesses WHERE site_slug = $1 AND status = 'active' GROUP BY city_slug, category HAVING COUNT(*) >= 3`, [site.slug]),
+      pool.query(`SELECT city_slug, category, COUNT(*)::int n, COUNT(*) FILTER (WHERE rating_count > 0)::int reviewed FROM businesses WHERE site_slug = $1 AND status = 'active' GROUP BY city_slug, category HAVING COUNT(*) >= 3`, [site.slug]),
       pool.query(`SELECT category FROM businesses WHERE site_slug = $1 AND status = 'active' GROUP BY category HAVING COUNT(*) >= 5`, [site.slug]),
       pool.query(`SELECT city_slug, COUNT(*) FILTER (WHERE hours IS NOT NULL)::int hours FROM businesses WHERE site_slug = $1 AND status = 'active' GROUP BY city_slug HAVING COUNT(*) >= 5`, [site.slug]),
       pool.query(`SELECT slug, (description IS NOT NULL OR auto_summary IS NOT NULL) has_text FROM businesses WHERE site_slug = $1 AND status = 'active' AND (parent_id IS NULL OR (address IS NOT NULL AND own_text)) AND (claimed OR rating_count > 0 OR description IS NOT NULL OR index_ok) LIMIT 30000`, [site.slug]),
@@ -39,17 +39,14 @@ export async function GET(req: NextRequest) {
     for (const b of biz) urls.push(`${base}/directory/listing/${b.slug}`);
     // coupons: the deals page, each town with a live coupon, each live coupon
     const { rows: dl } = await pool.query(`SELECT d.id, b.city_slug FROM business_deals d JOIN businesses b ON b.id = d.business_id WHERE d.site_slug = $1 AND d.status = 'live' AND d.expires_at >= current_date AND b.status = 'active'`, [site.slug]).catch(() => ({ rows: [] as { id: number; city_slug: string }[] }));
-    urls.push(`${base}/directory/deals`);
+    if (dl.length) urls.push(`${base}/directory/deals`);
     for (const c of Array.from(new Set(dl.map((x: { city_slug: string }) => x.city_slug)))) urls.push(`${base}/directory/deals/${c}`);
     for (const x of dl) urls.push(`${base}/directory/coupon/${(x as { id: number }).id}`);
     // Spanish profiles with a translated description
     if (esOn(site.stateAbbr)) for (const b of biz) if (b.has_text) urls.push(`${base}/directory/listing/${b.slug}/es`);
-    // Readers' Choice: the state page and each town with a contest
+    // Readers' Choice: the state page
     urls.push(`${base}/readers-choice`);
-    for (const c of Array.from(new Set(cc.filter((x: { own: number }) => x.own >= 3).map((x: { city_slug: string }) => x.city_slug)))) urls.push(`${base}/readers-choice/${c}`);
-    // each race with at least 5 businesses while voting is open (the page is indexed then)
-    const { rcPhase } = await import("@/lib/readers-choice");
-    if (rcPhase() === "open") for (const c of cc) if (c.own >= 5) urls.push(`${base}/readers-choice/${c.city_slug}/${c.category}`);
+    // town pages and ballots come back here with the winners; until then they are too thin to offer
   } catch {
     // busy database: "try again" keeps the list the search engine already has; a short one would drop pages
     return new NextResponse("Temporarily unavailable", { status: 503, headers: { "Retry-After": "300", "Cache-Control": "no-store", "CDN-Cache-Control": "no-store" } });

@@ -22,6 +22,8 @@ export async function generateMetadata({ params }: { params: { city: string } })
     title: `${town} Readers' Choice ${RC_YEAR}: Vote for the Best Local Businesses`,
     description: `Vote for the best local businesses in ${town}, ${site.state}: ${list.length} categories, one confirmed vote per person. Voting closes ${rcDate(RC_CLOSES)}.`,
     alternates: { canonical: `https://${site.domain}${rcPath(params.city)}` },
+    // a list of ballots is too thin for Google until there are winners to show
+    robots: rcPhase() === "results" ? undefined : { index: true, follow: true, googleBot: { index: false, follow: true } },
   };
 }
 

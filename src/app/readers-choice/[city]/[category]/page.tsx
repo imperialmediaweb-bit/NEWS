@@ -35,9 +35,11 @@ export async function generateMetadata({ params }: { params: { city: string; cat
       ? `The ${d.site.name} Readers' Choice ${RC_YEAR} winner for ${name.toLowerCase()} in ${d.town}, chosen by confirmed reader votes.`
       : `Vote for your favourite ${d.cat.one} in ${d.town}, ${d.site.state}. Readers' Choice ${RC_YEAR} by ${d.site.name}: one confirmed vote per person, voting closes ${rcDate(RC_CLOSES)}.`,
     alternates: { canonical: `https://${d.site.domain}${rcPath(params.city, params.category)}` },
-    // indexed with a winner, or during voting where the race has at least 5 businesses
-    // (smaller ballots would be thin copies of the directory list)
-    robots: (phase === "results" && results(d.list).winner) || (phase === "open" && d.list.length >= 5) ? undefined : { index: false, follow: true },
+    // indexed with a winner. During voting a ballot of 5 or more stays open to the other engines and
+    // AI assistants, but not to Google: thousands of short pages, close copies of the directory list
+    robots: phase === "results" && results(d.list).winner ? undefined
+      : phase === "open" && d.list.length >= 5 ? { index: true, follow: true, googleBot: { index: false, follow: true } }
+      : { index: false, follow: true },
   };
 }
 
