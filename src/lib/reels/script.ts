@@ -74,7 +74,7 @@ export function problemsOf(s: ReelScript, article: string): string[] {
   for (const w of all.match(NUMBER_WORDS) || []) if (!low.includes(w.toLowerCase())) out.push(`"${w}" is not in the article; write figures as the article does`);
   for (const l of [...s.lines.map((x) => x.say), s.description]) for (const m of l.match(/(?<![.!?"“”:]\s)(?<=\s)[A-Z][a-z]{2,}/g) || []) if (!low.includes(m.toLowerCase()) && !(MONTH.test(m) && low.includes(m.slice(0, 3).toLowerCase() + "."))) out.push(`the name "${m}" is not in the article`);
   if (/\b(today|yesterday|tomorrow|tonight|this morning|breaking)\b/i.test(all.replace(/"[^"]*"|“[^”]*”/g, ""))) out.push("no today, yesterday, tomorrow, tonight or breaking");
-  if (s.lines.length && !/\?["”]?$/.test(s.lines[s.lines.length - 1].say)) out.push("the last line must be a question to the viewers");
+  if (s.lines.length && !/\?/.test(s.lines[s.lines.length - 1].say)) out.push("the last line must be a question to the viewers");
   if (/recent date|this initiative|this project aims|stay tuned|in conclusion/i.test(all)) out.push("empty filler such as \"on a recent date\" or \"this initiative\"; say something concrete or drop the line");
   if (/[—–]|#/.test(all)) out.push("no dashes or hashtags");
   return Array.from(new Set(out));
@@ -100,6 +100,9 @@ ${article}`);
     const tidy = (t: string) => t.replace(/\s+[—–]\s+/g, ", ").replace(/[—–]/g, "-");
     s.cover = tidy(s.cover); s.description = tidy(s.description);
     s.lines = s.lines.map((l) => ({ ...l, say: tidy(l.say), mark: l.mark && tidy(l.mark) }));
+    // "What would you do? Tell us in the comments." is one closing line
+    const n = s.lines.length, isQ = (l?: ReelLine) => /\?["”]?$/.test(l?.say || "");
+    if (n > 2 && !isQ(s.lines[n - 1]) && isQ(s.lines[n - 2])) { const end = s.lines.pop()!; if (s.lines[n - 2].say.length + end.say.length < 110) s.lines[n - 2].say += " " + end.say; }
     let bad = problemsOf(s, article);
     if (!bad.length) {
       // every sentence is checked by itself, with the passage it rests on; only a clear "no" with a reason counts
