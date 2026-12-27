@@ -36,7 +36,8 @@ export async function GET(request: NextRequest) {
       }
     }
   } catch {
-    // The four fixed sitemaps above are still worth serving on their own.
+    // busy database: "try again" keeps the list the search engine already has; a short one would drop pages
+    return new NextResponse("Temporarily unavailable", { status: 503, headers: { "Retry-After": "300", "Cache-Control": "no-store", "CDN-Cache-Control": "no-store" } });
   }
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>

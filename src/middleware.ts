@@ -214,6 +214,14 @@ export function middleware(req: NextRequest) {
     return NextResponse.redirect(url, 301);
   }
 
+  // ─── 0b2. Old WordPress addresses of a page (/x/feed, /x/amp) and the bare obituary pages ───
+  // They answered 404 to Google and Bing; the page they belonged to is still here.
+  const oldSuffix = pathname.match(/^\/(?!feed\/|web-stories\/|api\/|admin)(.+?)\/(?:feed|amp)\/?$/);
+  const moved = pathname === "/comments/feed" || pathname === "/comments/feed/" ? "/feed"
+    : oldSuffix ? `/${oldSuffix[1]}`
+    : /^\/(place-an-obituary|obituaries)\/?$/.test(pathname) ? "/obituaries/submit" : null;
+  if (moved) return NextResponse.redirect(new URL(moved, `https://${host || req.nextUrl.host}`), 301);
+
   // ─── 0c. Block traffic from bot countries (via Cloudflare cf-ipcountry) ───
   // Google/Bing crawlers are exempt — their review teams and crawl nodes
   // operate globally, including from otherwise-blocked regions.
@@ -397,6 +405,9 @@ export function middleware(req: NextRequest) {
     // Same URL on 50 different hosts must not share a cache entry.
     response.headers.set("Vary", "Host, Accept-Encoding");
   }
+
+  // the host's technical address is a copy of the papers: Google was crawling it
+  if (host.endsWith(".up.railway.app")) response.headers.set("X-Robots-Tag", "noindex");
 
   // Prevent XSS
   response.headers.set("X-Content-Type-Options", "nosniff");

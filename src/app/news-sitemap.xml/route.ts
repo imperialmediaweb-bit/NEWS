@@ -110,8 +110,7 @@ ${urls}
       },
     });
   } catch {
-    return new NextResponse("<urlset/>", {
-      headers: { "Content-Type": "application/xml" },
-    });
+    // busy database: "try again" keeps the list the search engine already has; a short one would drop pages
+    return new NextResponse("Temporarily unavailable", { status: 503, headers: { "Retry-After": "300", "Cache-Control": "no-store", "CDN-Cache-Control": "no-store" } });
   }
 }

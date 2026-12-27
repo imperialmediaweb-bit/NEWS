@@ -1,8 +1,8 @@
 import Shopfront, { artUrl } from "@/components/directory/Shopfront";
 import DirectoryNav from "@/components/directory/DirectoryNav";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import pool from "@/lib/db";
+import { toTownOr404 } from "@/lib/town-fallback";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { dirSchema, type Business } from "@/lib/directory";
 import { catBySlug, DIR_CATEGORIES } from "@/lib/directory-categories";
@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: { params: { city: string } })
 
 export default async function OpenNow({ params, searchParams }: { params: { city: string }; searchParams: { c?: string } }) {
   const { site, rows } = await load(params.city);
-  if (!rows.length) notFound();
+  if (!rows.length) return toTownOr404(site.slug, params.city);
   const town = rows[0].city;
   const tz = TZ[site.state] || "America/New_York";
   const m = mockupOf(site.slug);

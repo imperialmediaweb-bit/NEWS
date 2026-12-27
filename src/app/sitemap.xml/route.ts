@@ -182,7 +182,8 @@ export async function GET(request: NextRequest) {
       entries = [...entries, ...articlePages];
     }
   } catch {
-    entries = staticPages;
+    // busy database: "try again" keeps the list the search engine already has; a short one would drop pages
+    return new NextResponse("Temporarily unavailable", { status: 503, headers: { "Retry-After": "300", "Cache-Control": "no-store", "CDN-Cache-Control": "no-store" } });
   }
 
   const urls = entries

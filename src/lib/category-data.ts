@@ -1,5 +1,6 @@
 import pool from "@/lib/db";
 import { getSiteId } from "@/lib/site-id";
+import { isBadAddress } from "@/lib/db-error";
 import { PLACEHOLDER_IMG } from "@/lib/homepage-data";
 
 /**
@@ -50,6 +51,8 @@ export interface CategoryPage {
   page: number;
   totalPages: number;
   total: number;
+  /** the database did not answer: "empty" here does not mean there are no stories */
+  failed?: boolean;
 }
 
 export async function getCategoryArticles(
@@ -91,7 +94,7 @@ export async function getCategoryArticles(
     };
   } catch (e) {
     console.error("[category] query failed:", e instanceof Error ? e.message : e);
-    return empty;
+    return isBadAddress(e) ? empty : { ...empty, failed: true };
   }
 }
 
@@ -132,7 +135,7 @@ export async function getTagArticles(
     };
   } catch (e) {
     console.error("[tag] query failed:", e instanceof Error ? e.message : e);
-    return empty;
+    return isBadAddress(e) ? empty : { ...empty, failed: true };
   }
 }
 

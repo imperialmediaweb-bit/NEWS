@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   if (!site || !GOOGLE_FOCUS.has(site.slug)) return new NextResponse("Not found", { status: 404 });
   const base = `https://${site.domain}`;
   const urls = PAGES.map((p) => `<url><loc>${base}${p || "/"}</loc></url>`)
-    .concat((await picksOf(site.slug)).map((p) => `<url><loc>${esc(base + p.path)}</loc><lastmod>${p.published_at}</lastmod></url>`));
+    .concat((await picksOf(site.slug, true)).map((p) => `<url><loc>${esc(base + p.path)}</loc><lastmod>${p.published_at}</lastmod></url>`));
   return new NextResponse(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>`, {
     headers: { "Content-Type": "application/xml", "Cache-Control": "public, max-age=900, s-maxage=3600" },
   });

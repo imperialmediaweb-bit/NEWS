@@ -123,7 +123,7 @@ export async function refreshFocus(siteSlug: string): Promise<{ kept: number; pi
 }
 
 /** The paper's chosen stories, best first (kept 10 minutes in memory). */
-export async function picksOf(siteSlug: string): Promise<Pick[]> {
+export async function picksOf(siteSlug: string, strict = false): Promise<Pick[]> {
   if (!GOOGLE_FOCUS.has(siteSlug)) return [];
   const c = cache.get(siteSlug);
   if (c && Date.now() - c.at < 600_000) return c.picks;
@@ -140,6 +140,7 @@ export async function picksOf(siteSlug: string): Promise<Pick[]> {
     return picks;
   } catch (e) {
     console.error("[google-focus] picks", siteSlug, e instanceof Error ? e.message : e);
+    if (!c && strict) throw e;
     return c?.picks || [];
   }
 }

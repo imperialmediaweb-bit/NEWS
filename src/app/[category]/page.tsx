@@ -91,7 +91,7 @@ export default async function CategoryPage({
     .replace(/\b\w/g, (c: string) => c.toUpperCase());
   const page = parsePage(searchParams.page);
 
-  const { articles, totalPages } = await getCategoryArticles(
+  const { articles, totalPages, failed } = await getCategoryArticles(
     site.slug,
     params.category,
     page
@@ -137,6 +137,7 @@ export default async function CategoryPage({
   }
 
   if (articles.length === 0 && !live) {
+    if (failed) throw new Error("section could not be loaded");
     notFound();
   }
 

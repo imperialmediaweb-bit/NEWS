@@ -72,12 +72,13 @@ export default async function TagPage({
     .replace(/\b\w/g, (c: string) => c.toUpperCase());
   const page = parsePage(searchParams.page);
 
-  const { articles, total, totalPages } = await getTagArticles(
+  const { articles, total, totalPages, failed } = await getTagArticles(
     site.slug,
     params.tag,
     page
   );
 
+  if (failed) throw new Error("tag could not be loaded");
   if (page > 1 && articles.length === 0) {
     notFound();
   }

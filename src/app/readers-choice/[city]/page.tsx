@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { toTownOr404 } from "@/lib/town-fallback";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { catBySlug } from "@/lib/directory-categories";
 import { cityPhoto } from "@/lib/directory";
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: { params: { city: string } })
 export default async function RcCity({ params }: { params: { city: string } }) {
   const site = siteFromHeaders();
   const list = await races(site.slug, params.city);
-  if (!list.length) notFound();
+  if (!list.length) return toTownOr404(site.slug, params.city);
   const town = list[0].city;
   const m = mockupOf(site.slug);
   const ink = m?.ink || "#14213d", acc = m?.acc || site.accent || "#b91c1c";

@@ -3,7 +3,7 @@ import DirBannerView from "@/components/directory/DirBannerView";
 import { mdStrip } from "@/lib/markdown-lite";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
-import { rcPhase, voteLink, rcDate, RC_YEAR, RC_CLOSES } from "@/lib/readers-choice";
+import { rcPhase, voteLink, rcDate, RC_YEAR, RC_CLOSES, hasRace } from "@/lib/readers-choice";
 import { plaqueTier, TIER_LABEL } from "@/lib/plaque";
 import { proActive, OWNED_LABEL, type Profile } from "@/lib/verified-pro";
 import { expressScore } from "@/lib/express-score";
@@ -178,7 +178,8 @@ export default async function BusinessPage({ params, searchParams }: { params: {
   const about = b.description ? mdStrip(b.description) : (b as { auto_summary?: string | null }).auto_summary || null;
   const logo = (b as { logo_url?: string | null }).logo_url || null;
   const bookingUrl = pro ? (b as { booking_url?: string | null }).booking_url || null : null;
-  const rcOpen = rcPhase() === "open" && !b.parent_id;
+  // a contest needs enough businesses; without one the vote button would lead nowhere
+  const rcOpen = rcPhase() === "open" && !b.parent_id && await hasRace(site.slug, b.city_slug, b.category);
   const plaque = await plaqueTier(site.slug, b).catch(() => null);
   const tel = b.phone ? `tel:${b.phone.replace(/[^\d+]/g, "")}` : null;
   const shareText = `${b.name} in ${b.city}: phone, hours and reviews ${url}`;

@@ -57,6 +57,14 @@ export async function nominees(site: string, city: string, category: string): Pr
   return rows;
 }
 
+/** Whether a town and field has enough businesses for a contest. */
+export async function hasRace(site: string, city: string, category: string) {
+  const { rows } = await pool.query<{ n: number }>(
+    `SELECT COUNT(*)::int n FROM (SELECT 1 FROM businesses WHERE site_slug = $1 AND city_slug = $2 AND category = $3 AND status = 'active' AND parent_id IS NULL LIMIT ${RC_MIN_LISTED}) x`,
+    [site, city, category]).catch(() => ({ rows: [{ n: RC_MIN_LISTED }] }));
+  return rows[0].n >= RC_MIN_LISTED;
+}
+
 /** Winner and finalists, only once results are out and the leader has enough votes. */
 export function results(list: Nominee[]) {
   const ranked = list.filter((n) => n.votes > 0);

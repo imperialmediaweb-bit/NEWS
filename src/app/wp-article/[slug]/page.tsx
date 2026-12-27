@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect, notFound } from "next/navigation";
 import { getSiteByDomain, getActiveSite } from "@/config/sites";
 import pool from "@/lib/db";
+import { isBadAddress } from "@/lib/db-error";
 
 function getSiteFromHeaders() {
   try {
@@ -61,7 +62,9 @@ async function getArticleBySlug(siteSlug: string, articleSlug: string) {
     });
 
     return { article: format(article), related: relatedRows.map(formatRelated) };
-  } catch {
+  } catch (e) {
+    // busy database: an error, never a stored "not found" (lib/db-error.ts)
+    if (!isBadAddress(e)) throw e;
     return { article: null, related: [] };
   }
 }

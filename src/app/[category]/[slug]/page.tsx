@@ -23,6 +23,7 @@ import pool from "@/lib/db";
 import ArticleTools from "@/components/design/ArticleTools";
 import { PLACES } from "@/lib/pipeline/relevance";
 import { getSiteId } from "@/lib/site-id";
+import { isBadAddress } from "@/lib/db-error";
 import ArticlePageClient from "@/components/ArticlePageClient";
 
 function getSiteFromHeaders() {
@@ -307,7 +308,9 @@ const getArticleData = cache(async (siteSlug: string, articleSlug: string, domai
     });
 
     return { article: format(article, true), related: relatedRows.map(formatRelated), articleId: Number(article.id) || 0, hideFromGoogle: await hiddenFromGoogle(siteSlug, article) };
-  } catch {
+  } catch (e) {
+    // busy database: an error, never a stored "not found" (lib/db-error.ts)
+    if (!isBadAddress(e)) throw e;
     return { article: null, related: [] };
   }
 });

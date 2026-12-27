@@ -24,7 +24,7 @@ export function generateMetadata(): Metadata {
 
 export default async function LocalStories() {
   const site = siteNow();
-  const picks = await picksOf(site.slug);
+  const picks = await picksOf(site.slug, true);
   if (!picks.length) notFound();
   const m = mockupOf(site.slug);
   const acc = m?.acc || site.accent || "#b91c1c", ink = m?.ink || "#14213d";

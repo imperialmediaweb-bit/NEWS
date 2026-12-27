@@ -14,12 +14,14 @@ import { generateContent } from "@/data/generate-content";
 import { BizCard, Crumbs, OsmCredit } from "@/components/directory/parts";
 import { CityHero, LeaderBoards, HowRanked } from "@/components/directory/CityGuide";
 import pool from "@/lib/db";
+import { cache } from "react";
+import { trendingIn } from "@/lib/town-trending";
 import { guideFor, guideTopics } from "@/lib/city-guides";
 
 /** "Local businesses in {City}": every category with listings in that town. */
 export const dynamic = "force-dynamic";
 
-async function load(city: string) {
+const load = cache(async (city: string) => {
   const site = siteFromHeaders();
   const counts = await categoryCounts(site.slug, city);
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
@@ -31,18 +33,16 @@ async function load(city: string) {
   const cityName = top[0]?.city || city;
   // real numbers for the "questions people ask" block and the city's trending list
   const events = await upcomingEvents({ site: site.slug, citySlug: city }, 6).catch(() => []);
-  const [{ rows: facts }, { rows: trending }] = await Promise.all([
+  const [{ rows: facts }, trending] = await Promise.all([
     pool.query(`SELECT count(*) FILTER (WHERE hours ~* '24/7|24 hours|00:00-24:00')::int AS h24,
                        count(*) FILTER (WHERE created_at > now() - interval '30 days')::int AS fresh,
-                       count(*) FILTER (WHERE phone IS NOT NULL AND phone <> '')::int AS phones
-                  FROM businesses WHERE site_slug = $1 AND city_slug = $2 AND status = 'active'`, [site.slug, city]).catch(() => ({ rows: [{ h24: 0, fresh: 0, phones: 0 }] })),
-    pool.query(`SELECT b.*, count(*)::int AS views FROM page_views pv JOIN sites s ON s.id = pv.site_id
-       JOIN businesses b ON b.site_slug = s.slug AND pv.path = '/directory/listing/' || b.slug
-      WHERE s.slug = $1 AND b.city_slug = $2 AND pv.created_at > now() - interval '30 days' AND b.status = 'active'
-      GROUP BY b.id ORDER BY views DESC LIMIT 4`, [site.slug, city]).catch(() => ({ rows: [] })),
+                       count(*) FILTER (WHERE phone IS NOT NULL AND phone <> '')::int AS phones,
+                       count(*) FILTER (WHERE hours IS NOT NULL)::int AS hours
+                  FROM businesses WHERE site_slug = $1 AND city_slug = $2 AND status = 'active'`, [site.slug, city]).catch(() => ({ rows: [{ h24: 0, fresh: 0, phones: 0, hours: 0 }] })),
+    trendingIn(site.slug, city).catch(() => []),
   ]);
-  return { site, counts, total, top, leaders, verified: v[0]?.n || 0, cityName, facts: facts[0] as { h24: number; fresh: number; phones: number }, trending: trending as typeof top, events };
-}
+  return { site, counts, total, top, leaders, verified: v[0]?.n || 0, cityName, facts: facts[0] as { h24: number; fresh: number; phones: number; hours: number }, trending: trending as typeof top, events };
+});
 
 export async function generateMetadata({ params }: { params: { city: string } }): Promise<Metadata> {
   const d = await load(params.city);
@@ -82,10 +82,10 @@ export default async function CityDirectory({ params }: { params: { city: string
         <div className="mx-auto grid max-w-[1160px] gap-3 px-4 pt-6 sm:grid-cols-2 lg:grid-cols-4">
           {([
             [`/directory/${params.city}/open-now`, "🟢", `Open now in ${cityName}`, "Restaurants, pharmacies, shops and services open this minute."],
-            [`/directory/${params.city}/${counts.plumbers ? "plumbers" : leaders[0]?.category || "restaurants"}#quotes`, "📝", "Get 3 free quotes", "Describe the job once; up to 3 local businesses reply."],
+            [`/directory/${params.city}/${counts.plumbers ? "plumbers" : leaders[0]?.category || Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0]}#quotes`, "📝", "Get 3 free quotes", "Describe the job once; up to 3 local businesses reply."],
             ["#boards", "🏆", `Best of ${cityName}`, "Top-rated, field by field, by the Express Score."],
             ["#questions", "💬", "Questions people ask", `Quick answers about businesses in ${cityName}.`],
-          ] as const).map(([href, ic, t, dsc]) => (
+          ] as const).filter(([href]) => !href.endsWith("/open-now") || d.facts.hours > 0).map(([href, ic, t, dsc]) => (
             <a key={t} href={href} className="group flex items-start gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 transition hover:-translate-y-0.5 hover:ring-black/20">
               <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[20px]" style={{ background: `${acc}14` }}>{ic}</span>
               <span><b className="font-serif block text-[18px] leading-tight">{t} <span className="opacity-40">›</span></b><span className="mt-0.5 block text-[13.5px] text-gray-600">{dsc}</span></span>

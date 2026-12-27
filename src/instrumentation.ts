@@ -19,6 +19,10 @@
 const TICK_MS = 120_000;
 
 export async function register() {
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { errorHeaders } = await import("./lib/error-headers");
+    errorHeaders();
+  }
   // Edge runtime has no timers we want here, and the build-time import of this
   // file must not start a ticker.
   if (process.env.NEXT_RUNTIME !== "nodejs") return;

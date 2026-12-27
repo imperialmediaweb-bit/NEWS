@@ -12,6 +12,7 @@ import CompareTray from "@/components/directory/CompareTray";
 import { BADGES, badgesFor } from "@/lib/badge-list";
 import Ic from "@/components/directory/Ic";
 import pool from "@/lib/db";
+import { toTownOr404 } from "@/lib/town-fallback";
 import { rcPhase, rcPath, RC_YEAR, RC_MIN_LISTED } from "@/lib/readers-choice";
 import { mockupOf } from "@/config/design-cfg";
 import Footer from "@/components/Footer";
@@ -49,7 +50,8 @@ export async function generateMetadata({ params }: { params: { city: string; cat
 
 export default async function CityCategory({ params, searchParams }: { params: { city: string; category: string }; searchParams: { f?: string } }) {
   const d = await load(params.city, params.category);
-  if (!d?.cityName) notFound();
+  if (!d) notFound();
+  if (!d.cityName) return toTownOr404(d.site.slug, params.city);
   const { site, cat, list, cityName } = d;
   const tz = TZ[site.state] || "America/New_York";
   // filters work on the listings' own data: open at this minute, weekend hours, reader reviews, a confirmed owner
@@ -157,7 +159,7 @@ export default async function CityCategory({ params, searchParams }: { params: {
                 <p className="p-3 text-[13.5px] text-gray-600">Around {cityName}. Open a business to see its exact place and directions.</p>
               </div>
             )}
-            {rcPhase() === "open" && list.length >= RC_MIN_LISTED && (
+            {rcPhase() === "open" && list.filter((b) => !b.parent_id).length >= RC_MIN_LISTED && (
               <a data-spot href={rcPath(params.city, cat.slug)} className="block rounded-2xl p-5 text-white shadow-sm" style={{ background: acc }}>
                 <p className="pf-display text-[24px] font-black leading-tight"><Ic n="trophy" size={24} className="mr-2 -translate-y-0.5" />Readers&apos; Choice {RC_YEAR}</p>
                 <p className="mt-1 text-[14.5px] opacity-95">Vote for your favourite {cat.one} in {cityName}.</p>

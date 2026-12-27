@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { toTownOr404 } from "@/lib/town-fallback";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { catBySlug } from "@/lib/directory-categories";
 import { categoryPhoto } from "@/lib/directory";
@@ -42,7 +43,12 @@ export async function generateMetadata({ params }: { params: { city: string; cat
 
 export default async function RcRace({ params, searchParams }: { params: { city: string; category: string }; searchParams: { vote?: string; voted?: string } }) {
   const d = await load(params.city, params.category);
-  if (!d) notFound();
+  if (!d) {
+    // too few businesses for a contest: the business the voter came for, or the town
+    if (!catBySlug(params.category)) notFound();
+    const pick = searchParams.vote && /^[a-z0-9-]+$/.test(searchParams.vote) ? `/directory/listing/${searchParams.vote}` : undefined;
+    return toTownOr404(siteFromHeaders().slug, params.city, pick);
+  }
   const { site, cat, list, town } = d;
   const phase = rcPhase();
   const m = mockupOf(site.slug);
