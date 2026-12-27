@@ -7,7 +7,7 @@ type Hit = { url: string; credit: string };
 
 async function search(q: string): Promise<Hit[]> {
   const out: Hit[] = [], px = process.env.PEXELS_API_KEY, pb = process.env.PIXABAY_API_KEY;
-  if (px) await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(q)}&orientation=portrait&size=medium&per_page=6`, { headers: { Authorization: px }, signal: AbortSignal.timeout(12000) })
+  if (px) await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(q)}&orientation=portrait&size=medium&per_page=10`, { headers: { Authorization: px }, signal: AbortSignal.timeout(12000) })
     .then((r) => (r.ok ? r.json() : null)).then((d) => { for (const p of d?.photos || []) out.push({ url: `${p.src.original}?auto=compress&cs=tinysrgb&w=1620`, credit: `${p.photographer} / Pexels` }); }).catch(() => null);
   if (pb && out.length < 3) await fetch(`https://pixabay.com/api/?key=${pb}&q=${encodeURIComponent(q)}&image_type=photo&orientation=vertical&min_height=1600&per_page=6&safesearch=true`, { signal: AbortSignal.timeout(12000) })
     .then((r) => (r.ok ? r.json() : null)).then((d) => { for (const h of d?.hits || []) out.push({ url: h.largeImageURL, credit: `${h.user} / Pixabay` }); }).catch(() => null);
@@ -26,11 +26,14 @@ Answer as JSON: {"shows":"what the photo shows, in a few words","fits":true if a
 }
 
 /** One photo per line where possible; at least four different ones, or it fails. */
-export async function photosFor(title: string, lines: { say: string; photo: string }[]): Promise<(ReelPhoto | null)[]> {
+export async function photosFor(title: string, lines: { say: string; photo: string; photo2?: string }[]): Promise<(ReelPhoto | null)[]> {
   const used = new Set<string>(), out: (ReelPhoto | null)[] = lines.map(() => null);
   const one = async (i: number) => {
+    for (const q of [lines[i].photo, lines[i].photo2]) if (q && !out[i]) await look(i, q);
+  };
+  const look = async (i: number, q: string) => {
     let tried = 0;
-    for (const h of await search(lines[i].photo)) {
+    for (const h of await search(q)) {
       if (used.has(h.url) || tried >= 3) continue;
       used.add(h.url); tried++;
       try {

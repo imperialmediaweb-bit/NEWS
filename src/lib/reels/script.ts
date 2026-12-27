@@ -1,5 +1,5 @@
 /** What a reel says: picks the story, writes the narration, and checks it against the article. */
-export type ReelLine = { say: string; mark?: string; photo: string };
+export type ReelLine = { say: string; mark?: string; photo: string; photo2?: string };
 export type ReelScript = { cover: string; lines: ReelLine[]; description: string };
 export type Story = { id: number; title: string; summary: string | null; content: string; category: string; slug: string };
 
@@ -43,12 +43,12 @@ export async function askJson<T>(prompt: string, maxTokens = 4000): Promise<T> {
 /** Best stories first; an empty list when nothing deserves a video. */
 export async function pickStories(paper: string, state: string, stories: Story[]): Promise<number[]> {
   const j = await askJson<{ best?: number[] }>(`You choose stories for short vertical videos on the Facebook page of ${paper}, a local news site in ${state}.
-Pick up to 5, best first, that would make a stranger in ${state} stop scrolling and comment or share: odd or funny local events, animals, severe weather people must prepare for, money (home prices, insurance, bills, taxes, store closings), space, travel, big community moments, uplifting stories.
+Pick 3 to 5, best first, that would make a stranger in ${state} stop scrolling and comment or share: odd or funny local events, animals, severe weather people must prepare for, money (home prices, insurance, bills, taxes, store closings), space, travel, big community moments, uplifting stories.
 Never pick: deaths, shootings, sexual or domestic violence, anything about a minor who is a victim or suspect, people only accused of a crime, lawsuits, partisan politics, medical advice, plain game results, ads or guides, events that have already ended, or stories whose title makes no sense.
 The video uses generic stock photos, so skip stories that only work with a photo of one named person.
 Stories:
 ${stories.map((s) => `${s.id}: ${s.title} - ${(s.summary || "").slice(0, 220)}`).join("\n")}
-Answer as JSON: {"best":[ids]}. Use an empty list if none is good enough.`, 1500);
+Answer as JSON: {"best":[ids]}. Everyday local stories are fine when nothing is spectacular. Use an empty list only when every story is on the never list.`, 1500);
   const known = new Set(stories.map((s) => s.id));
   return (j.best || []).map(Number).filter((x) => known.has(x)).slice(0, 5);
 }
@@ -56,7 +56,7 @@ Answer as JSON: {"best":[ids]}. Use an empty list if none is good enough.`, 1500
 /** One sentence per caption: a line with several sentences becomes several lines. */
 const split = (lines: ReelLine[]): ReelLine[] => lines.flatMap((l) => (l.say.match(/.+?(?:[.!?]["”']?(?=\s+["“]?[A-Z])|$)/g) || [l.say]).map((x) => x.trim()).filter(Boolean)
   .reduce<string[]>((a, x) => { const i = a.length - 1; if (i >= 0 && (/\b(?:St|Dr|Mr|Mrs|Ms|Ft|Mt|Jr|Sr|Lt|Sgt|Gov|Sen|Rep|No|[A-Z])\.$/.test(a[i]) || x.length < 18)) a[i] += " " + x; else a.push(x); return a; }, [])
-  .map((say) => ({ say, photo: l.photo, mark: l.mark && say.includes(l.mark) ? l.mark : undefined })));
+  .map((say) => ({ say, photo: l.photo, photo2: l.photo2, mark: l.mark && say.includes(l.mark) ? l.mark : undefined })));
 
 const nums = (t: string) => (t.replace(/(\d),(?=\d{3})/g, "$1").match(/\d+(?:\.\d+)?/g) || []);
 const MONTH = /^(January|February|March|April|August|September|October|November|December)$/;
@@ -86,16 +86,17 @@ export async function writeScript(paper: string, state: string, a: Story): Promi
   for (let i = 0; i < 4; i++) {
     const s = await askJson<ReelScript>(`Write the narration of a 35 to 45 second vertical news video for ${paper} (${state}).
 Use only facts in the article below. Do not add, guess, round, or strengthen anything. If the article credits a news outlet, agency or person for the report, one line must say so ("according to ...").
-Style: how a friendly local reporter talks. Each line is exactly one spoken sentence of 6 to 14 words, never two sentences. Leave out details that are not needed. The first line says what happened, where, and why it is surprising or matters. No hype, no greeting, no "in conclusion", no dashes. Give the most striking detail of the story, then what it means for people who live there; do not read out a press release. Every line must add a new fact. Write figures with digits. Name the day or date only as the article does. The last line asks viewers one easy question about their own experience and invites a comment; no line may ask for likes or shares.
-"cover": 2 to 5 words shown big on the first picture, accurate and catchy, not misleading.
+Style: how a friendly local reporter talks. Each line is exactly one spoken sentence of 6 to 14 words, never two sentences. Leave out details that are not needed. The first line says what happened, where, and why it is surprising or matters. No hype, no greeting, no "in conclusion", no dashes. Give the most striking detail of the story, then what it means for people who live there; do not read out a press release. Every line must add a new fact. Write figures with digits, and use at most 5 figures in the whole video: viewers cannot follow more. Write months in full. When the article joins town names with a dash, write them with "and" or keep only the best known one. Name the day or date only as the article does. The last line asks viewers one easy question about their own experience and invites a comment; no line may ask for likes or shares.
+"cover": 2 to 5 words shown big on the first picture, accurate, natural English a person would say out loud (for example "Home Prices Are Falling"), not misleading.
 "mark": 1 to 3 consecutive words copied exactly from the same line, to be highlighted.
 "photo": a 2 to 4 word search for a stock photo that fits that line: common objects, animals, places or weather, never a named person, company or brand, no text or numbers. Make the searches different from each other.
+"photo2": a broader backup search of 1 or 2 words for something every photo library has, such as "dog", "airport", "house".
 "description": 1 or 2 sentences for the post, no hashtags, no links.
-JSON: {"cover":"","lines":[{"say":"","mark":"","photo":""}],"description":""} with 8 to 10 lines, 75 to 105 words in total.
+JSON: {"cover":"","lines":[{"say":"","mark":"","photo":"","photo2":""}],"description":""} with 8 to 10 lines, 75 to 105 words in total.
 ${fix}
 ARTICLE:
 ${article}`);
-    s.lines = split((s.lines || []).filter((l) => l?.say && l?.photo).map((l) => ({ say: String(l.say).trim(), mark: l.mark && l.say.includes(l.mark) ? l.mark : undefined, photo: String(l.photo).slice(0, 60) })));
+    s.lines = split((s.lines || []).filter((l) => l?.say && l?.photo).map((l) => ({ say: String(l.say).trim(), mark: l.mark && l.say.includes(l.mark) ? l.mark : undefined, photo: String(l.photo).slice(0, 60), photo2: l.photo2 ? String(l.photo2).slice(0, 40) : undefined })));
     s.cover = String(s.cover || "").trim(); s.description = String(s.description || "").trim();
     const tidy = (t: string) => t.replace(/\s+[—–]\s+/g, ", ").replace(/[—–]/g, "-");
     s.cover = tidy(s.cover); s.description = tidy(s.description);

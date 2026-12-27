@@ -48,11 +48,11 @@ async function make(slug: string, articleId?: number): Promise<{ ok: boolean; id
   const site = sites[slug];
   const { rows } = await pool.query<Story>(
     `SELECT a.id, a.title, a.summary, a.content, a.category, a.slug FROM articles a JOIN sites s ON s.id = a.site_id
-      WHERE s.slug = $1 AND ($2::int IS NULL OR a.id = $2) AND ($2::int IS NOT NULL OR a.published_at > now() - interval '36 hours') AND a.published_at <= now()
+      WHERE s.slug = $1 AND ($2::int IS NULL OR a.id = $2) AND ($2::int IS NOT NULL OR a.published_at > now() - interval '48 hours') AND a.published_at <= now()
         AND a.category NOT IN ('sponsored', 'obituaries', 'guides', 'opinion') AND coalesce(a.author, '') NOT IN ('Press Release', 'Sponsored Content')
         AND a.title NOT ILIKE 'Business of the Week%' AND length(a.content) > 900
-        AND NOT EXISTS (SELECT 1 FROM fb_reels r WHERE r.site_slug = $1 AND r.article_id = a.id AND ($2::int IS NULL OR r.status <> 'failed'))
-      ORDER BY a.published_at DESC LIMIT 40`, [slug, articleId || null]);
+        AND NOT EXISTS (SELECT 1 FROM fb_reels r WHERE r.site_slug = $1 AND r.article_id = a.id AND ($2::int IS NULL OR r.status NOT IN ('failed', 'pending', 'rejected')))
+      ORDER BY a.published_at DESC LIMIT 60`, [slug, articleId || null]);
   if (!rows.length) return { ok: false, note: "no new story" };
   // an old or broken date in the title means a badly made article
   const year = new Date().getFullYear(), fresh = rows.filter((a) => !(a.title.match(/\b(?:19|20)\d\d\b/g) || []).some((y) => Number(y) < year - 1));
@@ -60,7 +60,7 @@ async function make(slug: string, articleId?: number): Promise<{ ok: boolean; id
   const notes: string[] = [];
   for (const id of order.slice(0, 3)) {
     const a = rows.find((x) => x.id === id)!;
-    const { rows: ins } = await pool.query(`INSERT INTO fb_reels (site_slug, article_id, title) VALUES ($1,$2,$3) ON CONFLICT (site_slug, article_id) DO UPDATE SET status = 'making', error = NULL, created_at = now() WHERE fb_reels.status = 'failed' RETURNING id`, [slug, a.id, a.title]);
+    const { rows: ins } = await pool.query(`INSERT INTO fb_reels (site_slug, article_id, title) VALUES ($1,$2,$3) ON CONFLICT (site_slug, article_id) DO UPDATE SET status = 'making', error = NULL, created_at = now() WHERE fb_reels.status IN ('failed', 'pending', 'rejected') RETURNING id`, [slug, a.id, a.title]);
     if (!ins[0]) continue;
     const reel = ins[0].id as number;
     try {
