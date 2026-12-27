@@ -1,0 +1,24 @@
+import { NextRequest, NextResponse } from "next/server";
+import { sites } from "@/config/sites";
+import { listReels, makeReel, setting } from "@/lib/reels";
+
+/**
+ * GET  /api/admin/reels              the last videos and the settings
+ * POST /api/admin/reels { site, article? }   makes one video now, in the background; it only waits for approval, nothing is posted
+ */
+export const dynamic = "force-dynamic";
+export const maxDuration = 600;
+const allowed = (req: NextRequest) => !!process.env.CRON_SECRET && req.headers.get("authorization") === `Bearer ${process.env.CRON_SECRET}`;
+
+export async function GET(req: NextRequest) {
+  if (!allowed(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  return NextResponse.json({ on: await setting("reels_on", "0"), autopost: await setting("reels_autopost", "0"), sites: await setting("reels_sites", "florida-express,texas-express"), voice: !!process.env.AZURE_SPEECH_KEY, reels: await listReels() });
+}
+
+export async function POST(req: NextRequest) {
+  if (!allowed(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const j = await req.json().catch(() => ({}));
+  if (!sites[j.site]) return NextResponse.json({ error: "unknown site" }, { status: 400 });
+  void makeReel(j.site, Number(j.article) || undefined).then((r) => console.log("[reels]", JSON.stringify(r).slice(0, 400)), (e) => console.error("[reels]", e));
+  return NextResponse.json({ started: true });
+}

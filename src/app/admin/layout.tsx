@@ -22,6 +22,7 @@ const navItems = [
   { href: "/admin/pipeline", label: "Pipeline", icon: Zap },
   { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/admin/facebook", label: "Facebook", icon: Facebook },
+  { href: "/admin/reels", label: "Reels", icon: Zap },
 ];
 
 export default function AdminLayout({

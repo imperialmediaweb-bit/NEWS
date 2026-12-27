@@ -1,0 +1,85 @@
+/** What a reel says: picks the story, writes the narration, and checks it against the article. */
+export type ReelLine = { say: string; mark?: string; photo: string };
+export type ReelScript = { cover: string; lines: ReelLine[]; description: string };
+export type Story = { id: number; title: string; summary: string | null; content: string; category: string; slug: string };
+
+export const plain = (html: string) => html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;|&#x27;|&rsquo;/g, "'").replace(/\s+/g, " ").trim();
+
+export async function askJson<T>(prompt: string, maxTokens = 4000): Promise<T> {
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) throw new Error("OPENAI_API_KEY not set");
+  let last = "";
+  for (const model of [process.env.REEL_MODEL || "gpt-5-mini", "gpt-4o-mini"]) {
+    try {
+      const r = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST", signal: AbortSignal.timeout(90000), headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify({ model, response_format: { type: "json_object" }, messages: [{ role: "user", content: prompt }], ...(/^(gpt-[5-9]|o[0-9])/.test(model) ? { max_completion_tokens: maxTokens + 4000 } : { max_tokens: maxTokens, temperature: 0.4 }) }),
+      });
+      if (!r.ok) throw new Error(`${model} ${r.status} ${(await r.text()).slice(0, 160)}`);
+      return JSON.parse((await r.json())?.choices?.[0]?.message?.content || "") as T;
+    } catch (e) { last = String(e).slice(0, 220); }
+  }
+  throw new Error(last);
+}
+
+/** Best stories first; an empty list when nothing deserves a video. */
+export async function pickStories(paper: string, state: string, stories: Story[]): Promise<number[]> {
+  const j = await askJson<{ best?: number[] }>(`You choose stories for short vertical videos on the Facebook page of ${paper}, a local news site in ${state}.
+Pick up to 5, best first, that would make a stranger in ${state} stop scrolling and comment or share: odd or funny local events, animals, severe weather people must prepare for, money (home prices, insurance, bills, taxes, store closings), space, travel, big community moments, uplifting stories.
+Never pick: deaths, shootings, sexual or domestic violence, anything about a minor who is a victim or suspect, people only accused of a crime, lawsuits, partisan politics, medical advice, plain game results, ads or guides, events that have already ended, or stories whose title makes no sense.
+The video uses generic stock photos, so skip stories that only work with a photo of one named person.
+Stories:
+${stories.map((s) => `${s.id}: ${s.title} - ${(s.summary || "").slice(0, 220)}`).join("\n")}
+Answer as JSON: {"best":[ids]}. Use an empty list if none is good enough.`, 1500);
+  const known = new Set(stories.map((s) => s.id));
+  return (j.best || []).map(Number).filter((x) => known.has(x)).slice(0, 5);
+}
+
+const nums = (t: string) => (t.replace(/(\d),(?=\d{3})/g, "$1").match(/\d+(?:\.\d+)?/g) || []);
+const NUMBER_WORDS = /\b(eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|half|double|triple)\b/gi;
+
+/** Mistakes that code can see: figures and names that the article does not contain, wrong length. */
+export function problemsOf(s: ReelScript, article: string): string[] {
+  const out: string[] = [], said = s.lines.map((l) => l.say).join(" "), all = `${s.cover} ${said} ${s.description}`, have = new Set(nums(article)), low = article.toLowerCase();
+  if (!s.cover || s.cover.length > 34) out.push("cover must be 2 to 5 short words, at most 34 characters");
+  if (s.lines.length < 7 || s.lines.length > 11) out.push("use 7 to 11 lines");
+  const words = said.split(/\s+/).length;
+  if (words < 60 || words > 125) out.push(`the narration has ${words} words; use 70 to 110`);
+  for (const l of s.lines) if (l.say.length > 125) out.push(`line too long: "${l.say.slice(0, 50)}..."`);
+  for (const n of nums(all)) if (!have.has(n)) out.push(`the number ${n} is not in the article`);
+  for (const w of all.match(NUMBER_WORDS) || []) if (!low.includes(w.toLowerCase())) out.push(`"${w}" is not in the article; write figures as the article does`);
+  for (const l of [...s.lines.map((x) => x.say), s.description]) for (const m of l.match(/(?<![.!?"“”:]\s)(?<=\s)[A-Z][a-z]{2,}/g) || []) if (!low.includes(m.toLowerCase())) out.push(`the name "${m}" is not in the article`);
+  if (/\b(today|yesterday|tomorrow|tonight|this morning|breaking)\b/i.test(all.replace(/"[^"]*"|“[^”]*”/g, ""))) out.push("no today, yesterday, tomorrow, tonight or breaking");
+  if (/[—–]|#/.test(all)) out.push("no dashes or hashtags");
+  return Array.from(new Set(out));
+}
+
+export async function writeScript(paper: string, state: string, a: Story): Promise<ReelScript> {
+  const article = `${a.title}\n${plain(a.content)}`.slice(0, 7000);
+  let fix = "";
+  for (let i = 0; i < 3; i++) {
+    const s = await askJson<ReelScript>(`Write the narration of a 35 to 45 second vertical news video for ${paper} (${state}).
+Use only facts in the article below. Do not add, guess, round, or strengthen anything. If the article credits a news outlet, agency or person for the report, one line must say so ("according to ...").
+Style: how a friendly local reporter talks. Short plain sentences. The first line says what happened, where, and why it is surprising or matters. No hype, no greeting, no "in conclusion", no dashes. Write figures with digits. Name the day or date only as the article does. The last line asks viewers one easy question about their own experience and invites a comment; no line may ask for likes or shares.
+"cover": 2 to 5 words shown big on the first picture, accurate and catchy, not misleading.
+"mark": 1 to 3 consecutive words copied exactly from the same line, to be highlighted.
+"photo": a 2 to 4 word search for a stock photo that fits that line: common objects, animals, places or weather, never a named person, company or brand, no text or numbers. Make the searches different from each other.
+"description": 1 or 2 sentences for the post, no hashtags, no links.
+JSON: {"cover":"","lines":[{"say":"","mark":"","photo":""}],"description":""} with 8 to 10 lines, 75 to 105 words in total.
+${fix}
+ARTICLE:
+${article}`);
+    s.lines = (s.lines || []).filter((l) => l?.say && l?.photo).map((l) => ({ say: String(l.say).trim(), mark: l.mark && l.say.includes(l.mark) ? l.mark : undefined, photo: String(l.photo).slice(0, 60) }));
+    s.cover = String(s.cover || "").trim(); s.description = String(s.description || "").trim();
+    let bad = problemsOf(s, article);
+    if (!bad.length) {
+      const v = await askJson<{ wrong?: string[] }>(`You are a strict fact checker. Compare the video text with the article. List every statement that the article does not support, that is stronger than the article, that misattributes a quote or a source, or that would mislead a viewer. Ignore the closing question. JSON: {"wrong":["..."]}, empty when all is supported.
+VIDEO: ${s.cover} | ${s.lines.map((l) => l.say).join(" ")} | ${s.description}
+ARTICLE: ${article}`, 1500);
+      bad = (v.wrong || []).map(String);
+    }
+    if (!bad.length) return s;
+    fix = `Your last version was rejected. Fix all of this:\n- ${bad.slice(0, 10).join("\n- ")}\nLast version: ${JSON.stringify(s)}`;
+  }
+  throw new Error(`script rejected: ${fix.slice(0, 300)}`);
+}

@@ -15,6 +15,8 @@ const nextConfig = {
     // Enables src/instrumentation.ts, which drives the publishing pipeline
     // from inside the server instead of relying on an external cron service.
     instrumentationHook: true,
+    // Finds its own binary on disk, so it must stay outside the bundle.
+    serverComponentsExternalPackages: ["@ffmpeg-installer/ffmpeg"],
   },
   // Immutable long-cache for static assets so Cloudflare/browsers never re-fetch.
   async headers() {

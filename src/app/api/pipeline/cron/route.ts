@@ -116,6 +116,12 @@ export async function POST(req: NextRequest) {
     actions.push("facebook_post");
   }
 
+  // ─── Facebook reels: make or post at most one; does nothing until switched on in /admin/reels ───
+  if ((await claimJob("reels", 20 * 60)).claimed) {
+    fireAndForgetGet(baseUrl, "cron/reels", secret);
+    actions.push("reels");
+  }
+
   // ─── Google News per state: every 30 min, five states at a time ───
   // The searches the Romanian Expres network runs per county: each state's
   // cities, politics, business, sports and life, resolved to the publisher
