@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sites } from "@/config/sites";
 import { modelNote } from "@/lib/reels/script";
-import { listReels, makeReel, postReel, setting } from "@/lib/reels";
+import { listReels, makeReel, postReel, setSetting, setting } from "@/lib/reels";
 
 /**
  * GET  /api/admin/reels              the last videos and the settings
  * POST /api/admin/reels { site, article? }   makes one video now, in the background; it only waits for approval, nothing is posted
  * POST /api/admin/reels { post: id, video }   publishes one approved video; video is its exact address, so a remade one is never sent by mistake
+ * POST /api/admin/reels { on: true|false }   the daily videos on or off; publishing without approval can only be switched in /admin/reels
  */
 export const dynamic = "force-dynamic";
 export const maxDuration = 600;
@@ -20,6 +21,10 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   if (!allowed(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const j = await req.json().catch(() => ({}));
+  if (typeof j.on === "boolean") {
+    await setSetting("reels_on", j.on ? "1" : "0");
+    return NextResponse.json({ on: await setting("reels_on", "0"), autopost: await setting("reels_autopost", "0") });
+  }
   if (j.post) {
     const reel = (await listReels(200)).find((x) => x.id === Number(j.post));
     if (!reel || !j.video || reel.video_url !== j.video) return NextResponse.json({ error: "not the approved video" }, { status: 409 });
