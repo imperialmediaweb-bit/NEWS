@@ -66,15 +66,15 @@ const NUMBER_WORDS = /\b(eleven|twelve|thirteen|fourteen|fifteen|sixteen|sevente
 export function problemsOf(s: ReelScript, article: string): string[] {
   const out: string[] = [], said = s.lines.map((l) => l.say).join(" "), all = `${s.cover} ${said} ${s.description}`, have = new Set(nums(article)), low = article.toLowerCase();
   if (!s.cover || s.cover.length > 34) out.push("cover must be 2 to 5 short words, at most 34 characters");
-  if (s.lines.length < 7 || s.lines.length > 12) out.push(`there are ${s.lines.length} lines; use 8 to 10, each one short sentence`);
+  if (s.lines.length < 4 || s.lines.length > 7) out.push(`there are ${s.lines.length} lines; use 5 or 6, each one short sentence`);
   const words = said.split(/\s+/).length;
-  if (words < 60 || words > 125) out.push(`the narration has ${words} words; use 70 to 110`);
+  if (words < 35 || words > 66) out.push(`the narration has ${words} words; use 45 to 60`);
   for (const l of s.lines) if (l.say.length > 125) out.push(`this line has ${l.say.split(" ").length} words, cut it to 14 or fewer: "${l.say}"`);
   for (const n of nums(all)) if (!have.has(n)) out.push(`the number ${n} is not in the article`);
+  if (nums(said).length > 4) out.push(`the narration has ${nums(said).length} figures; keep the 3 most important`);
   for (const w of all.match(NUMBER_WORDS) || []) if (!low.includes(w.toLowerCase())) out.push(`"${w}" is not in the article; write figures as the article does`);
   for (const l of [...s.lines.map((x) => x.say), s.description]) for (const m of l.match(/(?<![.!?"“”:]\s)(?<=\s)[A-Z][a-z]{2,}/g) || []) if (!low.includes(m.toLowerCase()) && !(MONTH.test(m) && low.includes(m.slice(0, 3).toLowerCase() + "."))) out.push(`the name "${m}" is not in the article`);
   if (/\b(today|yesterday|tomorrow|tonight|this morning|breaking)\b/i.test(all.replace(/"[^"]*"|“[^”]*”/g, ""))) out.push("no today, yesterday, tomorrow, tonight or breaking");
-  if (s.lines.length && !/\?/.test(s.lines[s.lines.length - 1].say)) out.push("the last line must be a question to the viewers");
   if (/recent date|this initiative|this project aims|stay tuned|in conclusion/i.test(all)) out.push("empty filler such as \"on a recent date\" or \"this initiative\"; say something concrete or drop the line");
   if (/[—–]|#/.test(all)) out.push("no dashes or hashtags");
   return Array.from(new Set(out));
@@ -84,15 +84,15 @@ export async function writeScript(paper: string, state: string, a: Story): Promi
   const article = `${a.title}\n${plain(a.content)}`.slice(0, 7000);
   let fix = "";
   for (let i = 0; i < 4; i++) {
-    const s = await askJson<ReelScript>(`Write the narration of a 35 to 45 second vertical news video for ${paper} (${state}).
+    const s = await askJson<ReelScript>(`Write the narration of a 20 to 25 second vertical news video for ${paper} (${state}).
 Use only facts in the article below. Do not add, guess, round, or strengthen anything. If the article credits a news outlet, agency or person for the report, one line must say so ("according to ...").
-Style: how a friendly local reporter talks. Each line is exactly one spoken sentence of 6 to 14 words, never two sentences. Leave out details that are not needed. The first line says what happened, where, and why it is surprising or matters. No hype, no greeting, no "in conclusion", no dashes. Give the most striking detail of the story, then what it means for people who live there; do not read out a press release. Every line must add a new fact. Write figures with digits, and use at most 5 figures in the whole video: viewers cannot follow more. Write months in full. When the article joins town names with a dash, write them with "and" or keep only the best known one. Name the day or date only as the article does. The last line asks viewers one easy question about their own experience and invites a comment; no line may ask for likes or shares.
-"cover": 2 to 5 words shown big on the first picture, accurate, natural English a person would say out loud (for example "Home Prices Are Falling"), not misleading.
+Style: how a friendly local reporter talks. Each line is exactly one spoken sentence of 6 to 14 words, never two sentences. Leave out details that are not needed. The first line says what happened, where, and why it is surprising or matters. No hype, no greeting, no "in conclusion", no dashes. Give the most striking detail of the story, then what it means for people who live there; do not read out a press release. Every line must add a new fact. Write figures with digits, and use at most 3 figures in the whole video: viewers cannot follow more. Write months in full. When the article joins town names with a dash, write them with "and" or keep only the best known one. Name the day or date only as the article does. Tell only the most interesting part, so viewers want to read the rest; never hide or tease a fact in a misleading way. Do not write a closing line or ask for likes, shares or comments: "read the full story" is added after your last line.
+"cover": 2 to 5 words shown big on the first picture, accurate, natural English a person would say out loud that names the subject of the news (for example "Home Prices Are Falling", "Therapy Dogs at the Airport"), not misleading.
 "mark": 1 to 3 consecutive words copied exactly from the same line, to be highlighted.
-"photo": a 2 to 4 word search for a stock photo that fits that line: common objects, animals, places or weather, never a named person, company or brand, no text or numbers. Make the searches different from each other.
+"photo": a 2 to 4 word search for a stock photo that fits that line: the actual thing or place the news is about as it looks in an American town (for a therapy dog in an airport: "golden retriever vest", "airport terminal window"), no children, never a named person, company or brand, no paperwork, charts or text. For a line that quotes or names a person, choose an object, animal or place instead of people. Make the searches different from each other.
 "photo2": a broader backup search of 1 or 2 words for something every photo library has, such as "dog", "airport", "house".
-"description": 1 or 2 sentences for the post, no hashtags, no links.
-JSON: {"cover":"","lines":[{"say":"","mark":"","photo":"","photo2":""}],"description":""} with 8 to 10 lines, 75 to 105 words in total.
+"description": for the post, one sentence about the news and then one easy question to readers about their own experience; no hashtags, no links.
+JSON: {"cover":"","lines":[{"say":"","mark":"","photo":"","photo2":""}],"description":""} with 5 or 6 lines, 45 to 60 words in total.
 ${fix}
 ARTICLE:
 ${article}`);
@@ -101,16 +101,13 @@ ${article}`);
     const tidy = (t: string) => t.replace(/\s+[—–]\s+/g, ", ").replace(/[—–]/g, "-");
     s.cover = tidy(s.cover); s.description = tidy(s.description);
     s.lines = s.lines.map((l) => ({ ...l, say: tidy(l.say), mark: l.mark && tidy(l.mark) }));
-    // "What would you do? Tell us in the comments." is one closing line
-    const n = s.lines.length, isQ = (l?: ReelLine) => /\?["”]?$/.test(l?.say || "");
-    if (n > 2 && !isQ(s.lines[n - 1]) && isQ(s.lines[n - 2])) { const end = s.lines.pop()!; if (s.lines[n - 2].say.length + end.say.length < 110) s.lines[n - 2].say += " " + end.say; }
     let bad = problemsOf(s, article);
     if (!bad.length) {
       // every sentence is checked by itself, with the passage it rests on; only a clear "no" with a reason counts
-      const said = [s.cover, ...s.lines.slice(0, -1).map((l) => l.say), s.description];
+      const said = [s.cover, ...s.lines.map((l) => l.say), s.description.replace(/[^.!?]*\?\s*$/, "").trim() || s.description];
       const v = await askJson<{ checks?: { n?: number; passage?: string; ok?: boolean; problem?: string }[] }>(`Fact check a short news video against the article. For each numbered sentence, copy the passage of the article it rests on, then decide.
 ok = true when the article says the same thing, also in other words, shortened, or with some details left out. Sentences follow each other, so "he" or "the plan" refers to the sentence before.
-ok = false only when the sentence states something the article does not say, contradicts it, makes it stronger or more certain, credits the wrong person or source, presents a plan or forecast as a fact, or would leave viewers with a wrong idea. Then say in "problem" exactly what is wrong and what the article says instead.
+ok = false only when the sentence states something the article does not say, contradicts it, makes it stronger or more certain, credits the wrong person or source, presents a plan or forecast as a fact, or would leave viewers with a wrong idea. Sentence 1 is the headline: it is also not ok when it is not natural, complete English (like "Florida Home Drops") or too vague to tell what the news is (like "Holiday Travel Relief"). Then say in "problem" exactly what is wrong and what the article says instead.
 JSON: {"checks":[{"n":1,"passage":"","ok":true,"problem":""}]}, one entry for every sentence.
 SENTENCES:
 ${said.map((t, n) => `${n + 1}. ${t}`).join("\n")}
@@ -119,7 +116,7 @@ ${article}`, 3500);
       if ((v.checks || []).length < said.length) bad = ["the fact check was incomplete"];
       else bad = v.checks!.filter((c) => c.ok !== true).map((c) => `"${said[Number(c.n) - 1] || ""}": ${c.problem || "not supported by the article"}`);
     }
-    if (!bad.length) return s;
+    if (!bad.length) return { ...s, lines: [...s.lines, { say: `Read the full story on ${paper}. The link is in the description.`, mark: "full story", photo: s.lines[0].photo2 || s.lines[0].photo }] };
     fix = `Your last version was rejected. Fix all of this:\n- ${bad.slice(0, 10).join("\n- ")}\nLast version: ${JSON.stringify(s)}`;
   }
   throw new Error(`script rejected: ${fix.slice(0, 300)}`);
