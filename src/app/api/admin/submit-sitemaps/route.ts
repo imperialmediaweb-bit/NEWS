@@ -4,6 +4,7 @@ import pool from "@/lib/db";
 import { getGoogleAccessToken } from "@/lib/google-auth";
 import { submitToIndexNow } from "@/lib/indexnow";
 import { publishedTopics } from "@/lib/city-guides";
+import { GOOGLE_FOCUS, refreshFocus } from "@/lib/google-focus";
 
 /**
  * Submit all 50 site sitemaps to search engines.
@@ -180,6 +181,13 @@ async function submitSitemaps() {
       );
       // the business directory (towns, fields, best-of lists, owner-run listings)
       await submitToGSC(gscToken, domain, `https://${domain}/directory-sitemap.xml`).catch(() => null);
+      // the Google test: choose the best local stories again and send the short list (lib/google-focus.ts)
+      const focus = Object.values(sites).find((s) => s.domain === domain && GOOGLE_FOCUS.has(s.slug));
+      if (focus) {
+        await refreshFocus(focus.slug).catch((e) => console.error("[google-focus]", focus.slug, e));
+        const st = await submitToGSC(gscToken, domain, `https://${domain}/google-sitemap.xml`);
+        if (st !== "OK") console.error("[google-focus]", focus.slug, st);
+      }
     }
 
     results.push({

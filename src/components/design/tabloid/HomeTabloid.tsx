@@ -1,4 +1,5 @@
 import type { SiteConfig } from "@/config/site-config";
+import LocalPicks from "@/components/LocalPicks";
 import PremiumFx, { Ticker } from "../extras/PremiumFx";
 import { NAV as PNAV_ALL } from "../live/shared";
 import type { HomeArticles, HomeArticle } from "@/lib/homepage-data";
@@ -507,6 +508,7 @@ export default function HomeTabloid({
         </section>
       </div>
 
+      <LocalPicks site={site} />
       <TabFooter site={site} />
     </div>
   );

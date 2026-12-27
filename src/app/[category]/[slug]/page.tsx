@@ -1,3 +1,4 @@
+import { hiddenFromGoogle, somePicks } from "@/lib/google-focus";
 import { cache } from "react";
 import { directoryLinkBox, guideLinkBox } from "@/lib/article-dir-link";
 import { sites } from "@/config/sites";
@@ -263,6 +264,10 @@ const getArticleData = cache(async (siteSlug: string, articleSlug: string, domai
 
     const guideBox = isSponsored ? "" : guideLinkBox(siteSlug, place, String(article.title || ""));
 
+    // papers of the Google test: a few of the paper's best local stories, different ones on each page
+    const picks = isSponsored ? [] : await somePicks(siteSlug, Number(article.id) || 0, 4, `/${article.category}/${article.slug}`);
+    const picksBox = picks.length < 4 ? "" : `\n<section class="more-from"><h2>More <a href="/local-stories">local stories</a></h2><ul>${picks.map((p) => `<li><a href="${esc(p.path)}">${esc(p.title)}</a></li>`).join("")}</ul></section>`;
+
     // where it happened: a small map of the town the story names (centre taken from the town's listings)
     let mapBox = "";
     if (!isSponsored && place && !/ (county|parish)$/i.test(place)) {
@@ -281,7 +286,7 @@ const getArticleData = cache(async (siteSlug: string, articleSlug: string, domai
     const format = (row: Record<string, unknown>, useEnrichedContent = false) => ({
       title: row.title as string,
       slug: row.slug as string,
-      content: useEnrichedContent ? readingExtras(enrichedContent, article, place) + mapBox + placeBox + guideBox + dirBox + prBox + creditLine : ((row.content as string) || ""),
+      content: useEnrichedContent ? readingExtras(enrichedContent, article, place) + mapBox + placeBox + picksBox + guideBox + dirBox + prBox + creditLine : ((row.content as string) || ""),
       summary: (row.summary as string) || "",
       category: (row.category as string) || "news",
       author: (row.author as string) || "Staff Reporter",
@@ -301,7 +306,7 @@ const getArticleData = cache(async (siteSlug: string, articleSlug: string, domai
       slug: row.slug as string,
     });
 
-    return { article: format(article, true), related: relatedRows.map(formatRelated), articleId: Number(article.id) || 0 };
+    return { article: format(article, true), related: relatedRows.map(formatRelated), articleId: Number(article.id) || 0, hideFromGoogle: await hiddenFromGoogle(siteSlug, article) };
   } catch {
     return { article: null, related: [] };
   }
@@ -313,7 +318,7 @@ export async function generateMetadata({
   params: { category: string; slug: string };
 }): Promise<Metadata> {
   const site = getSiteFromHeaders();
-  const { article } = await getArticleData(site.slug, params.slug, site.domain);
+  const { article, hideFromGoogle } = await getArticleData(site.slug, params.slug, site.domain);
 
   const categoryLabel = params.category.replace(/-/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase());
   const title = article?.title || `${categoryLabel} - ${params.slug.replace(/-/g, " ")}`;
@@ -322,6 +327,8 @@ export async function generateMetadata({
   const url = `https://${site.domain}/${params.category}/${params.slug}`;
 
   return {
+    // old imported stories without a source: out of Google only, everybody else keeps them (lib/google-focus.ts)
+    ...(hideFromGoogle && { robots: { index: true, follow: true, "max-image-preview": "large" as const, "max-snippet": -1, "max-video-preview": -1, googleBot: { index: false, follow: true } } }),
     title,
     description,
     keywords: [title, categoryLabel, site.city, site.state, site.name, "breaking news"],
