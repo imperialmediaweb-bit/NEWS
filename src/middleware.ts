@@ -401,7 +401,9 @@ export function middleware(req: NextRequest) {
       "Cache-Control",
       `public, max-age=0, s-maxage=${edgeTtl}, stale-while-revalidate=${stale}`
     );
-    response.headers.set("CDN-Cache-Control", `public, max-age=${edgeTtl}`);
+    // Cloudflare reads this one: the stored copy while a new one is made, and the last good copy
+    // for a day when the server answers with an error
+    response.headers.set("CDN-Cache-Control", `public, max-age=${edgeTtl}, stale-while-revalidate=${stale}, stale-if-error=${long ? 604800 : 86400}`);
     // Same URL on 50 different hosts must not share a cache entry.
     response.headers.set("Vary", "Host, Accept-Encoding");
   }

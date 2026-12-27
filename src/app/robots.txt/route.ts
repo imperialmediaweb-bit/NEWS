@@ -26,6 +26,8 @@ Allow: /
 Disallow: /admin/
 Disallow: /api/
 Disallow: /report/
+Disallow: /directory/deal?
+Disallow: /directory/join?
 
 ${declined}
 
