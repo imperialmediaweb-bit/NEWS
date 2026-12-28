@@ -201,7 +201,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices, st,
             <p className="text-[20px] font-black">Watch your email: two things are waiting for you</p>
             <p className="mt-3 text-[16px]"><b>1. Your certificate, free.</b> <span className="text-gray-700">Print it and hang it on your wall.</span></p>
             {/* the price rule: welcomeEligible in lib/owner-agent.ts */}
-            <p className="mt-2 text-[16px]"><b>2. A news article about your business: $29.</b> <span className="text-gray-700">Our assistant writes it and you read it free in your account. Change anything you want. If you like it, publish it on {siteName}: your first article is $29 in the first 7 days after approval, then $49.</span></p>
+            <p className="mt-2 text-[16px]"><b>2. A news article about your business: $29, one-time payment, no subscription.</b> <span className="text-gray-700">Our assistant writes it and you read it free in your account. Change anything you want. If you like it, publish it on {siteName}: your first article is $29 in the first 7 days after approval, then $49, also paid once.</span></p>
             <p className="mt-3 text-[15px] text-gray-700">Both links come in the email we send when your listing is approved.</p>
           </div>
         )}
