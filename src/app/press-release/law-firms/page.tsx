@@ -5,6 +5,7 @@ import { citiesOf } from "@/lib/local-data";
 import { PRODUCTS } from "@/lib/paid";
 import { SpecialPage } from "@/lib/special-page";
 import PaidForm from "@/components/PaidForm";
+import { FieldAreas, advertorialFaq } from "@/lib/press-industry-page";
 
 /**
  * "Press releases for law firms in {State}": the same $49 release as
@@ -22,8 +23,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const site = siteFromHeaders();
   const price = `$${(PRODUCTS.press_release.cents / 100).toFixed(0)}`;
   return {
-    title: `Law Firm Press Releases in ${site.state}: Publish Attorney News (${price})`,
-    description: `Publish your law firm's news on ${site.name}, the ${site.state} news site: awards and rankings, new lawsuits, verdicts, new attorneys and offices. ${price}, live usually within 30 minutes, permanent, with your firm's link and the "Attorney Advertising" label. All 49 states: $149.`,
+    title: `Law Firm Press Release Distribution in ${site.state} (${price})`,
+    description: `Press releases and advertorials for ${site.state} law firms: ${price} on ${site.name}, permanent, with your firm's link. All 49 states: $149.`,
     alternates: { canonical: `https://${site.domain}/press-release/law-firms` },
   };
 }
@@ -44,7 +45,7 @@ export default function LawFirmPressRelease() {
     <SpecialPage
       site={site}
       path="/press-release/law-firms"
-      h1={`Press releases for law firms in ${site.state}`}
+      h1={`Press release distribution for law firms in ${site.state}`}
       answer={`${site.state} law firms publish their news on ${site.name} for ${price}: awards and rankings, lawsuits filed, verdicts, new attorneys and offices. The release goes live usually within 30 minutes of payment (always within one business day), stays online permanently with a link to the firm's website, and is labelled "Press release" and "Attorney Advertising", as state bar rules expect.`}
       storiesTitle={`Recent legal news on ${site.name}`}
       storiesPattern={`\\m(attorney|law firm|lawyer|court)\\M`}
@@ -56,6 +57,7 @@ export default function LawFirmPressRelease() {
         ["Do we get a link to our website?", "Yes, a permanent link to your firm's site, marked rel=\"sponsored\" as search engines require for paid content, plus your logo or photo."],
         ["We have offices in several states. Can we publish in each?", `Yes. The network has a news site in every state. Publish in ${site.name} for ${price}, or on all 49 state papers at once for $149.`],
         [`How much does a law firm press release cost in ${site.state}?`, `${price} on ${site.name}, $94 on 10 state papers of one region, or $149 on all 49 state news sites. One-time, no contract, full refund if declined.`],
+        advertorialFaq("law-firms", "law firms and attorneys", site.state, site.name),
         ["Can we announce a lawsuit our firm filed?", "Yes, written as allegations: what the complaint says, the court and the case number if public, and that the claims have not been proven. Avoid naming private people who are not parties."],
         ["Can we announce a Super Lawyers, Best Lawyers or Power List honor?", "Yes, it is the most common law firm release. Name the attorney, the list, the year and the publisher of the ranking."],
         ["Can we add photos?", "Yes, up to 3: attorney headshots, the office, the award. Without a photo we add a fitting one."],
@@ -91,6 +93,7 @@ export default function LawFirmPressRelease() {
           <li>✅ Up to 3 photos: headshots, office, the award</li>
         </ul>
 
+        <FieldAreas slug="law-firms" place={site.state} />
         <h2 className="mt-8 text-[24px] font-black">Publish your firm&apos;s news</h2>
         <p className="mt-2 text-[16.5px] text-gray-700">No text yet? Click “Write it for me” and give the facts: the attorney, the award or the news, the date. Then “Check my text” reviews it for typos and for what state bar advertising rules usually object to. You can change everything before paying.</p>
         <div className="mt-6"><PaidForm product="press_release" price={price} siteName={site.name} accent={site.accent || "#b91c1c"} /></div>

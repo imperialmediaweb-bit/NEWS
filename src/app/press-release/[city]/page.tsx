@@ -5,6 +5,7 @@ import { serviceTownsOf } from "@/config/service-towns";
 import { siteStories } from "@/lib/related-stories";
 import { categoryCounts } from "@/lib/directory";
 import { PRODUCTS } from "@/lib/paid";
+import { clip } from "@/lib/seo-text";
 import { SpecialPage } from "@/lib/special-page";
 import PaidForm from "@/components/PaidForm";
 import { IndustryLinks, TownFieldLinks } from "@/lib/press-industry-page";
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: { params: { city: string } })
   const price = `$${(PRODUCTS.press_release.cents / 100).toFixed(0)}`;
   return {
     title: `Press Release Distribution in ${city}, ${site.stateAbbr}: Publish Local News (${price})`,
-    description: `Publish your ${city} press release on ${site.name}, the ${site.state} news site: ${price}, live within one business day, permanent, with your logo and website link. For ${city} businesses, nonprofits and PR agencies.`,
+    description: clip(`Publish a press release or advertorial about your ${city} business on ${site.name}: ${price}, live within one business day, permanent, with your link.`),
     alternates: { canonical: `https://${site.domain}/press-release/${params.city}` },
     robots: n >= 3 ? undefined : { index: false, follow: true },
   };
@@ -58,6 +59,7 @@ export default async function CityPressRelease({ params }: { params: { city: str
       faqs={[
         [`How do I publish a press release in ${city}?`, `Fill in the form on this page with your release, photo and contact, pay ${price} by card, and ${site.name} publishes it within one business day, labelled as a press release.`],
         [`How much does press release distribution cost in ${city}, ${site.stateAbbr}?`, `${price} on ${site.name}, one-time. Publishing on all 49 state news sites of the network costs $149.`],
+        [`Can I publish an advertorial about my ${city} business?`, `Yes. An advertorial (sponsored article) on ${site.name} costs $${(PRODUCTS.sponsored.cents / 100).toFixed(0)}, with up to 3 photos and a link to your website. It is labelled "Sponsored" and stays online permanently. Order it on the /sponsored-posts page.`],
         [`What dateline should a ${city} press release use?`, `"${city.toUpperCase()}, ${site.stateAbbr} (${today})" at the start of the first paragraph.`],
         [`Can ${city} nonprofits and agencies use it?`, `Yes. Nonprofits, schools, agencies and companies can publish releases about ${city} and ${site.state}. Each release is reviewed before it goes live.`],
       ]}

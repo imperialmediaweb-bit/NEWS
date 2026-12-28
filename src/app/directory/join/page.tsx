@@ -56,6 +56,16 @@ export default async function JoinDirectory({ searchParams }: { searchParams: { 
               <JoinForm pack={pack} st={site.stateAbbr} states={townStates()} siteName={site.name} state={site.state} cities={citiesOf(site.state).map(([n]) => n)} initial={initial || (pre as typeof initial)} prices={{ spotlight: usd(PRODUCTS.spotlight.cents), home: usd(PRODUCTS.spotlight_home.cents), bundle: usd(PRODUCTS.spotlight_bundle.cents), save: usd(PRODUCTS.spotlight_home.cents + PRODUCTS.plaque_print.cents + PRODUCTS.deal.cents - PRODUCTS.spotlight_bundle.cents) }} />
             </div>
           )}
+          {!pack && (
+            <aside className="mt-8 rounded-3xl bg-white p-6 ring-1 ring-black/5 md:p-8">
+              <h2 className="pf-display text-[24px] font-black">Have news to share? Publish it on {site.name}</h2>
+              <p className="mt-2 max-w-[720px] text-[16px] text-gray-700">An opening, an award, a new service: a press release or an advertorial about your business is {usd(PRODUCTS.press_release.cents)}, permanent, with a link to your website.</p>
+              <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-[16px] font-bold">
+                <a href="/press-release" className="underline">Publish a press release</a>
+                <a href="/sponsored-posts" className="underline">Publish an advertorial</a>
+              </p>
+            </aside>
+          )}
           {!pack && <SubscribeStrip kind="owner" accent={aiMock(site.slug)?.acc || "#b91c1c"} />}
           <div className="mt-8"><AiReadyStrip acc={aiMock(site.slug)?.acc || "#b91c1c"} ink={aiMock(site.slug)?.ink || "#14213d"} siteName={site.name} /></div>
           <GuideTestimonials siteSlug={site.slug} />

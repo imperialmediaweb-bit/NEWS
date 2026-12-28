@@ -142,3 +142,38 @@ export function dirCategoriesFor(industry: string, all: string[]): string[] {
 export const DIR_TOWN_MIN = 20;
 /** A field page of a town is indexed with 8+ businesses of the field listed there (or local stories). */
 export const FIELD_TOWN_LISTED = 8;
+
+/** What each kind of business in a field usually announces: the words its owners search with. */
+export const FIELD_AREAS: Record<string, [string, string][]> = {
+  "law-firms": [
+    ["Personal injury lawyers", "a new office, a verdict the client agreed to make public, a safety campaign"],
+    ["Family law and divorce attorneys", "a new partner, a mediation service, a ranking"],
+    ["Criminal defense and DUI lawyers", "a former prosecutor joining, a board certification, a know-your-rights talk"],
+    ["Immigration lawyers", "a second office, service in another language, a free information evening"],
+    ["Estate planning and probate attorneys", "a free wills workshop, a new attorney, a merger"],
+    ["Business and employment lawyers", "a new practice area, a lateral hire, a complaint filed, written as allegations"],
+  ],
+  "medical-practices": [
+    ["Dentists and orthodontists", "a new dentist, a second office, a free care day"],
+    ["Medical clinics and urgent care", "an opening, longer hours, a new physician"],
+    ["Chiropractors and physical therapists", "a new location, a certification, a community screening"],
+    ["Med spas and dermatologists", "a new provider, a new service, an accreditation"],
+  ],
+  "home-services": [
+    ["Roofers", "a storm-response team, a manufacturer certification, a donated roof"],
+    ["Plumbers and electricians", "24-hour service, new trucks, an apprenticeship program"],
+    ["HVAC companies", "a new service area, a winter heating giveaway, hiring"],
+    ["Builders and remodelers", "a finished project, a new showroom, an industry award"],
+  ],
+  "real-estate": [
+    ["Realtors and agents", "a sales milestone, a designation, a move to a new brokerage"],
+    ["Brokerages", "a new office, new agents, a merger"],
+    ["Developers and builders", "a groundbreaking, a new community, leasing now open"],
+    ["Property managers", "new buildings under management, a new local office"],
+  ],
+  "financial-services": [
+    ["Financial advisors", "a new certification, a new office, a retirement workshop"],
+    ["Insurance agencies", "an opening, a new carrier, storm-season advice"],
+    ["Accountants and CPAs", "a new partner, tax-season hours, a merger"],
+  ],
+};

@@ -20,8 +20,8 @@ const usd = (c: number) => `$${(c / 100).toFixed(0)}`;
 export async function generateMetadata(): Promise<Metadata> {
   const site = siteFromHeaders();
   return {
-    title: `Sponsored Posts on U.S. Local News Sites: ${site.state} (${usd(PRODUCTS.sponsored.cents)}) or All 49 States ($149)`,
-    description: `Sponsored articles on ${site.name}: ${usd(PRODUCTS.sponsored.cents)} each, permanent, labelled, live within one business day. All 49 state news sites: $149.`,
+    title: `Sponsored Posts and Advertorials on U.S. Local News Sites: ${site.state} (${usd(PRODUCTS.sponsored.cents)}) or All 49 States ($149)`,
+    description: `Sponsored articles (advertorials) on ${site.name}: ${usd(PRODUCTS.sponsored.cents)} each, permanent, labelled, live within one business day. All 49 state news sites: $149.`,
     alternates: { canonical: `https://${site.domain}/sponsored-posts` },
   };
 }
@@ -47,6 +47,7 @@ export default async function SponsoredPosts({ searchParams }: { searchParams: {
       offer={{ name: `Sponsored article on ${site.name}`, cents: PRODUCTS.sponsored.cents, audience: "agencies, PR firms and brands" }}
       faqs={[
         ["How much is a sponsored post?", `${p} per article on ${site.name}, ${feat} with 7 days on the homepage, or $149 for the same article on all 49 state news sites. One-time, no contract.`],
+        ["Is a sponsored post the same as an advertorial?", `Yes. Advertorial, sponsored article and sponsored post are names for the same thing: an article you pay for, labelled "Sponsored". On ${site.name} it costs ${p}.`],
         ["Are the links do-follow?", `No. Links in paid content are marked rel="sponsored", as Google's rules require. That keeps your client and our sites safe from penalties; the value is the placement on a real state news site, its readers and search visibility.`],
         ["Is the article labelled?", `Yes, "Sponsored" (or "Press release" for releases). We never pass paid content off as our own reporting.`],
         ["Do you offer agency volume?", "Yes. Packs, paid once and used within 12 months: 3 articles for $119, 5 for $179 or 10 for $299, each on one paper you pick. Plans: 1 to 8 articles a month on all 49 papers, from $129 a month or $1,161 a year."],

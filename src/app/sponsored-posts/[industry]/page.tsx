@@ -1,3 +1,4 @@
+import { clip } from "@/lib/seo-text";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteFromHeaders } from "@/lib/topic-page";
@@ -31,8 +32,8 @@ export async function generateMetadata({ params }: { params: { industry: string 
   const indexable = await industryIndexable(site.slug, i.storiesPattern);
   return {
     ...(indexable ? {} : { robots: { index: false, follow: true } }),
-    title: `Sponsored Articles for ${i.name} in ${site.state} (${usd(PRODUCTS.sponsored.cents)}) | ${site.name}`,
-    description: `${i.name} publish sponsored articles on ${site.name}, the ${site.state} news site: ${usd(PRODUCTS.sponsored.cents)} per article, labelled, permanent, live the same day, up to 3 photos. All 49 state news sites: $149.`,
+    title: `Sponsored Articles and Advertorials for ${i.name} in ${site.state} (${usd(PRODUCTS.sponsored.cents)})`,
+    description: clip(`Advertorials for ${i.who} on ${site.name}: ${usd(PRODUCTS.sponsored.cents)} per article, labelled, permanent, up to 3 photos. All 49 states: $149.`),
     alternates: { canonical: `https://${site.domain}/sponsored-posts/${i.slug}` },
   };
 }

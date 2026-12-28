@@ -5,7 +5,8 @@ import { citiesOf } from "@/lib/local-data";
 import { PRODUCTS } from "@/lib/paid";
 import { SpecialPage } from "@/lib/special-page";
 import PaidForm from "@/components/PaidForm";
-import { industryBySlug, PRESS_INDUSTRIES, LAW_FIRMS_INDUSTRY, dirCategoriesFor, DIR_TOWN_MIN, FIELD_TOWN_LISTED, type Industry } from "@/config/press-industries";
+import { industryBySlug, PRESS_INDUSTRIES, LAW_FIRMS_INDUSTRY, dirCategoriesFor, FIELD_AREAS, DIR_TOWN_MIN, FIELD_TOWN_LISTED, type Industry } from "@/config/press-industries";
+import { clip } from "@/lib/seo-text";
 import { serviceTownsOf } from "@/config/service-towns";
 import { siteStories } from "@/lib/related-stories";
 import { categoryCounts } from "@/lib/directory";
@@ -26,8 +27,8 @@ export function industryMeta(slug: string): Metadata {
   const ind = industryBySlug(slug);
   if (!ind) return { robots: { index: false } };
   return {
-    title: `Press Releases for ${titled(ind.name)} in ${site.state} (${price()})`,
-    description: `Publish news from ${ind.who} on ${site.name}, the ${site.state} news site: ${price()}, live within one business day, permanent, with your website link. Free AI writing help and a check before you pay.`,
+    title: `Press Release Distribution for ${titled(ind.name)} in ${site.state} (${price()})`,
+    description: clip(`Press releases and advertorials for ${site.state} ${ind.who}: ${price()} on ${site.name}, permanent, with your link, live within one business day.`),
     alternates: { canonical: `https://${site.domain}/press-release/${slug}` },
   };
 }
@@ -43,7 +44,7 @@ export function IndustryPressPage({ slug }: { slug: string }) {
     <SpecialPage
       site={site}
       path={`/press-release/${slug}`}
-      h1={`Press releases for ${ind.name.toLowerCase()} in ${site.state}`}
+      h1={`Press release distribution for ${ind.name.toLowerCase()} in ${site.state}`}
       answer={`${site.state} ${ind.who} publish their news on ${site.name} for ${p}, one-time. The release goes live within one business day, exactly as written after a review, labelled "Press release", and stays online permanently with a link to your website. Free AI help writes it from your facts and checks it before you pay. All 49 state news sites at once: $149.`}
       storiesTitle={`Recent ${site.state} news on ${site.name}`}
       storiesPattern={ind.storiesPattern}
@@ -53,6 +54,7 @@ export function IndustryPressPage({ slug }: { slug: string }) {
         [`How much does a press release cost for ${ind.who} in ${site.state}?`, `${p} on ${site.name}, one-time, no subscription. Publishing on all 49 state news sites of the network costs $149.`],
         [`How fast is it published?`, `Within one business day after payment, usually the same day. You get the link by email, then a delivery report.`],
         ...ind.faqs,
+        advertorialFaq(slug, ind.who, site.state, site.name),
         [`Where can I publish a press release in ${site.state}?`, `On ${site.name} at ${site.domain}/press-release/${slug}: fill in the form, pay ${p} by card, and it goes live within one business day.`],
       ]}
     >
@@ -76,6 +78,7 @@ export function IndustryPressPage({ slug }: { slug: string }) {
           <li>✅ Live within one business day; delivery report by email</li>
         </ul>
 
+        <FieldAreas slug={slug} place={site.state} />
         <h2 className="mt-8 text-[24px] font-black">Publish your news</h2>
         <p className="mt-2 text-[16.5px] text-gray-700">No text yet? Click “Write it for me” and give the facts: who, what, when, where. Then “Check my text” looks for typos and missing details. You can change everything before paying.</p>
         <div className="mt-6"><PaidForm product="press_release" price={p} siteName={site.name} accent={site.accent || "#b91c1c"} /></div>
@@ -112,6 +115,25 @@ export function IndustryLinks() {
 }
 
 /* ---------- /press-release/{field}/{town}: one field of work in one town ---------- */
+
+/** "Advertorial" is what many buyers call a sponsored article: same price, its own page. */
+export const advertorialFaq = (slug: string, who: string, place: string, paper: string): [string, string] => [
+  `Can ${who} in ${place} publish an advertorial instead?`,
+  `Yes. An advertorial (sponsored article) on ${paper} costs $${(PRODUCTS.sponsored.cents / 100).toFixed(0)}, with up to 3 photos and a link, labelled "Sponsored" and permanent. A press release announces news; an advertorial presents your services. Order it on the /sponsored-posts/${slug} page.`,
+];
+
+/** News ideas for each specialty of the field. */
+export function FieldAreas({ slug, place }: { slug: string; place: string }) {
+  const areas = FIELD_AREAS[slug];
+  if (!areas) return null;
+  return (
+    <div className="mt-8">
+      <h2 className="text-[22px] font-black">News ideas by specialty in {place}</h2>
+      <ul className="mt-3 space-y-1.5 text-[16px]">{areas.map(([who, what]) => <li key={who}><b>{who}:</b> {what}.</li>)}</ul>
+      <p className="mt-3 text-[15px]">Want to present your services rather than announce news? <a href={`/sponsored-posts/${slug}`} className="font-semibold underline">Publish an advertorial</a>.</p>
+    </div>
+  );
+}
 
 const escRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const fieldOf = (slug: string): Industry | null => (slug === "law-firms" ? LAW_FIRMS_INDUSTRY : industryBySlug(slug));
@@ -162,8 +184,8 @@ export async function industryCityMeta(slug: string, townSlug: string): Promise<
   if (!x) return { robots: { index: false } };
   const { site, ind, town } = x;
   return {
-    title: `Press Releases for ${titled(ind.name)} in ${town}, ${site.stateAbbr} (${price()})`,
-    description: `${town} ${ind.who}: publish your news on ${site.name}, the ${site.state} news site, for ${price()}. Live within one business day, permanent, with your website link. Free writing help and a check before you pay.`,
+    title: `Press Release Distribution for ${titled(ind.name)} in ${town}, ${site.stateAbbr} (${price()})`,
+    description: clip(`Press releases and advertorials for ${ind.who} in ${town}: ${price()} on ${site.name}, permanent, with your link, live within one business day.`),
     alternates: { canonical: `https://${site.domain}/press-release/${slug}/${townSlug}` },
     robots: fieldTownIndexable(x) ? undefined : { index: false, follow: true },
   };
@@ -181,7 +203,7 @@ export async function IndustryCityPage({ slug, city }: { slug: string; city: str
     <SpecialPage
       site={site}
       path={`/press-release/${slug}/${city}`}
-      h1={`Press releases for ${ind.name.toLowerCase()} in ${town}, ${site.stateAbbr}`}
+      h1={`Press release distribution for ${ind.name.toLowerCase()} in ${town}, ${site.stateAbbr}`}
       answer={`${ind.who.charAt(0).toUpperCase() + ind.who.slice(1)} in ${town} publish their news on ${site.name}, the ${site.state} news site, for ${p}, one-time. The release goes live within one business day after a review, labelled "Press release", stays online permanently with a link to your website, and is announced to search engines.${listed > 0 ? ` ${listed} ${ind.name.toLowerCase()} in ${town} are listed in the ${site.state} Business Guide.` : ""}`}
       storiesTitle={`Recent ${town} news on ${site.name}`}
       storiesPattern={`\\m${escRe(town)}\\M`}
@@ -192,6 +214,7 @@ export async function IndustryCityPage({ slug, city }: { slug: string; city: str
         [`How fast is it published?`, `Within one business day after payment, usually the same day. You get the link by email, a certificate of publication and a delivery report.`],
         [`Where can ${town} ${ind.who} publish local news?`, `On ${site.name} at ${site.domain}/press-release/${slug}/${city}: fill in the form, pay ${p} by card, and it goes live within one business day.`],
         ...ind.faqs,
+        advertorialFaq(slug, ind.who, town, site.name),
       ]}
     >
       <section>
@@ -221,6 +244,7 @@ export async function IndustryCityPage({ slug, city }: { slug: string; city: str
             </ul>
           </div>
         )}
+        <FieldAreas slug={slug} place={town} />
         <h2 className="mt-8 text-[24px] font-black">Publish your {town} news</h2>
         <div className="mt-4"><PaidForm product="press_release" price={p} siteName={site.name} accent={site.accent || "#b91c1c"} /></div>
         <a href="/press-release#packs" className="mt-6 flex flex-col gap-1 border-2 border-gray-900 bg-white p-5 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between">
