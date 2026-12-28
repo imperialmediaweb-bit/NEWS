@@ -137,7 +137,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
   const canMessage = !!(b.claimed && (b as { owner_email?: string | null }).owner_email);
   // only what is true of this listing
   const badges: Array<[string, string]> = [
-    ...(b.claimed ? [["shield", "Owner confirmed"] as [string, string]] : []),
+    ...(b.claimed ? [["shield", "Details confirmed by the business"] as [string, string]] : []),
     ...(b.rating_count > 0 ? [["star", `${b.rating_count} reader review${b.rating_count === 1 ? "" : "s"}`] as [string, string]] : []),
     ...(rcPhase() === "open" && !b.parent_id ? [["trophy", `Readers' Choice ${RC_YEAR} nominee`] as [string, string]] : []),
     ...(prof.founded ? [["calendar", `In business since ${prof.founded}`] as [string, string]] : []),

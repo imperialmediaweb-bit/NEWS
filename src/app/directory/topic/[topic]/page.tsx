@@ -100,7 +100,7 @@ export default async function TopicPage({ params }: { params: { topic: string } 
           </section>
         )}
         {owners.length > 0 && (
-          <section className="mt-12" data-fx="reveal"><H2>Owner confirmed</H2>
+          <section className="mt-12" data-fx="reveal"><H2>Details confirmed by the business</H2>
             <div className="mt-4 grid gap-4 md:grid-cols-2">{owners.map((b) => <BizCard key={b.id} b={b} acc={acc} showCity tz={tz} />)}</div>
           </section>
         )}

@@ -45,7 +45,7 @@ export default async function Compare({ searchParams }: { searchParams: { b?: st
     ["Phone", (x) => (x.b.phone ? <a href={`tel:${x.b.phone.replace(/[^\d+]/g, "")}`} className="font-bold" style={{ color: acc }}>{x.b.phone}</a> : dash)],
     ["Website", (x) => (x.b.website ? <a href={x.b.website} target="_blank" rel="nofollow noopener" className="underline">Visit</a> : dash)],
     ["Address", (x) => x.b.address || x.b.city],
-    ["Owner confirmed", (x) => (x.b.claimed ? yes : dash)],
+    ["Details confirmed by the business", (x) => (x.b.claimed ? yes : dash)],
     ["In business since", (x) => x.prof.founded || dash],
     ["Price range", (x) => x.prof.price_range || dash],
     ["Hourly rate", (x) => x.prof.hourly || dash],

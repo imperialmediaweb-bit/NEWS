@@ -49,7 +49,7 @@ export function BizCard({ b, acc, showCity = false, tz, compare = false }: { com
           <div className="text-[14.5px] leading-snug">
             {st && <p className={`font-bold ${st.open ? "text-emerald-700" : "text-gray-700"}`}>{st.label}</p>}
             {b.rating_count > 0 ? <p className="mt-1"><Stars value={ratingOf(b)} count={b.rating_count} /></p> : <p className="mt-0.5 text-gray-500">No reviews yet</p>}
-            {b.claimed && <p className="mt-1 font-bold text-emerald-800">✓ Owner confirmed</p>}
+            {b.claimed && <p className="mt-1 font-bold text-emerald-800">✓ Details confirmed by the business</p>}
             {ranked && <p className="mt-0.5 text-gray-700" title="Express Score, 0-100: reviews, complete profile, confirmed owner. It cannot be bought.">Express Score <b>{score}</b></p>}
           </div>
         </div>

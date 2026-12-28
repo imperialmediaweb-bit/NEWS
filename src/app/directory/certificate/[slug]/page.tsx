@@ -72,7 +72,7 @@ export default async function Certificate({ params }: { params: { slug: string }
           <div className="name gold" style={{ fontSize: `${b.name.length > 40 ? 2.6 : b.name.length > 28 ? 3.3 : 4.2}cqw` }}>{b.name}</div>
           <div className="rule">◆</div>
           <div className="what">{cat?.name || "Local business"} · {b.city}, {site.stateAbbr}</div>
-          <div className="body">is a verified local business in the {site.name} Business Guide. Its owner confirmed the listing, and its details are kept current for {site.state} readers.</div>
+          <div className="body">is a verified local business in the {site.name} Business Guide. The business confirmed the listing, and its details are kept current for {site.state} readers.</div>
           <div className="facts">
             <span>VERIFIED<b>{when}</b></span>
             <span>EXPRESS SCORE<b>{score} / 100</b></span>

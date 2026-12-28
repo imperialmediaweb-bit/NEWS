@@ -100,12 +100,12 @@ export async function publishBusinessOfWeek(): Promise<number> {
     const parts = [
       `<p><b>${esc(b.city)}, ${esc(site.stateAbbr)}</b> — ${esc(b.name)}, ${cat ? `${/^[aeiou]/i.test(cat.one) ? "an" : "a"} ${esc(cat.one)} in ${esc(b.city)}` : `a business in ${esc(b.city)}`}, is the ${esc(site.name)} Business Guide's Business of the Week for ${esc(when)}.</p>`,
       `<p>In its own words, from its listing: “${esc(String(b.description).replace(/\s+/g, " ").slice(0, 600))}”</p>`,
-      `<h2>Why it was chosen</h2><p>Each week the Business Guide features one owner-confirmed business with a strong Express Score, the guide's 0-100 measure built from verified reader reviews, a complete profile and owner verification. ${esc(b.name)} scores <b>${best.score}</b>.${b.rating_count ? ` Readers rate it <b>${rating.toFixed(1)} out of 5</b> in ${b.rating_count} verified review${b.rating_count === 1 ? "" : "s"}.` : ""} Nobody can pay to be Business of the Week.</p>`,
+      `<h2>Why it was chosen</h2><p>Each week the Business Guide features one business that confirmed its details, with a strong Express Score, the guide's 0-100 measure built from verified reader reviews, a complete profile and owner verification. ${esc(b.name)} scores <b>${best.score}</b>.${b.rating_count ? ` Readers rate it <b>${rating.toFixed(1)} out of 5</b> in ${b.rating_count} verified review${b.rating_count === 1 ? "" : "s"}.` : ""} Nobody can pay to be Business of the Week.</p>`,
       week ? `<h2>Hours</h2><ul>${DAY_NAMES.map((d, i) => `<li>${d}: ${esc(rangeText(week[i]))}</li>`).join("")}</ul>` : "",
       `<h2>Find it</h2><p>${b.address ? `${esc(b.address)}, ` : ""}${esc(b.city)}, ${esc(site.stateAbbr)}${b.phone ? ` · ${esc(usPhone(b.phone))}` : ""}${b.website ? ` · <a href="${esc(b.website)}" rel="nofollow noopener">website</a>` : ""}</p>`,
       `<p><a href="${page}">See ${esc(b.name)} in the Business Guide</a>, read reviews or leave your own. Know a business that deserves it? <a href="/directory">Browse the ${esc(site.state)} Business Guide</a>.</p>`,
     ].filter(Boolean);
-    const summary = `${b.name} in ${b.city} is the ${site.name} Business Guide's Business of the Week, chosen by Express Score from owner-confirmed listings.`;
+    const summary = `${b.name} in ${b.city} is the ${site.name} Business Guide's Business of the Week, chosen by Express Score from listings confirmed by the business.`;
     const ins = await pool.query(
       `INSERT INTO articles (site_id, title, slug, content, summary, category, author, featured_image, published_at, source_url, auto_generated, image_credit, source_count)
        VALUES ($1, $2, $3, $4, $5, 'business', $6, $7, now(), NULL, true, NULL, NULL) ON CONFLICT (site_id, slug) DO NOTHING RETURNING slug`,
@@ -128,7 +128,7 @@ async function congratulate(site: (typeof sites)[string], b: Business, slug: str
   await sendCustomer(new Resend(process.env.RESEND_API_KEY), site.name, {
     to: email, subject: `${b.name} is ${site.name}'s Business of the Week`,
     html: customerEmail({ site: site.name, domain: site.domain, title: "Congratulations: you're Business of the Week",
-      intro: `<p><b>${esc(b.name)}</b> is this week's Business of the Week in the ${esc(site.name)} Business Directory, chosen from owner-confirmed listings by Express Score. Nobody can pay for it.</p><p>Share it with your customers:</p><p>${share(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`, "Facebook")}${share(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`, "LinkedIn")}${share(`https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(`We're ${site.name}'s Business of the Week!`)}`, "X")}</p>`,
+      intro: `<p><b>${esc(b.name)}</b> is this week's Business of the Week in the ${esc(site.name)} Business Directory, chosen from listings confirmed by the business, by Express Score. Nobody can pay for it.</p><p>Share it with your customers:</p><p>${share(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`, "Facebook")}${share(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`, "LinkedIn")}${share(`https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(`We're ${site.name}'s Business of the Week!`)}`, "X")}</p>`,
       button: { label: "Read the story", href: url },
       body: `<p>Want more? Tell your story in your own words with a <a href="https://${site.domain}/meet-the-owner?b=${b.slug}">Meet the Owner interview</a>, or stay on top all year with <a href="https://${site.domain}/directory/join?b=${b.slug}">Business Spotlight</a>.</p>` }),
   });
