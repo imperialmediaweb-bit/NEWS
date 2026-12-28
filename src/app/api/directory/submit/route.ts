@@ -110,7 +110,7 @@ export async function POST(req: NextRequest) {
   if (tier === "free") {
     // the owner of a live page used this form again: a link to their email opens the edit page with these details, to save at once
     if (mode === "claim" && process.env.RESEND_API_KEY) {
-      const { rows: mine } = await pool.query(`SELECT 1 FROM businesses WHERE id = $1 AND claimed AND status = 'active' AND parent_id IS NULL AND lower(owner_email) = lower($2)`, [businessId, email]);
+      const { rows: mine } = await pool.query(`SELECT 1 FROM businesses WHERE id = $1 AND status = 'active' AND parent_id IS NULL AND lower(owner_email) = lower($2)`, [businessId, email]);
       if (mine.length) {
         const { newOwnerToken } = await import("@/lib/directory-owner");
         const link = `https://${site.domain}/directory/owner/edit?b=${encodeURIComponent(slug)}&t=${await newOwnerToken(email, site.slug)}&c=${claimId}`;
