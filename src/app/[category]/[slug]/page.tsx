@@ -124,6 +124,27 @@ function samePlace(title: string, place: string): boolean {
 }
 
 /**
+ * The first long quote of the story, looked for one paragraph at a time. Straight
+ * marks look the same at both ends, so they are paired in order, and a paragraph
+ * where they do not pair up is skipped: the words between two quotes are not a quote.
+ */
+function longQuote(html: string): string | null {
+  for (const para of html.split(/<\/(?:p|li|h[1-6]|div|blockquote|aside)>/i)) {
+    const t = para.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    if (/^Related:/i.test(t)) continue;
+    const curly = t.match(/“([^“”"]{70,220})”/);
+    if (curly) return curly[1].trim();
+    const parts = t.split('"');
+    if (parts.length < 3 || parts.length % 2 === 0 || /[“”]/.test(t)) continue;
+    for (let i = 1; i < parts.length; i += 2) {
+      const opens = /(^|[\s(\[—–-])$/.test(parts[i - 1]), closes = /^($|[\s.,;:!?)\]—–-])/.test(parts[i + 1]);
+      if (opens && closes && /^\S/.test(parts[i]) && parts[i].length >= 70 && parts[i].length <= 220) return parts[i].trim();
+    }
+  }
+  return null;
+}
+
+/**
  * Reading extras built only from the story itself: an "At a glance" line
  * (place, section, date) and a pull quote copied word for word from a quote in
  * the text, placed after the third paragraph.
@@ -137,12 +158,12 @@ function readingExtras(html: string, article: Record<string, unknown>, place: st
   const bits = [`<b>Read</b>${minutes} min`, place ? `<b>Where</b>${esc(place.replace(/\b\w/g, (c) => c.toUpperCase()))}` : "", section ? `<b>Section</b>${esc(section)}` : "", when ? `<b>Published</b>${esc(when)}` : ""].filter(Boolean);
   const glance = bits.length >= 3 ? `<div class="at-a-glance">${bits.join(" &nbsp;·&nbsp; ")}</div>` : "";
   const text = html.replace(/<[^>]+>/g, " ");
-  const q = text.match(/[“"]([^”"]{70,220})[”"]/);
+  const q = longQuote(html);
   let out = html;
   if (q) {
     const paras = out.split("</p>");
     if (paras.length > 5) {
-      paras[2] += `</p><blockquote class="pull-quote">“${esc(q[1].trim())}”</blockquote`;
+      paras[2] += `</p><blockquote class="pull-quote">“${esc(q)}”</blockquote`;
       out = paras.join("</p>").replace("</blockquote</p>", "</blockquote>");
     }
   }
