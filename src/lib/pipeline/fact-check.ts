@@ -33,6 +33,13 @@ export function factCheck(r: RewriteResult, source: string, allowed: string[] = 
   const tw = r.title.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w));
   const titleCase = tw.length >= 4 && tw.filter((w) => /^[A-Z]/.test(w)).length / tw.length > 0.6;
   const out = blocks(`${titleCase ? "" : r.title}\n${r.summary}\n${r.content}`);
+  // the same for section headings and bold labels ("Investigation Findings", "Legacy"): ordinary words in capitals.
+  // Only the name checks skip them; numbers and quotes are still read everywhere.
+  const capitals = (t: string) => { const w = t.replace(/<[^>]+>/g, " ").split(/\s+/).filter((x) => /^[A-Za-z]/.test(x)); return w.length > 0 && w.filter((x) => /^[A-Z]/.test(x)).length / w.length > 0.6; };
+  const body = r.content
+    .replace(/<h[2-6]\b[^>]*>([\s\S]*?)<\/h[2-6]>/gi, (all, t) => (capitals(t) ? "\n" : all))
+    .replace(/(<(?:p|li)\b[^>]*>\s*)<(strong|b)>([^<]*)<\/\2>/gi, (_, open, tag, t) => (/[:.]\s*$/.test(t) && t.trim().split(/\s+/).length <= 4 ? `${open} ` : `${open}<${tag}>${t}</${tag}>`));
+  const names = blocks(`${titleCase ? "" : r.title}\n${r.summary}\n${body}`);
   const src = norm(strip(source));
   // first names seen before each surname in the source, and surnames after each first name
   const before = new Map<string, Set<string>>(), after = new Map<string, Set<string>>();
@@ -64,10 +71,10 @@ export function factCheck(r: RewriteResult, source: string, allowed: string[] = 
 
   // names: runs of 2-4 capitalised words; every distinctive word must appear in the source
   const seen = new Set<string>();
-  for (const m of out.match(/\b[A-Z][a-zA-Z'’-]*\.?(?:[ \t]+(?:[A-Z]\.|[A-Z][a-zA-Z'’-]+)){1,3}\b/g) || []) {
+  for (const m of names.match(/\b[A-Z][a-zA-Z'’-]*\.?(?:[ \t]+(?:[A-Z]\.|[A-Z][a-zA-Z'’-]+)){1,3}\b/g) || []) {
     // "in November. How": a full stop after a whole word ends the sentence
     for (const run of m.split(/(?<=(?:[a-z]{4,}|[A-Z]{2,})\.|['’]s)[ \t]+/)) {
-      const words = run.split(/[ \t]+/).map(key).filter((k) => k.length >= 3 && !COMMON.has(k) && !STARTERS.has(k));
+      const words = run.split(/[ \t]+/).map(key).filter((k) => k.length >= 3 && !COMMON.has(k) && !STARTERS.has(k) && !/-(?:year|month|week|day)s?-old$/.test(k));
       for (const k of words) {
         if (seen.has(k)) continue;
         seen.add(k);
@@ -84,7 +91,7 @@ export function factCheck(r: RewriteResult, source: string, allowed: string[] = 
   }
 
   // a name on its own in the middle of a sentence ("..., Hadden said")
-  for (const m of Array.from(out.matchAll(/[a-z,;][ \t]+([A-Z][a-z]+(?:[A-Z'’-][a-zA-Z]+)*)\b/g))) {
+  for (const m of Array.from(names.matchAll(/[a-z,;][ \t]+([A-Z][a-z]+(?:[A-Z'’-][a-zA-Z]+)*)\b/g))) {
     const k = key(m[1]);
     if (k.length < 4 || COMMON.has(k) || STARTERS.has(k) || seen.has(k)) continue;
     seen.add(k);
