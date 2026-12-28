@@ -36,8 +36,9 @@ export async function GET(
     [siteRows[0].id, params.slug]
   );
 
+  // an old address ending in /amp: the page itself answers
   if (articleRows.length === 0) {
-    return new NextResponse("Not Found", { status: 404 });
+    return NextResponse.redirect(`https://${site.domain}/${params.category}/${params.slug}`, 301);
   }
 
   const article = articleRows[0];

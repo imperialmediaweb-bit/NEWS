@@ -216,7 +216,8 @@ export function middleware(req: NextRequest) {
 
   // ─── 0b2. Old WordPress addresses of a page (/x/feed, /x/amp) and the bare obituary pages ───
   // They answered 404 to Google and Bing; the page they belonged to is still here.
-  const oldSuffix = pathname.match(/^\/(?!feed\/|web-stories\/|api\/|admin)(.+?)\/(?:feed|amp|tagdivofficial)\/?$/);
+  // (not /section/story/amp: that is the live AMP page every story links to, and it sends unknown stories to their page itself)
+  const oldSuffix = /^\/[^/]+\/[^/]+\/amp$/.test(pathname) ? null : pathname.match(/^\/(?!feed\/|web-stories\/|api\/|admin)(.+?)\/(?:feed|amp|tagdivofficial)\/?$/);
   const moved = pathname === "/comments/feed" || pathname === "/comments/feed/" ? "/feed"
     : oldSuffix ? `/${oldSuffix[1]}`
     : /^\/category\/[a-z-]+\/?$/.test(pathname) ? pathname.replace(/^\/category/, "").replace(/\/$/, "") // WordPress sections
