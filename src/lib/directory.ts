@@ -370,11 +370,16 @@ export async function importStateFile(abbr: string): Promise<{ found: number; sa
 export const EDITABLE = ["name", "category", "city", "address", "zip", "phone", "website", "hours", "description", "facebook", "instagram", "photo_url"] as const;
 
 /** Apply an approved claim (or a paid Spotlight's claim): the owner's fields, marked claimed. */
-export async function applyClaim(claimId: number, welcome = true) {
+export async function applyClaim(claimId: number, welcome = true, byStaff = false) {
   await dirSchema();
   const { rows } = await pool.query(`SELECT * FROM business_claims WHERE id = $1 AND status = 'pending'`, [claimId]);
   const c = rows[0];
   if (!c) return false;
+  // a page that already has an owner goes to another email only when a person at the paper decides it
+  if (!byStaff) {
+    const { rows: taken } = await pool.query(`SELECT 1 FROM businesses WHERE id = $1 AND COALESCE(owner_email, '') <> '' AND lower(owner_email) <> lower($2)`, [c.business_id, c.email]);
+    if (taken.length) return false;
+  }
   const d = c.data as Record<string, string>;
   const sets: string[] = [], args: unknown[] = [c.business_id];
   for (const k of EDITABLE) if (d[k]) { args.push(d[k]); sets.push(`${k} = $${args.length}`); }

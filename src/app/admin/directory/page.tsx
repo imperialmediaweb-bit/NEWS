@@ -21,7 +21,7 @@ async function act(fd: FormData) {
   "use server";
   await dirSchema();
   const id = Number(fd.get("id")), action = String(fd.get("action"));
-  if (action === "approve" && await applyClaim(id)) await pool.query(`UPDATE business_claims SET reviewed_by = 'admin', reviewed_at = now() WHERE id = $1`, [id]);
+  if (action === "approve" && await applyClaim(id, true, true)) await pool.query(`UPDATE business_claims SET reviewed_by = 'admin', reviewed_at = now() WHERE id = $1`, [id]);
   if (action === "reject") {
     const { rows } = await pool.query(`UPDATE business_claims SET status = 'rejected', reviewed_by = 'admin', reviewed_at = now() WHERE id = $1 RETURNING business_id`, [id]);
     if (rows[0]) await pool.query(`UPDATE businesses SET status = 'hidden' WHERE id = $1 AND status = 'pending'`, [rows[0].business_id]);
@@ -43,8 +43,10 @@ export default async function DirectoryAdmin() {
   const [{ rows: removals }, { rows: claims }, { rows: reviews }, { rows: imports }, { rows: totals }] = await Promise.all([
     pool.query(`SELECT r.*, b.name AS biz, b.city, b.slug, b.site_slug, b.tier FROM business_removals r JOIN businesses b ON b.id = r.business_id WHERE r.status = 'pending' ORDER BY r.created_at DESC`),
     pool.query(`SELECT c.*, b.name AS current_name, b.slug, b.status AS biz_status,
+                       CASE WHEN lower(b.owner_email) <> lower(c.email) THEN b.owner_email END AS other_owner,
                        (SELECT COUNT(*)::int FROM business_claims x WHERE lower(x.name) = lower(c.name) AND x.created_at > now() - interval '7 days') AS by_same
-                  FROM business_claims c JOIN businesses b ON b.id = c.business_id WHERE c.status = 'pending' AND c.order_id IS NULL ORDER BY c.created_at DESC LIMIT 100`),
+                  FROM business_claims c JOIN businesses b ON b.id = c.business_id WHERE c.status = 'pending' AND (c.order_id IS NULL OR (lower(b.owner_email) <> lower(c.email) AND EXISTS (SELECT 1 FROM paid_orders o WHERE o.id = c.order_id AND o.status IN ('paid', 'published'))))
+                 ORDER BY c.created_at DESC LIMIT 100`),
     pool.query(`SELECT r.id, r.rating, r.body, r.name, r.created_at, r.reports, b.name AS biz, b.slug, b.site_slug FROM business_reviews r JOIN businesses b ON b.id = r.business_id WHERE r.verified AND NOT r.hidden ORDER BY r.reports DESC, r.created_at DESC LIMIT 60`).catch(() => pool.query(`SELECT r.id, r.rating, r.body, r.name, r.created_at, 0 AS reports, b.name AS biz, b.slug, b.site_slug FROM business_reviews r JOIN businesses b ON b.id = r.business_id WHERE r.verified AND NOT r.hidden ORDER BY r.created_at DESC LIMIT 60`)),
     pool.query(`SELECT * FROM directory_imports ORDER BY started_at DESC`),
     pool.query(`SELECT COUNT(*)::int n, COUNT(*) FILTER (WHERE claimed)::int claimed, COUNT(*) FILTER (WHERE tier <> 'free')::int paid FROM businesses`),
@@ -137,6 +139,7 @@ export default async function DirectoryAdmin() {
             <p className="text-sm text-gray-700">{[c.data.address, c.data.phone, c.data.website, c.data.hours].filter(Boolean).join(" · ")}</p>
             {c.data.description && <p className="mt-1 text-sm">{c.data.description}</p>}
             <p className="mt-1 text-sm text-gray-600">From {c.name} &lt;{c.email}&gt;{c.by_same > 3 && <b className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-amber-800">BULK: {c.by_same} listings from this sender in 7 days</b>}</p>
+            {c.other_owner && <p className="mt-2 rounded bg-red-50 p-2 text-sm font-bold text-red-900">This page already has an owner: {c.other_owner}. “Approve” gives it to {c.email}. Ask the owner first.</p>}
             {c.source_info && <p className="text-xs text-gray-500">Came from: {srcLabel(c.source_info)}</p>}
             <form action={act} className="mt-3 flex gap-2">
               <input type="hidden" name="id" value={c.id} />
