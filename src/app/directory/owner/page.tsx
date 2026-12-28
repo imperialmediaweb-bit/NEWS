@@ -34,6 +34,7 @@ import { generateContent } from "@/data/generate-content";
 import { OwnerLogin, ReplyBox } from "@/components/directory/OwnerTools";
 import SiteEditor from "@/components/directory/SiteEditor";
 import BriefBox from "@/components/directory/BriefBox";
+import { welcomeEligible } from "@/lib/owner-agent";
 import OwnerAgent from "@/components/directory/OwnerAgent";
 import { bizSiteFor, isLive } from "@/lib/business-site";
 
@@ -55,6 +56,8 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
   const own = searchParams.t ? await ownerBusinesses(searchParams.t, site.slug) : null;
   const rewards: Record<number, Awaited<ReturnType<typeof rewardOf>> | null> = {};
   for (const x of own?.businesses || []) rewards[x.id] = await rewardOf(x.id).catch(() => null);
+  const welcome: Record<number, boolean> = {};
+  for (const x of own?.businesses || []) welcome[x.id] = await welcomeEligible(x).catch(() => false);
   await aiSchema().catch(() => null);
   const eventsOf: Record<number, { id: number; title: string; starts_on: string }[]> = {};
   for (const x of own?.businesses || []) eventsOf[x.id] = await upcomingEvents({ businessId: x.id }, 5).catch(() => []);
@@ -311,7 +314,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
               </a>
               </Drawer>
               </div>
-              <OfferBoard name={String(b.name)} state={site.state} code={expressCodes(site.stateAbbr)[1]} slug={String(b.slug)} city={String(b.city)} acc={acc} articleUsed={rewards[b.id as number]?.status === "approved" && !!rewards[b.id as number]?.used_order} />
+              <OfferBoard welcome={!!welcome[b.id as number]} name={String(b.name)} state={site.state} code={expressCodes(site.stateAbbr)[1]} slug={String(b.slug)} city={String(b.city)} acc={acc} articleUsed={rewards[b.id as number]?.status === "approved" && !!rewards[b.id as number]?.used_order} />
               {(() => {
                 const bb = b as unknown as { description?: string | null; photo_url?: string | null; logo_url?: string | null; hours?: string | null; website?: string | null; phone?: string | null };
                 const edit = `/directory/join?b=${b.slug}`;

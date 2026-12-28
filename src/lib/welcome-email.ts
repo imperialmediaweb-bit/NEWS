@@ -9,6 +9,7 @@ import { expressCodes } from "@/lib/deal-express";
  * Drawings are in public/email; everything still reads with images switched off.
  */
 type Input = {
+  /** the $29 first article holds for this owner */ welcome: boolean;
   /** other locations and towns asked for at sign-up, "Miami, FL @ 12 Bay St" */ towns?: string[];
   site: SiteConfig; name: string; city: string; slug: string; dash: string; preview: string | null;
   guide?: { name: string; slug: string } | null; postal?: string; unsub?: string;
@@ -16,7 +17,7 @@ type Input = {
 const e = (x: string) => String(x).replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]!);
 const INK = "#1d2430", SOFT = "#4a5160", SERIF = "Georgia,'Times New Roman',serif";
 
-export function welcomeHtml({ site, name, city, slug, dash, preview, guide, postal, unsub, towns = [] }: Input) {
+export function welcomeHtml({ site, name, city, slug, dash, preview, guide, postal, unsub, towns = [], welcome }: Input) {
   const d = `https://${site.domain}`, acc = site.accent || "#b91c1c";
   const page = `${d}/directory/listing/${slug}`, coupon = `${d}/directory/deal?b=${slug}`;
   const h = (t: string) => `<h2 style="font-family:${SERIF};font-size:24px;line-height:1.25;margin:34px 0 6px;color:${INK}">${t}</h2>`;
@@ -56,7 +57,7 @@ ${table([
   ])}
 <p style="margin:22px 0 0;text-align:center;font-size:16px"><a href="${dash}" style="color:${INK};font-weight:bold">Edit my page or answer customers</a></p>
 <p style="margin:4px 0 0;text-align:center;font-size:14px;color:${SOFT}">Link expired? <a href="${d}/directory/owner" style="color:${SOFT}">Get a new one</a></p>
-${ownerOffers({ base: d, slug, city, account: dash, website: preview || dash }).map((g) => h(e(g.title)) + table(g.items.map((o) => offer(o.img, o.href, o.title, o.price, o.per, e(o.text))))).join("")}
+${ownerOffers({ base: d, slug, city, account: dash, website: preview || dash, welcome }).map((g) => h(e(g.title)) + table(g.items.map((o) => offer(o.img, o.href, o.title, o.price, o.per, e(o.text))))).join("")}
 ${guide ? `<p style="margin:20px 0 0;text-align:center">New: our <a href="${d}/guide/${guide.slug}" style="color:${INK}">${e(guide.name)} guide</a> for visitors and locals.</p>` : ""}
 <p style="margin:20px 0 0;text-align:center"><a href="${d}/directory/for-owners" style="color:${INK};font-weight:bold">See everything</a> or reply to this email.</p>
 ${postal ? `<p style="margin:30px 0 0;text-align:center;font-size:12px;color:#666666">${e(site.name)}, ${e(postal)}<br>You get this because ${e(name)} was listed in our business directory with this email address.${unsub ? ` <a href="${unsub}" style="color:#666666">Unsubscribe</a>` : ""}</p>` : ""}

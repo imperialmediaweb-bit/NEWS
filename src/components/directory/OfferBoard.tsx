@@ -1,12 +1,12 @@
 import { ownerOffers, type OwnerOffer } from "@/lib/owner-offers";
 
 /** Top of the owner dashboard: what is free first, then every offer with its price. Same list as the welcome email. */
-export default function OfferBoard({ name, state, code, slug, city, acc, articleUsed }: { name: string; state: string; code: string; slug: string; city: string; acc: string; articleUsed: boolean }) {
+export default function OfferBoard({ name, state, code, slug, city, acc, articleUsed, welcome }: { name: string; state: string; code: string; slug: string; city: string; acc: string; articleUsed: boolean; welcome: boolean }) {
   const free: OwnerOffer[] = [
     { img: "diploma", href: `/directory/certificate/${slug}`, title: "Your certificate", price: "Free", per: "", text: "Print it and hang it on your wall." },
     { img: "sticker", href: "#kit", title: "Window sticker", price: "Free", per: "", text: articleUsed ? "Print it for your door or window." : "Put it up, send us a photo and get one free article." },
   ];
-  const groups = [{ title: "Free for you", items: free }, ...ownerOffers({ base: "", slug, city, account: "#article", website: "#site" })];
+  const groups = [{ title: "Free for you", items: free }, ...ownerOffers({ base: "", slug, city, account: "#article", website: "#site", welcome })];
   return (
     <div className="mt-5 space-y-5">
       {groups.map((g, n) => (

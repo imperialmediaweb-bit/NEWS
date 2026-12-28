@@ -5,12 +5,12 @@ import { TOWN_PACKS, usdWhole } from "@/lib/town-packs";
 export type OwnerOffer = { img: string; href: string; title: string; price: string; per: string; text: string };
 const usd = (p: keyof typeof PRODUCTS) => `$${(PRODUCTS[p].cents / 100).toFixed(0)}`;
 
-/** `account` and `website` are where the drafted article and the website preview open (a signed link in the email, an anchor in the dashboard). */
-export function ownerOffers(o: { base: string; slug: string; city: string; account: string; website: string }): { title: string; items: OwnerOffer[] }[] {
+/** `welcome`: the $29 first article still holds for this owner (welcomeEligible in lib/owner-agent.ts). `account` and `website` are where the drafted article and the website preview open (a signed link in the email, an anchor in the dashboard). */
+export function ownerOffers(o: { base: string; slug: string; city: string; account: string; website: string; welcome: boolean }): { title: string; items: OwnerOffer[] }[] {
   const join = `${o.base}/directory/join?b=${o.slug}`;
   return [
     { title: "Be in the newspaper", items: [
-      { img: "news", href: o.account, title: "An article about you", price: "$29", per: "once", text: "First 7 days only, then $49." },
+      { img: "news", href: o.account, title: "An article about you", price: o.welcome ? "$29" : usd("press_release"), per: "once", text: o.welcome ? "First 7 days only, then $49." : "Written for you. Read it free first." },
       { img: "press", href: `${o.base}/press-release`, title: "Your news", price: usd("press_release"), per: "once", text: "A new service, an award, an event." },
       { img: "owner", href: `${o.base}/meet-the-owner?b=${o.slug}`, title: "Meet the Owner", price: usd("owner_interview"), per: "once", text: "An interview with you, with your photo." },
       { img: "opening", href: `${o.base}/grand-opening?b=${o.slug}`, title: "Grand opening", price: usd("grand_opening"), per: "once", text: "For a new shop or location." },

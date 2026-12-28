@@ -143,7 +143,7 @@ export function offerSheet(siteSlug: string): string {
   const site = sites[siteSlug];
   const $ = (c: number) => `$${(c / 100).toFixed(0)}`;
   return `What ${site?.name} offers (quote only these, exactly):
-- Press release or news article on ${site?.name}: ${$(PRODUCTS.press_release.cents)} one-time, live within one business day, permanent, link to their website, free writing help. New listings: ${$(WELCOME_CENTS)} for the first one within 7 days of joining.
+- Press release or news article on ${site?.name}: ${$(PRODUCTS.press_release.cents)} one-time, live within one business day, permanent, link to their website, free writing help. New listings: ${$(WELCOME_CENTS)} for the first one within 7 days after the listing is approved.
 - Packs: 3 releases ${"$119"}, 5 for ${"$179"}, 10 for ${"$299"}, used within 12 months on any of the 49 state papers.
 - One article on all 49 state news sites: $149.
 - Business Spotlight: first in their field in their town for 12 months, ${$(PRODUCTS.spotlight.cents)}; with 7 days on the homepage ${$(PRODUCTS.spotlight_home.cents)}.
@@ -241,13 +241,21 @@ Correct or remove every statement that is not exactly supported by the FACTS and
   // a price that is not ours means the answer is not to be trusted
   const prices = (String(out.answer).match(/\$\s?(\d+)/g) || []).map((x) => x.replace(/\D/g, ""));
   if (prices.some((x) => !OUR_PRICES.has(x)))
-    return { answer: "Here is what we offer: a news article on our paper for $49 ($29 for new listings in their first 7 days), packs of 3, 5 or 10 releases ($119, $179, $299), Business Spotlight for $49 a year, and one article on all 49 state papers for $149. Photos, hours and reviews on your free listing help you at no cost. Ask me about any of them!", action: null };
+    return { answer: "Here is what we offer: a news article on our paper for $49 ($29 for new listings in the 7 days after approval), packs of 3, 5 or 10 releases ($119, $179, $299), Business Spotlight for $49 a year, and one article on all 49 state papers for $149. Photos, hours and reviews on your free listing help you at no cost. Ask me about any of them!", action: null };
   return { answer: String(out.answer).replace(/\*\*/g, "").slice(0, 1200), action: out.action || null };
 }
 
-/** The welcome price: a business that joined within 7 days and has not bought anything yet. */
+/**
+ * The welcome price: the first 7 days after this owner's listing was approved, if they have not bought anything yet.
+ * The one rule for the checkout, the welcome email, the owner's account and the sign-up screen.
+ */
 export async function welcomeEligible(b: Biz): Promise<boolean> {
-  if (!b.created_at || Date.now() - new Date(b.created_at).getTime() > 7 * 864e5 || !b.owner_email) return false;
+  if (!b.id || !b.owner_email) return false;
+  // the first approval counts, so changing the listing again does not start the 7 days over
+  const { rows: since } = await pool.query<{ at: string | null }>(
+    `SELECT MIN(COALESCE(reviewed_at, created_at)) AS at FROM business_claims WHERE business_id = $1 AND lower(email) = lower($2) AND status = 'applied'`, [b.id, b.owner_email]).catch(() => ({ rows: [] as { at: string | null }[] }));
+  const start = since[0]?.at || b.created_at;
+  if (!start || Date.now() - new Date(start).getTime() > 7 * 864e5) return false;
   const { rows } = await pool.query(`SELECT 1 FROM paid_orders WHERE lower(email) = lower($1) AND status IN ('paid', 'published') LIMIT 1`, [b.owner_email]).catch(() => ({ rows: [{}] }));
   return rows.length === 0;
 }

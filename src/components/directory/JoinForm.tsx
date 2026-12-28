@@ -196,6 +196,15 @@ export default function JoinForm({ siteName, state, cities, initial, prices, st,
           <span>{pack ? "The owner agreed to this" : "I own or manage this business"}, the details are true, and I understand {tier === "free" ? "the listing is checked before it goes live" : pack ? "this uses one place from my pack, the article is labelled as sponsored" : `Spotlight is a one-time payment of ${tier === "spotlight" ? prices.spotlight : tier === "spotlight_bundle" ? prices.bundle : prices.home}, the article is labelled as sponsored and goes live within 24 hours unless ${siteName} declines it (full refund)`}. I agree to the <a href="/directory/terms" target="_blank" className="underline">directory terms</a>.</span>
         </label>
         {msg && <p className={`mt-4 p-3 text-[14.5px] font-semibold ${msg.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"}`}>{msg.text}{msg.link && <a href={msg.link.href} className="mt-3 block w-fit rounded-xl bg-gray-900 px-5 py-3 text-[16px] font-black text-white">{msg.link.label}</a>}</p>}
+        {joined && (
+          <div className="mt-4 rounded-2xl border-2 border-gray-900 bg-white p-5">
+            <p className="text-[20px] font-black">Watch your email: two things are waiting for you</p>
+            <p className="mt-3 text-[16px]"><b>1. Your certificate, free.</b> <span className="text-gray-700">Print it and hang it on your wall.</span></p>
+            {/* the price rule: welcomeEligible in lib/owner-agent.ts */}
+            <p className="mt-2 text-[16px]"><b>2. A news article about your business: $29.</b> <span className="text-gray-700">Our assistant writes it and you read it free in your account. Change anything you want. If you like it, publish it on {siteName}: your first article is $29 in the first 7 days after approval, then $49.</span></p>
+            <p className="mt-3 text-[15px] text-gray-700">Both links come in the email we send when your listing is approved.</p>
+          </div>
+        )}
         {joined && reviewHref && (
           <a href={reviewHref} className="mt-4 block rounded-2xl border-2 border-gray-900 bg-amber-50 p-4 text-[15px] hover:bg-amber-100">
             <b className="block text-[17px]">★ How was listing with us?</b>
