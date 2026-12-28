@@ -45,7 +45,7 @@ const nextClaims = (old: boolean, limit: number) => pool.query(`
     SELECT c.id, c.site_slug, c.data, c.created_at, c.name, c.ip_hash, b.status AS biz_status, b.phone AS cur_phone, b.website AS cur_website, b.id AS business_id
       FROM business_claims c JOIN businesses b ON b.id = c.business_id
      WHERE c.status = 'pending' AND c.order_id IS NULL AND c.created_at ${old ? "<" : ">="} $1
-       AND c.offer_of IS NULL ${old ? "AND c.vetted" : ""}
+       AND c.offer_of IS NULL AND c.data->>'edit' IS NULL ${old ? "AND c.vetted" : ""}
        AND NOT (b.claimed AND b.status = 'active' AND b.updated_at > c.created_at)
      ORDER BY c.auto_checked_at NULLS FIRST, c.id LIMIT ${limit}`, [REVIEW_FROM]).then((r) => r.rows).catch(() => []);
 

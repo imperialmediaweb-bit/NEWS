@@ -108,6 +108,20 @@ export async function POST(req: NextRequest) {
   const claimId = cl[0].id;
 
   if (tier === "free") {
+    // the owner of a live page used this form again: a link to their email opens the edit page with these details, to save at once
+    if (mode === "claim" && process.env.RESEND_API_KEY) {
+      const { rows: mine } = await pool.query(`SELECT 1 FROM businesses WHERE id = $1 AND claimed AND status = 'active' AND parent_id IS NULL AND lower(owner_email) = lower($2)`, [businessId, email]);
+      if (mine.length) {
+        const { newOwnerToken } = await import("@/lib/directory-owner");
+        const link = `https://${site.domain}/directory/owner/edit?b=${encodeURIComponent(slug)}&t=${await newOwnerToken(email, site.slug)}&c=${claimId}`;
+        const x = (v: string) => v.replace(/[<>&"]/g, "");
+        const sent = await new Resend(process.env.RESEND_API_KEY).emails.send({
+          from: `${site.name} <contact@alabama-express.com>`, to: email, subject: `Save the changes to ${d.name}`.slice(0, 180),
+          html: `<p>Hi,</p><p>You asked to change the page of <b>${x(d.name)}</b> on ${site.name}. Open this link, check the details and press “Save changes”. They show on your page right away.</p><p><a href="${link}" style="background:#111;color:#fff;padding:12px 20px;text-decoration:none;font-weight:bold">Check and save</a></p><p>The link works for 7 days. If you didn't ask for this, ignore this email.</p>`,
+        }).then((r) => !r.error).catch(() => false);
+        if (sent) return NextResponse.json({ ok: true, confirm: true });
+      }
+    }
     // free listings and claims are approved automatically (src/lib/auto-approve.ts): no email to the admin;
     // the doubtful ones wait in /admin/directory
     if (process.env.RESEND_API_KEY && process.env.NOTIFY_FREE_LISTINGS === "1") {

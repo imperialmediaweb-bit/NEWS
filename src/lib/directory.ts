@@ -382,7 +382,7 @@ export async function applyClaim(claimId: number, welcome = true) {
   args.push(c.email); sets.push(`owner_email = $${args.length}`);
   await pool.query(`UPDATE businesses SET ${sets.join(", ")}, claimed = TRUE, status = 'active', source = CASE WHEN source = 'osm' THEN 'osm+owner' ELSE source END, updated_at = now() WHERE id = $1`, args);
   await pool.query(`UPDATE business_claims SET status = 'applied', reviewed_at = now() WHERE id = $1`, [claimId]);
-  if (!welcome) return true; // added by an agency from its pack: it sees the page is live on the screen
+  if (!welcome || d.edit) return true; // the owner only changed the name or the town; or: added by an agency from its pack: it sees the page is live on the screen
   // welcome email with the dashboard link (the owner asked to be listed, so this is expected)
   const { sendOwnerWelcome } = await import("@/lib/directory-owner");
   await sendOwnerWelcome(c.site_slug, c.business_id).catch(() => null);

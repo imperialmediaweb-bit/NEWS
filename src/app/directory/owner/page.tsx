@@ -185,7 +185,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                     <p className="text-[14px] text-gray-500">{cat?.icon} {cat?.name} · {b.city}{isSpotlight(b as never) ? " · ★ Business Spotlight" : ""}</p>
                   </div>
                 </div>
-                <a href={`/directory/join?b=${b.slug}`} className="mt-4 block rounded-2xl px-5 py-4 text-center text-[18px] font-black text-white" style={{ background: acc }}>Edit my page</a>
+                <a href={`/directory/owner/edit?b=${b.slug}&t=${encodeURIComponent(searchParams.t || "")}`} className="mt-4 block rounded-2xl px-5 py-4 text-center text-[18px] font-black text-white" style={{ background: acc }}>Edit my page</a>
                 <div className="mt-2.5 grid grid-cols-2 gap-2.5 md:grid-cols-4">
                   {([["view", "View my page", `/directory/listing/${b.slug}`], ["coupon", "Post a free coupon", `/directory/deal?b=${b.slug}`], ["review", "Ask for reviews", `/directory/listing/${b.slug}#review`], ["print", "Print materials", "#kit"]] as [string, string, string][]).map(([i, t, h]) => (
                     <a key={t} href={h} className="flex items-center gap-2.5 rounded-2xl bg-[#f6f5f1] px-3.5 py-3 text-[14px] font-bold text-gray-900 transition hover:-translate-y-0.5 hover:shadow-sm">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={`/email/${i}.png`} alt="" width={36} height={36} className="shrink-0" />{t}</a>
@@ -317,7 +317,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
               <OfferBoard welcome={!!welcome[b.id as number]} name={String(b.name)} state={site.state} code={expressCodes(site.stateAbbr)[1]} slug={String(b.slug)} city={String(b.city)} acc={acc} articleUsed={rewards[b.id as number]?.status === "approved" && !!rewards[b.id as number]?.used_order} />
               {(() => {
                 const bb = b as unknown as { description?: string | null; photo_url?: string | null; logo_url?: string | null; hours?: string | null; website?: string | null; phone?: string | null };
-                const edit = `/directory/join?b=${b.slug}`;
+                const edit = `/directory/owner/edit?b=${b.slug}&t=${encodeURIComponent(searchParams.t || "")}`;
                 return <Completeness acc={acc} ink={ink} steps={[
                   { label: "Write a full description", done: (bb.description || "").length >= 120, href: edit },
                   { label: "Add a photo", done: !!bb.photo_url, href: edit },
@@ -327,7 +327,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                   { label: "Get your first review", done: reviews.length >= 1, href: `/directory/listing/${b.slug}#review` },
                   { label: "Reach 3 reviews", done: reviews.length >= 3, href: `/directory/listing/${b.slug}#review` },
                   { label: "Post a coupon (free with an EXPRESS code)", done: coupon, href: `/directory/deal?b=${b.slug}` },
-                  { label: "Business Spotlight: top of your field + profile article", done: isSpotlight(b as never), href: edit, paid: "$49" },
+                  { label: "Business Spotlight: top of your field + profile article", done: isSpotlight(b as never), href: `/directory/join?b=${b.slug}`, paid: "$49" },
                 ]} />;
               })()}
               {rcPhase() === "open" && (() => {

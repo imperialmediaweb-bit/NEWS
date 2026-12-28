@@ -78,6 +78,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices, st,
     if (r?.ok && r.j.url) { window.location.href = r.j.url; return; }
     setBusy(false);
     if (r?.ok && r.j.packLeft !== undefined) { setDone({ left: r.j.packLeft, slug: r.j.slug }); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    if (r?.ok && r.j.confirm) { setMsg({ ok: true, text: "This page is already yours. We sent you an email: open the link in it, check the details and press “Save changes”. They show on your page right away." }); return; }
     if (r?.ok && r.j.review) { setMsg({ ok: true, text: `Thank you! ${siteName} will check your listing within one business day and email you when it's live.${towns.length ? ` The same email has the link to add your other ${towns.length} for ${usdWhole(townPrice(towns.length).cents)}. You pay nothing until then.` : ""}` }); setJoined(true); if (r.j.testimonial) setReviewHref(r.j.testimonial); return; }
     setMsg({ ok: false, text: r?.j?.error || "Something went wrong. Nothing was charged.", link: r?.j?.link });
   }

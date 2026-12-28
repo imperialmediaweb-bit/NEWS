@@ -81,6 +81,23 @@ export async function GET(req: NextRequest) {
     const { rows: done } = await pool.query(`SELECT to_char(reviewed_at, 'YYYY-MM-DD') AS day, status, reviewed_by, COUNT(*)::int AS n FROM business_claims WHERE reviewed_at > now() - interval '20 days' GROUP BY 1, 2, 3 ORDER BY 1`);
     return NextResponse.json({ waiting: rows.length, rows, done });
   }
+  // ?changes=1: requests waiting on listings that are already live, with what they would change
+  // ?changes=1&apply=1,2: put those in place (only from the owner's own email; no email goes out)
+  if (p.get("changes") === "1") {
+    const { sites } = await import("@/config/sites");
+    const { waitingChanges, editListing, refreshListing } = await import("@/lib/listing-edit");
+    const ids = (p.get("apply") || "").split(",").map(Number).filter(Boolean);
+    const all = await waitingChanges();
+    if (!ids.length) return NextResponse.json({ changes: all });
+    const done = [];
+    for (const w of all.filter((x) => ids.includes(x.id) && x.same_email && x.claimed)) {
+      const { rows: [biz] } = await pool.query(`SELECT * FROM businesses WHERE id = $1`, [w.business_id]);
+      const r = await editListing(biz, Object.fromEntries(Object.entries(w.diff).map(([k, v]) => [k, String((v as unknown[])[1])])), { hideAddress: false, site: w.site, email: biz.owner_email, owner: "" });
+      await refreshListing(sites[w.site]?.domain || "", w.slug);
+      done.push({ id: w.id, slug: w.slug, ...r });
+    }
+    return NextResponse.json({ done });
+  }
   if (p.get("stuck") === "1") {
     const { rows } = await pool.query(
       `SELECT b.id, b.site_slug, b.name, b.city, b.category, b.phone, b.website, b.owner_email, b.created_at,
