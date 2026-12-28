@@ -11,6 +11,7 @@ import { findSecondSource } from "@/lib/pipeline/second-source";
 import { logRunStart, logRunEnd, isPipelineEnabled } from "@/lib/pipeline/scheduler";
 import { sites } from "@/config/sites";
 import { usedPhotos } from "@/lib/pipeline/used-photos";
+import { MIN_STORY_WORDS, isOpinionSource, skipsWeakStories, storyWords } from "@/lib/pipeline/weak-story";
 
 /**
  * Minimum characters of real source material before an article is worth
@@ -225,6 +226,18 @@ export async function POST(req: NextRequest) {
         continue;
       }
 
+      // Another outlet's opinion piece is not news (not on the papers of the Google test).
+      const strict = skipsWeakStories(siteEntry.slug);
+      const refuse = async (reason: string) => {
+        failed++;
+        rejections.push({ state: item.state, reason });
+        await pool.query("UPDATE feed_items SET status = 'failed', error_message = $2 WHERE id = $1", [item.id, reason]);
+      };
+      if (strict && (isOpinionSource(sourceLink, item.title || "") || isOpinionSource(item.source_url, ""))) {
+        await refuse("Opinion piece from another outlet, not news");
+        continue;
+      }
+
       // A second outlet's report of the same story, combined and credited: an article
       // built from two sources, not one rewritten piece. Without one it is a single-source
       // brief, still published for readers but kept out of Google (see source_count).
@@ -241,7 +254,8 @@ export async function POST(req: NextRequest) {
         publisher || hostOf(sourceLink),
         sourceLink,
         item.category,
-        second ? { publisher: second.publisher, url: second.url } : null
+        second ? { publisher: second.publisher, url: second.url } : null,
+        strict
       );
       // names and numbers must match the source exactly: misspelled names are put back to the
       // source's spelling, invented durations count as errors; one more try, then drop the story
@@ -267,6 +281,16 @@ export async function POST(req: NextRequest) {
         const reason = `Not about ${siteEntry.state}: "${rewrite.title.slice(0, 120)}"`;
         rejections.push({ state: item.state, reason });
         await pool.query("UPDATE feed_items SET status = 'failed', error_message = $2 WHERE id = $1", [item.id, reason]);
+        continue;
+      }
+
+      if (strict && rewrite.isOpinion === true) {
+        await refuse("Opinion piece from another outlet, not news");
+        continue;
+      }
+      const words = storyWords(rewrite.content);
+      if (strict && words < MIN_STORY_WORDS) {
+        await refuse(`Story too short: ${words} words (need ${MIN_STORY_WORDS})`);
         continue;
       }
 

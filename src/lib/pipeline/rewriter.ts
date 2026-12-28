@@ -9,6 +9,8 @@ export interface RewriteResult {
   section?: string;
   /** False when the story has no real connection to the site's state. */
   aboutState?: boolean;
+  /** The source is an opinion piece (asked only when the caller wants to know) */
+  isOpinion?: boolean;
 }
 
 /** Sections a story can be filed under; they match the site menu. */
@@ -232,7 +234,8 @@ export async function rewriteFromSource(
   publisher: string,
   sourceUrl: string,
   category: string,
-  second?: { publisher: string; url: string } | null
+  second?: { publisher: string; url: string } | null,
+  askOpinion = false
 ): Promise<RewriteResult> {
   const prompt = `You are a reporter at ${siteName}, a local news site serving ${city}, ${state}.
 
@@ -290,7 +293,8 @@ ${sourceText}
 
 FILING:
 - "section" is where the story belongs on the site, exactly one of: "politics" (government, elections, legislation, officials, courts on public policy), "business" (companies, jobs, the economy, energy, real estate, prices), "sports" (any sport at any level), "life" (food, arts, culture, events, holidays, travel, health and family features), "local-news" (crime, public safety, accidents, weather, schools, community news and anything else).
-- "aboutState" is true only when the story is about ${state}: its places, people, institutions or events, or something that directly affects people in ${state}. A story about another country or another state with no ${state} connection is false.
+- "aboutState" is true only when the story is about ${state}: its places, people, institutions or events, or something that directly affects people in ${state}. A story about another country or another state with no ${state} connection is false.${askOpinion ? `
+- "isOpinion" is true only when the source itself is an opinion piece: an editorial, a guest column, a letter to the editor or a commentary arguing what somebody should do. A news report that quotes people's opinions is false.` : ""}
 
 Return ONLY valid JSON, no markdown fences:
 {
@@ -299,7 +303,8 @@ Return ONLY valid JSON, no markdown fences:
   "content": "the article body as HTML",
   "suggestedImageQuery": "2-4 words describing a generic scene, never a specific person",
   "section": "one of politics | business | sports | life | local-news",
-  "aboutState": true,
+  "aboutState": true,${askOpinion ? `
+  "isOpinion": false,` : ""}
   "keyFacts": ["3 short bullet facts a reader needs: what happened, where, when / what is next. Only from the source."],
   "faqs": [{"q": "a question a ${state} reader would search about this story", "a": "a 1-2 sentence answer taken only from the source"}]
 }
@@ -688,6 +693,7 @@ function parseRewriteResponse(text: string): RewriteResult {
     suggestedImageQuery: json.suggested_image_query || json.suggestedImageQuery || "",
     section: typeof json.section === "string" ? json.section.trim().toLowerCase() : undefined,
     aboutState: typeof json.aboutState === "boolean" ? json.aboutState : undefined,
+    isOpinion: json.isOpinion === true,
   };
 }
 
