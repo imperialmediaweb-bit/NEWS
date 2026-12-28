@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const site = siteFromHeaders();
   return {
     title: `How to Write a Press Release ${site.state} Newspapers Will Publish (Template)`,
-    description: `A step-by-step press release template for ${site.state} businesses and organizations: headline, dateline, quotes, boilerplate and contact, plus where to publish it in ${site.state}.`,
+    description: `Press release template for ${site.state} businesses: headline, dateline, quotes, boilerplate and contact, plus where to publish it.`,
     alternates: { canonical: `https://${site.domain}${PATH}` },
   };
 }

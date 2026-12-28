@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const site = siteFromHeaders();
   return {
     title: `Sponsored Posts on U.S. Local News Sites: ${site.state} (${usd(PRODUCTS.sponsored.cents)}) or All 49 States ($149)`,
-    description: `Sponsored articles for agencies, PR firms and brands on ${site.name}, the ${site.state} news site: ${usd(PRODUCTS.sponsored.cents)} per article, permanent, labelled, live within one business day. All 49 state news sites: $149.`,
+    description: `Sponsored articles on ${site.name}: ${usd(PRODUCTS.sponsored.cents)} each, permanent, labelled, live within one business day. All 49 state news sites: $149.`,
     alternates: { canonical: `https://${site.domain}/sponsored-posts` },
   };
 }

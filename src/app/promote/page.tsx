@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = siteFromHeaders();
-  return { title: `Promote your business | ${site.name}`, description: `Tell ${site.state} about your business with a sponsored story on ${site.name}.`, alternates: { canonical: `https://${site.domain}/promote` } };
+  return { title: `Promote Your Business in ${site.state}`, description: `Tell ${site.state} about your business with a sponsored story on ${site.name}.`, alternates: { canonical: `https://${site.domain}/promote` } };
 }
 
 export default function PromotePage({ searchParams }: { searchParams: { paid?: string; cancelled?: string } }) {

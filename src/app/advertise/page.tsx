@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const site = getSiteFromHeaders();
   return {
     title: `Advertise in ${site.state}: Rates for Sponsored Stories, Press Releases & Local Listings`,
-    description: `Advertise on ${site.name}: sponsored story $49, press release $49, Business Spotlight $49, obituary $25. Pay by card, live within one business day. Reach ${site.state} readers.`,
+    description: `Advertise on ${site.name}: sponsored story $49, press release $49, Business Spotlight $49. Pay by card, live within one business day.`,
     alternates: { canonical: `https://${site.domain}/advertise` },
   };
 }

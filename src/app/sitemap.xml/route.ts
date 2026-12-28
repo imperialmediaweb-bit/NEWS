@@ -124,6 +124,8 @@ export async function GET(request: NextRequest) {
     ...citiesWx(site.state).map(([c]) => ({ url: `${baseUrl}/weather/${slug(c)}`, lastModified: now, changeFrequency: "hourly" as const, priority: 0.75 })),
     { url: `${baseUrl}/press-release/law-firms`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.6 },
     { url: `${baseUrl}/sponsored-posts`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.6 },
+    { url: `${baseUrl}/promote`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.6 },
+    { url: `${baseUrl}/directory/join`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.7 },
     { url: `${baseUrl}/press-release-cost`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.6 },
     ...["press-release-distribution", "obituary-cost", "business-listing-cost"].map((t) => ({ url: `${baseUrl}/compare/${t}`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.7 })),
     { url: `${baseUrl}/get-recommended-by-chatgpt`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.7 },

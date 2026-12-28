@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { PRODUCTS } from "@/lib/paid";
 import { SpecialPage } from "@/lib/special-page";
+import { aState } from "@/lib/seo-text";
 
 /**
  * "How much does a press release cost?": our prices next to the big wire
@@ -15,8 +16,8 @@ const usd = (c: number) => `$${(c / 100).toFixed(0)}`;
 export async function generateMetadata(): Promise<Metadata> {
   const site = siteFromHeaders();
   return {
-    title: `How Much Does a Press Release Cost in 2026? ${usd(PRODUCTS.press_release.cents)} vs PR Newswire, EIN Presswire | ${site.name}`,
-    description: `Press release prices compared: ${usd(PRODUCTS.press_release.cents)} on ${site.name} or $149 on all 49 U.S. state news sites, vs EIN Presswire ($149 single), PR Newswire ($350+ plus $195 membership), Newswire.com ($399+) and eReleases ($699).`,
+    title: `How Much Does a Press Release Cost in 2026? ${usd(PRODUCTS.press_release.cents)} vs PR Newswire, EIN Presswire`,
+    description: `Press release prices compared: ${usd(PRODUCTS.press_release.cents)} on ${site.name} or $149 on 49 state news sites, vs EIN Presswire ($149) and PR Newswire ($350+).`,
     alternates: { canonical: `https://${site.domain}/press-release-cost` },
   };
 }
@@ -38,7 +39,7 @@ export default function PressReleaseCost() {
       site={site}
       path="/press-release-cost"
       h1="How much does a press release cost in 2026?"
-      answer={`A press release costs from about $49 to over $1,000. On ${site.name}, a ${site.state} news site, it is ${usd(PRODUCTS.press_release.cents)}, or $149 for all 49 state news sites of the network, one-time, live usually within 30 minutes. Wire services charge more: EIN Presswire $149 for one release, Newswire.com from $399, PR Newswire $350–445 for local distribution plus a $195 yearly membership (published list prices, December 2026).`}
+      answer={`A press release costs from about $49 to over $1,000. On ${site.name}, ${aState(site.state)} news site, it is ${usd(PRODUCTS.press_release.cents)}, or $149 for all 49 state news sites of the network, one-time, live usually within 30 minutes. Wire services charge more: EIN Presswire $149 for one release, Newswire.com from $399, PR Newswire $350–445 for local distribution plus a $195 yearly membership (published list prices, December 2026).`}
       storiesTitle={`Recent ${site.state} business news`}
       storiesPattern="(business|company|announce|opens|launch)"
       source={`${site.name} · advertising`}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { PRODUCTS } from "@/lib/paid";
 import { SpecialPage } from "@/lib/special-page";
+import { aState } from "@/lib/seo-text";
 
 /**
  * "How do I get my business recommended by ChatGPT?": what actually helps a
@@ -13,8 +14,8 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const site = siteFromHeaders();
   return {
-    title: `How to Get Your Business Found and Recommended on ChatGPT in ${site.state} (2026) | ${site.name}`,
-    description: `What helps a ${site.state} business show up when people ask ChatGPT, Perplexity or Gemini for a recommendation: consistent listings, reviews, news coverage and clear facts. A free listing on ${site.name} is a good start.`,
+    title: `How to Get Your Business Found and Recommended on ChatGPT in ${site.state} (2026)`,
+    description: `What helps ${aState(site.state)} business show up in ChatGPT, Perplexity and Gemini: consistent listings, reviews, news coverage and clear facts.`,
     alternates: { canonical: `https://${site.domain}/get-recommended-by-chatgpt` },
   };
 }

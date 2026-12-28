@@ -12,6 +12,7 @@ import { logRunStart, logRunEnd, isPipelineEnabled } from "@/lib/pipeline/schedu
 import { sites } from "@/config/sites";
 import { usedPhotos } from "@/lib/pipeline/used-photos";
 import { MIN_STORY_WORDS, isOpinionSource, skipsWeakStories, storyWords } from "@/lib/pipeline/weak-story";
+import { sourceLine } from "@/lib/seo-text";
 
 /**
  * Minimum characters of real source material before an article is worth
@@ -311,7 +312,11 @@ export async function POST(req: NextRequest) {
       // Publish to the single matching state site
       const published = await publishArticle({
         feedItemId: item.id,
-        rewrite,
+        // the reader (and Google) can open the reports it was written from
+        rewrite: { ...rewrite, content: rewrite.content + sourceLine([
+          { name: publisher || hostOf(sourceLink), url: sourceLink },
+          ...(second ? [{ name: second.publisher, url: second.url }] : []),
+        ]) },
         category,
         sourceUrl: item.source_url,
         imageUrl: stored || image?.url || null,

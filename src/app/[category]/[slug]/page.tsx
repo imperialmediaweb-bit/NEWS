@@ -25,6 +25,7 @@ import { PLACES } from "@/lib/pipeline/relevance";
 import { getSiteId } from "@/lib/site-id";
 import { isBadAddress } from "@/lib/db-error";
 import ArticlePageClient from "@/components/ArticlePageClient";
+import { clip, sourceUrls } from "@/lib/seo-text";
 
 function getSiteFromHeaders() {
   try {
@@ -346,14 +347,16 @@ export async function generateMetadata({
 
   const categoryLabel = params.category.replace(/-/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase());
   const title = article?.title || `${categoryLabel} - ${params.slug.replace(/-/g, " ")}`;
-  const description = article?.summary || `Read ${title} on ${site.name} — Breaking news from ${site.city}, ${site.state}.`;
+  const description = clip(article?.summary || `Read ${title} on ${site.name} — Breaking news from ${site.city}, ${site.state}.`);
+  // a long headline is shown whole in Google: the paper's name (which Google prints above it anyway) gives way; paid pages keep it
+  const long = article && !/sponsored|press release|obituary/i.test(`${article.category} ${article.author}`) && `${title} | ${site.name}`.length > 65;
   const image = article?.featured_image || "";
   const url = `https://${site.domain}/${params.category}/${params.slug}`;
 
   return {
     // old imported stories without a source: out of Google only, everybody else keeps them (lib/google-focus.ts)
     ...(hideFromGoogle && { robots: { index: true, follow: true, "max-image-preview": "large" as const, "max-snippet": -1, "max-video-preview": -1, googleBot: { index: false, follow: true } } }),
-    title,
+    title: long ? { absolute: title } : title,
     description,
     keywords: [title, categoryLabel, site.city, site.state, site.name, "breaking news"],
     authors: [{ name: article?.author || "Staff Reporter" }],
@@ -415,6 +418,8 @@ export default async function ArticlePage({
   const authorTitle = authorParts[1]?.trim() || "Staff Reporter";
   const authorSlug = authorName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+  const sources = sourceUrls(String(article?.content || ""));
+
   // JSON-LD: NewsArticle (Google News optimized)
   const newsArticleJsonLd = {
     "@context": "https://schema.org",
@@ -463,6 +468,8 @@ export default async function ArticlePage({
       "@type": "WebPage",
       "@id": url,
     },
+    // the reports the story was written from
+    ...(sources.length > 0 && { isBasedOn: sources, citation: sources }),
     isAccessibleForFree: true,
     articleSection: categoryLabel,
     inLanguage: "en-US",

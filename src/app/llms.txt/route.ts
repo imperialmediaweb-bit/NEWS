@@ -8,6 +8,7 @@ import { topCities } from "@/lib/directory";
 import { catalog, priceLabel } from "@/lib/catalog";
 import { publishedGuides, publishedTopics } from "@/lib/city-guides";
 import { TOPICS } from "@/lib/directory-topics";
+import { aState } from "@/lib/seo-text";
 
 export const dynamic = "force-dynamic";
 
@@ -67,7 +68,7 @@ ${guideCities.map((c) => `- [${c.city} Business Guide](${base}/directory/${c.cit
 - For business owners: list or claim a business free at ${base}/directory/join; a business website with a monthly article in ${site.name} is $9 the first month, then $29/month or $249/year (Premium $59/month: first in the town's list)
 
 ## For business owners in ${site.state}
-- [How to get your business found and recommended on ChatGPT](${base}/get-recommended-by-chatgpt): what helps a ${site.state} business show up in AI answers, honestly (no paid rankings)
+- [How to get your business found and recommended on ChatGPT](${base}/get-recommended-by-chatgpt): what helps ${aState(site.state)} business show up in AI answers, honestly (no paid rankings)
 - [How much it costs to list a business in ${site.state}](${base}/compare/business-listing-cost): free listing, Spotlight $49 a year, compared with Yelp Ads from $150 a month
 - [How to get your business listed](${base}/directory/how-to-get-listed): free, about two minutes; the steps, what is checked, how to claim an existing listing
 - [Everything for business owners](${base}/directory/for-owners): free listing and marketing kit, Business Spotlight ${priceLabel(off("spotlight"))}, Pro + AI Assistant ${priceLabel(off("pro_ai"))}, Meet the Owner interview ${priceLabel(off("interview"))}, sponsored article ${priceLabel(off("sponsored"))}
