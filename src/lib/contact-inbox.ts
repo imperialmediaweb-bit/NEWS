@@ -118,14 +118,14 @@ Answer only JSON: {"kind": "...", "business": "", "city": "", "website": "", "ca
   const ownerHow = `To edit it yourself any time (hours, photos, description), open <a href="https://${site.domain}/directory/owner">https://${site.domain}/directory/owner</a> and enter the email of the listing's owner; you'll get a login link.`;
 
   if (v.kind === "listing_add") {
-    if (b) return reply(`<p>Hello,</p><p>${e(b.name)} is already in the ${e(site.state)} Business Guide: <a href="${page}">${page}</a></p><p>${b.owner_email ? ownerHow : `To manage it, use "Claim this listing" on the page; it's free.`}</p>`, "already listed", page);
+    if (b) return reply(`<p>Hello,</p><p>${e(b.name)} is already in the ${e(site.state)} Business Guide: <a href="${page}">${page}</a></p><p>${b.owner_email ? ownerHow : `To manage it, use "Claim your business" on the page; it's free.`}</p>`, "already listed", page);
     // a business that checks out on its own (own domain, an established website showing its name) is listed right away
-    const made = await autoList(site, from, v, dry).catch(() => ({ why: "check failed" } as { slug?: string; why?: string; category?: string }));
+    const made = await autoList(site, from, v, dry).catch(() => ({ why: "check failed" } as { slug?: string; why?: string; category?: string; unclaimed?: boolean }));
     if (made.slug) {
       const url = `https://${site.domain}/directory/listing/${made.slug}`;
       const listedAs = DIR_CATEGORIES.find((c) => c.slug === made.category)?.name || "";
       const wanted = String(v.wanted_category || "").trim().slice(0, 80);
-      return reply(`<p>Hello,</p><p>Your free listing is live in the ${e(site.state)} Business Guide: <a href="${url}">${url}</a></p><p>It is listed under ${e(listedAs)}${wanted && wanted.toLowerCase() !== listedAs.toLowerCase() ? `, the closest category we have today; we've noted your request for "${e(wanted)}"` : ""}. We took the details from your email and your website.</p><p>${ownerHow}</p>${(await import("@/lib/offers")).offersHtml(site)}`, "listed", `${url}${wanted ? ` | wanted category: ${wanted}` : ""}`);
+      return reply(`<p>Hello,</p><p>${made.unclaimed ? `The free listing for ${e(String(v.business || "").trim())}` : "Your free listing"} is live in the ${e(site.state)} Business Guide: <a href="${url}">${url}</a></p><p>It is listed under ${e(listedAs)}${wanted && wanted.toLowerCase() !== listedAs.toLowerCase() ? `, the closest category we have today; we've noted your request for "${e(wanted)}"` : ""}. We took the details from your email and ${made.unclaimed ? "the business's" : "your"} website.</p><p>${made.unclaimed ? `The page has no owner yet. The business can take it over for free with "Claim your business" on the page, and then edit everything (hours, photos, description).` : ownerHow}</p>${(await import("@/lib/offers")).offersHtml(site)}`, "listed", `${url}${wanted ? ` | wanted category: ${wanted}` : ""}`);
     }
     if (dry && made.why) return { kind: v.kind, action: "join form", detail: `not listed automatically: ${made.why} | asked: ${JSON.stringify({ business: v.business, city: v.city, website: v.website, category: v.category, wanted: v.wanted_category })}` };
     if (!dry && made.why) await log(site.slug, m, "listing_add", "not listed automatically", `${made.why}${v.wanted_category ? ` | wanted category: ${v.wanted_category}` : ""}`);
@@ -135,7 +135,7 @@ Answer only JSON: {"kind": "...", "business": "", "city": "", "website": "", "ca
   // listing_update: done for them only when the email comes from the business's own domain or its owner email
   if (!b) return reply(`<p>Hello,</p><p>Thanks for writing. We couldn't find that listing for sure. Please send us its link, or add the business for free here: <a href="${joinUrl}">${joinUrl}</a></p>`, "listing not found");
   const theirs = (b.owner_email && b.owner_email.toLowerCase() === from) || (fromDomain && hostOf(b.website) === fromDomain);
-  if (!theirs) return reply(`<p>Hello,</p><p>Thanks for writing. For security we only change a listing at the request of its owner. ${b.owner_email ? ownerHow : `Please use "Claim this listing" on <a href="${page}">the page</a> (free): once it's yours, you can edit everything yourself.`}</p>`, "owner check", page);
+  if (!theirs) return reply(`<p>Hello,</p><p>Thanks for writing. For security we only change a listing at the request of its owner. ${b.owner_email ? ownerHow : `Please use "Claim your business" on <a href="${page}">the page</a> (free): once it's yours, you can edit everything yourself.`}</p>`, "owner check", page);
   const c = v.changes || {};
   const sets: string[] = [], vals: unknown[] = [b.id];
   const put = (col: string, val?: string, max = 300) => { if (val && String(val).trim()) { vals.push(String(val).trim().slice(0, max)); sets.push(`${col} = $${vals.length}`); } };
