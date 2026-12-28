@@ -235,7 +235,9 @@ export async function rewriteFromSource(
   sourceUrl: string,
   category: string,
   second?: { publisher: string; url: string } | null,
-  askOpinion = false
+  askOpinion = false,
+  /** What the fact check found wrong in the previous draft */
+  mistakes: string[] = []
 ): Promise<RewriteResult> {
   const prompt = `You are a reporter at ${siteName}, a local news site serving ${city}, ${state}.
 
@@ -296,7 +298,11 @@ FILING:
 - "aboutState" is true only when the story is about ${state}: its places, people, institutions or events, or something that directly affects people in ${state}. A story about another country or another state with no ${state} connection is false.${askOpinion ? `
 - "isOpinion" is true only when the source itself is an opinion piece: an editorial, a guest column, a letter to the editor or a commentary arguing what somebody should do. A news report that quotes people's opinions is false.` : ""}
 
-Return ONLY valid JSON, no markdown fences:
+${mistakes.length ? `YOUR PREVIOUS DRAFT WAS REJECTED. These were not in the source, or were changed:
+${mistakes.map((m) => `- ${m}`).join("\n")}
+Write it again without them. Copy names and quotations letter for letter; when unsure, leave the detail out.
+
+` : ""}Return ONLY valid JSON, no markdown fences:
 {
   "title": "a plain, accurate headline of at most 65 characters, place and subject first",
   "summary": "140-155 characters",
@@ -355,6 +361,8 @@ export function restoreSourceSpellings(result: RewriteResult, sourceText: string
       let best = "";
       let bestD = 3;
       for (const c of candidates) {
+        // a word in capitals is a banner or an acronym, not the spelling of a name
+        if ((c === c.toUpperCase()) !== (word === word.toUpperCase())) continue;
         if (c[0] !== word[0] || c.toLowerCase() === word.toLowerCase()) continue;
         // "Debus's", "Americans", "Republican": an ending added to a source
         // word is grammar, not a misspelling.

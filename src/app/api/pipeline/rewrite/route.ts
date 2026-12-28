@@ -246,7 +246,7 @@ export async function POST(req: NextRequest) {
 
       // With the real article in hand, write from it — real quotes from named
       // people, real institutions, credited to the outlet that reported them.
-      const write = () => rewriteFromSource(
+      const write = (mistakes: string[] = []) => rewriteFromSource(
         siteEntry.name,
         siteEntry.state,
         siteEntry.city,
@@ -255,7 +255,8 @@ export async function POST(req: NextRequest) {
         sourceLink,
         item.category,
         second ? { publisher: second.publisher, url: second.url } : null,
-        strict
+        strict,
+        mistakes
       );
       // names and numbers must match the source exactly: misspelled names are put back to the
       // source's spelling, invented durations count as errors; one more try, then drop the story
@@ -265,7 +266,7 @@ export async function POST(req: NextRequest) {
         return { r: repaired, problems: [...factCheck(repaired, material, allowed), ...inventedDurations(repaired, material).map((d) => `duration "${d}"`)] };
       };
       let { r: rewrite, problems: mismatch } = check(await write());
-      if (mismatch.length) ({ r: rewrite, problems: mismatch } = check(await write()));
+      if (mismatch.length) ({ r: rewrite, problems: mismatch } = check(await write(mismatch)));
       if (mismatch.length) {
         failed++;
         const reason = `Fact check: not in the source: ${mismatch.join("; ")}`.slice(0, 500);
