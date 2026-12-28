@@ -45,7 +45,7 @@ export async function GET(req: NextRequest) {
               : <div style={{ width: 120, height: 120, borderRadius: 24, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontFamily: "Display", fontSize: 52, background: `linear-gradient(145deg, ${acc}, ${ink})` }}>{ini}</div>}
             <div style={{ display: "flex", flexDirection: "column", marginLeft: 28, flex: 1 }}>
               <div style={{ fontFamily: "Display", fontSize: d.name.length > 28 ? 50 : 62, lineHeight: 1.05, color: "#111" }}>{d.name}</div>
-              <div style={{ fontSize: 26, color: "#555", marginTop: 6 }}>{d.city}{d.phone ? ` · ${d.phone}` : ""}</div>
+              <div style={{ fontSize: 26, color: "#555", marginTop: 6 }}>{`${d.city}${d.phone ? ` · ${d.phone}` : ""}`}</div>
             </div>
           </div>
           <div style={{ display: "flex", marginTop: 28, background: `${acc}14`, borderRadius: 24, padding: "22px 28px", fontSize: d.title.length > 40 ? 40 : 50, fontWeight: 800, color: acc, lineHeight: 1.1 }}>{d.title}</div>

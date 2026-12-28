@@ -63,6 +63,9 @@ export async function POST(req: NextRequest) {
       await pool.query(`UPDATE articles SET title = $2 WHERE id = $1`, [f[0].id, body.title.trim().slice(0, 200)]);
       f[0].title = body.title.trim().slice(0, 200);
     }
+    // clientEdit can also move the story to another section (one of the paper's five)
+    if (body.clientEdit === true && ["local-news", "politics", "business", "sports", "life"].includes(body.category))
+      await pool.query(`UPDATE articles SET category = $2 WHERE id = $1`, [f[0].id, body.category]);
     const fixed = mdFixHtml(html, f[0].title);
     // the summary from the release itself, without the paid-content notices or the company box
     const own = fixed.replace(/<aside[\s\S]*?<\/aside>/g, "").replace(/<p>(?:(?!<\/p>)[\s\S])*?(Attorney Advertising|published as submitted)[\s\S]*?<\/p>/g, "");
