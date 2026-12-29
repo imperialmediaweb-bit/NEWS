@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sites } from "@/config/sites";
 import { modelNote } from "@/lib/reels/script";
-import { listReels, makeReel, postReel, rejectReel, setSetting, setting } from "@/lib/reels";
+import { listReels, makeReel, makeWeatherReel, postReel, rejectReel, setSetting, setting } from "@/lib/reels";
 
 /**
  * GET  /api/admin/reels              the last videos and the settings
  * POST /api/admin/reels { site, article? }   makes one video now, in the background; it only waits for approval, nothing is posted
+ * POST /api/admin/reels { site, weather: true }   makes the morning weather video now; it waits like any other
  * POST /api/admin/reels { post: id, video }   publishes one approved video; video is its exact address, so a remade one is never sent by mistake
  * POST /api/admin/reels { on: true|false, autopost: true|false }   daily videos on or off, publishing without approval on or off
  * POST /api/admin/reels { reject: id }   drops a waiting video
@@ -37,6 +38,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(await postReel(reel.id));
   }
   if (!sites[j.site]) return NextResponse.json({ error: "unknown site" }, { status: 400 });
-  void makeReel(j.site, Number(j.article) || undefined).then((r) => { modelNote.last = `${j.site}: ${r.note.slice(0, 300)}`; console.log("[reels]", JSON.stringify(r).slice(0, 400)); }, (e) => console.error("[reels]", e));
+  void (j.weather === true ? makeWeatherReel(j.site) : makeReel(j.site, Number(j.article) || undefined)).then((r) => { modelNote.last = `${j.site}: ${r.note.slice(0, 300)}`; console.log("[reels]", JSON.stringify(r).slice(0, 400)); }, (e) => console.error("[reels]", e));
   return NextResponse.json({ started: true });
 }

@@ -4,6 +4,8 @@ import { FB_GRAPH } from "@/lib/facebook";
 import { r2Put, r2Ready, r2Url } from "@/lib/r2";
 import { photosFor } from "./photos";
 import { pickStories, writeScript, type ReelScript, type Story } from "./script";
+import { weatherScript } from "./weather";
+import { slugOf } from "@/lib/topic-page";
 
 /**
  * Short vertical news videos for the papers' Facebook pages. Two a day per paper in reels_sites.
@@ -81,6 +83,42 @@ async function make(slug: string, articleId?: number): Promise<{ ok: boolean; id
   return { ok: false, note: notes.join(" | ") || "no story good enough" };
 }
 
+/** The morning weather video has no article; its number is minus the day (20261230), so there is one a day per paper. */
+const weatherNo = () => -Number(new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date()).replace(/-/g, ""));
+
+export function makeWeatherReel(slug: string): Promise<{ ok: boolean; id?: number; note: string }> {
+  const job = line.then(() => makeWeather(slug));
+  line = job.catch(() => null);
+  return job;
+}
+
+async function makeWeather(slug: string): Promise<{ ok: boolean; id?: number; note: string }> {
+  await ensureReels(); await cleanUp();
+  if (!r2Ready()) return { ok: false, note: "no video storage" };
+  const site = sites[slug], w = await weatherScript(site.name, site.state);
+  if (!w) return { ok: false, note: "the daytime forecast is not out yet" };
+  const title = `${site.state} weather forecast`, no = weatherNo();
+  // a failed one is tried again after an hour, so a bad morning costs a few tries, not dozens
+  const { rows: ins } = await pool.query(`INSERT INTO fb_reels (site_slug, article_id, title) VALUES ($1,$2,$3) ON CONFLICT (site_slug, article_id) DO UPDATE SET status = 'making', error = NULL, created_at = now()
+    WHERE fb_reels.status = 'failed' AND fb_reels.created_at < now() - interval '1 hour' RETURNING id`, [slug, no, title]);
+  if (!ins[0]) return { ok: false, note: "already made today" };
+  const reel = ins[0].id as number;
+  try {
+    const photos = await photosFor(title, site.state, w.script.lines);
+    const { renderReel } = await import("./render");
+    const v = await renderReel(slug, w.script, photos);
+    const key = `reels/${slug}-weather${-no}-${Date.now().toString(36)}`;
+    await r2Put(`${key}.mp4`, v.mp4, "video/mp4"); await r2Put(`${key}.jpg`, v.cover, "image/jpeg");
+    await save(`UPDATE fb_reels SET status = 'pending', script = $2, credits = $3, video_url = $4, cover_url = $5, seconds = $6 WHERE id = $1`,
+      [reel, JSON.stringify({ ...w.script, link: `/weather/${slugOf(w.cities[0])}` }), Array.from(new Set(photos.flatMap((p) => (p ? [p.credit] : [])))).join(", "), r2Url(`${key}.mp4`), r2Url(`${key}.jpg`), v.seconds]);
+    return { ok: true, id: reel, note: title };
+  } catch (e) {
+    const error = String(e).slice(0, 500);
+    await save(`UPDATE fb_reels SET status = 'failed', error = $2 WHERE id = $1`, [reel, error]);
+    return { ok: false, note: error };
+  }
+}
+
 /** Puts one waiting video on the paper's Facebook page. Claimed first, so it can never go out twice. */
 export async function postReel(id: number): Promise<{ ok: boolean; note: string }> {
   await ensureReels();
@@ -93,7 +131,10 @@ export async function postReel(id: number): Promise<{ ok: boolean; note: string 
     if (!pg[0]) throw new Error("the page is not connected");
     const { page_id, access_token } = pg[0] as { page_id: string; access_token: string };
     const { rows: ar } = await pool.query(`SELECT slug, category FROM articles WHERE id = $1`, [r.article_id]);
-    if (!ar[0]) throw new Error("the article is gone");
+    const weather = r.article_id < 0;
+    if (!weather && !ar[0]) throw new Error("the article is gone");
+    // a forecast is for one day: yesterday's is never posted
+    if (weather && r.article_id !== weatherNo()) throw new Error("this forecast is from another day");
     const call = async (url: string, body: Record<string, string>) => {
       const x = await fetch(url, { method: "POST", body: new URLSearchParams({ ...body, access_token }), signal: AbortSignal.timeout(60000) });
       const j = await x.json().catch(() => ({}));
@@ -104,7 +145,9 @@ export async function postReel(id: number): Promise<{ ok: boolean; note: string 
     const up = await fetch(start.upload_url, { method: "POST", headers: { Authorization: `OAuth ${access_token}`, file_url: r.video_url! }, signal: AbortSignal.timeout(120000) });
     const uj = await up.json().catch(() => ({}));
     if (!up.ok || uj.success === false) throw new Error(`Facebook upload: ${JSON.stringify(uj).slice(0, 300)}`);
-    const text = `${r.script.description}\n\nFull story: https://${sites[r.site_slug].domain}/${ar[0].category}/${ar[0].slug}\n\nPhotos: ${r.credits}`;
+    const text = weather
+      ? `${r.script.description}\n\nFull forecast: https://${sites[r.site_slug].domain}${(r.script as ReelScript & { link?: string }).link || "/"}\n\nPhotos: ${r.credits}`
+      : `${r.script.description}\n\nFull story: https://${sites[r.site_slug].domain}/${ar[0].category}/${ar[0].slug}\n\nPhotos: ${r.credits}`;
     sent = true;
     await call(`${FB_GRAPH}/${page_id}/video_reels`, { upload_phase: "finish", video_id: String(start.video_id), video_state: "PUBLISHED", description: text });
     await pool.query(`UPDATE fb_reels SET status = 'posted', fb_video_id = $2, posted_at = now() WHERE id = $1`, [id, String(start.video_id)]);
@@ -130,20 +173,24 @@ export async function reelsTick(): Promise<unknown> {
   await ensureReels();
   await cleanUp();
   await pool.query(`UPDATE fb_reels SET status = 'check', error = 'stopped while posting' WHERE status = 'posting' AND created_at < now() - interval '30 minutes'`);
+  await pool.query(`UPDATE fb_reels SET status = 'rejected', error = 'the day passed' WHERE status = 'pending' AND article_id < 0 AND article_id <> $1`, [weatherNo()]);
   const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(new Date()));
   const due = hour >= 22 || hour < 10 ? 0 : hour >= 16 ? 2 : 1;
   const auto = (await setting("reels_autopost", "0")) === "1";
-  for (const slug of due ? await reelSites() : []) {
+  // the weather video comes first, from 7 AM Eastern until noon; the two story videos keep their own hours and count
+  for (const slug of due || (hour >= 7 && hour < 12) ? await reelSites() : []) {
     const { rows } = await pool.query(
-      `SELECT count(*) FILTER (WHERE status IN ('making','pending','posting','posted','check') AND (created_at AT TIME ZONE 'America/New_York')::date = (now() AT TIME ZONE 'America/New_York')::date)::int AS made,
+      `SELECT count(*) FILTER (WHERE article_id > 0 AND status IN ('making','pending','posting','posted','check') AND (created_at AT TIME ZONE 'America/New_York')::date = (now() AT TIME ZONE 'America/New_York')::date)::int AS made,
               count(*) FILTER (WHERE status = 'pending')::int AS waiting,
               count(*) FILTER (WHERE status = 'failed' AND created_at > now() - interval '20 hours')::int AS failed,
               max(posted_at) > now() - interval '4 hours' AS recent,
               count(*) FILTER (WHERE error LIKE 'Error: Facebook%' AND created_at > now() - interval '24 hours')::int AS refused,
-              min(id) FILTER (WHERE status = 'pending' AND created_at > now() - interval '40 hours') AS next
-         FROM fb_reels WHERE site_slug = $1`, [slug]);
+              coalesce(min(id) FILTER (WHERE status = 'pending' AND article_id = $2), min(id) FILTER (WHERE status = 'pending' AND created_at > now() - interval '40 hours' AND article_id > 0)) AS next,
+              count(*) FILTER (WHERE article_id = $2 AND NOT (status = 'failed' AND created_at < now() - interval '1 hour'))::int AS weather
+         FROM fb_reels WHERE site_slug = $1`, [slug, weatherNo()]);
     const c = rows[0];
     if (auto && c.next && !c.recent && !c.refused) return { slug, posted: await postReel(c.next) };
+    if (hour >= 7 && hour < 12 && !c.weather && (await setting("reels_weather", "1")) === "1") { const made = await makeWeatherReel(slug); if (made.note !== "the daytime forecast is not out yet" && made.note !== "already made today") return { slug, weather: made }; }
     if (c.made < due && c.waiting < 4 && c.failed < 9) return { slug, made: await makeReel(slug) };
   }
   return { idle: true, hour };
