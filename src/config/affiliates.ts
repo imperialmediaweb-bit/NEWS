@@ -19,6 +19,7 @@ export const programOf = (advertiser: string) => PROGRAMS.find(([re]) => re.test
 
 /** Which programs suit which page. A page that is not listed shows none. The names also go into the SID. */
 export const PAGE_PROGRAMS: Record<string, Program[]> = {
+  "article": ["tours"],
   "guide-deals": ["tours", "stay", "cars", "parking", "cruise", "transfer", "luggage", "flights"],
   "today": ["tours"], "this-weekend": ["tours", "stay"], "free": ["tours"], "indoor": ["tours"], "adults": ["tours"], "riverwalk": ["tours"],
   "ybor-city": ["tours", "stay"], "gasparilla": ["stay", "parking"], "beaches": ["stay", "cars"], "manatees": ["cars"],
@@ -38,7 +39,8 @@ type Rule = {
 const DEFAULT: Rule = { on: false };
 /** Keyed by paper; `cities` overrides the state's rule. Example for a whole state: "texas-express": { on: true, pid: "123" }. */
 const STATES: Record<string, Rule & { cities?: Record<string, Rule> }> = {
-  "florida-express": { cities: { tampa: { on: true, pid: "101969741" } } },
+  // the whole paper: only the tours box under fitting stories; Tampa keeps every guide page (pages: undefined lifts the limit)
+  "florida-express": { on: true, pid: "101969741", pages: ["article"], cities: { tampa: { on: true, pid: "101969741", pages: undefined } } },
 };
 
 export function affiliateRule(siteSlug: string, city: string): Rule {

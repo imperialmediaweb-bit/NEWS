@@ -141,6 +141,31 @@ export async function partnerOffers(o: { site: string; state: string; city: stri
   return { offers, links: links.slice(0, 8), total: live.length };
 }
 
+/** Stories where a tours link would be out of place, and the ones it suits. */
+const NOT_FOR_TOURS = /\b(shot|shooting|shoots|killed|kills|dead|dies|died|death|deadly|fatal|crash|wreck|arrest|charged|indicted|murder|homicide|police|sheriff|deputy|court|judge|trial|sentenced|lawsuit|sues|missing|assault|stabb|overdose|victim|abuse|rape|fraud|robbery|theft|fire|wildfire|flood|tornado|hurricane|evacuat|outage|recall|election|governor|senate|senator|legislat|lawmakers|bill|veto|tax|budget|layoffs|bankruptcy|obituar|funeral|shelter|homeless|ICE|immigration)\b/i;
+const FOR_TOURS = /\b(festival|concert|parade|museum|zoo|aquarium|beach|beaches|state park|theme park|weekend|things to do|tour|tours|cruise|boat|restaurant|food|brewery|winery|fair|exhibit|exhibition|fireworks|new year|holiday lights|events?|attraction|trail|boardwalk|riverwalk|art walk|farmers market|live music|tickets|rodeo|carnival|gasparilla)\b/i;
+export const suitsTours = (title: string, category: string) => !NOT_FOR_TOURS.test(title) && (FOR_TOURS.test(title) || /^life$/i.test(category));
+
+/**
+ * A GetYourGuide link for one town, for the box under a fitting story: the approved CJ link of the paper's
+ * property, pointed at the town's tours and tagged with site_city_article. Null where the paper is off or CJ has none.
+ */
+export async function tourLink(site: string, state: string, city: string, citySlug: string): Promise<string | null> {
+  const rule = affiliateRule(site, citySlug);
+  if (!rule.on || !rule.pid || (rule.pages && !rule.pages.includes("article")) || rule.hide?.some((h) => /getyourguide/i.test(h.replace(/\s+/g, "")))) {
+    // a paper with no CJ property: GetYourGuide's own partner id, one for every paper, when it is set
+    const gyg = process.env.AFF_GYG_ID;
+    return gyg ? `https://www.getyourguide.com/s/?q=${encodeURIComponent(`${city}, ${state}`)}&partner_id=${encodeURIComponent(gyg)}&cmp=${encodeURIComponent(`${site}_${citySlug}_article`.slice(0, 64))}` : null;
+  }
+  await schema();
+  const { rows } = await pool.query(
+    `SELECT url FROM cj_offers WHERE pid = $1 AND program = 'tours' AND kind = 'link' AND advertiser ~* 'get ?your ?guide' AND (ends_at IS NULL OR ends_at > now()) AND seen_at > now() - interval '4 days' ORDER BY id LIMIT 1`, [rule.pid]);
+  if (!rows[0]) return null;
+  const u = new URL(withSid(rows[0].url, site, citySlug, "article"));
+  u.searchParams.set("url", `https://www.getyourguide.com/s/?q=${encodeURIComponent(`${city}, ${state}`)}`);
+  return u.toString();
+}
+
 /** One vote per reader and offer; the reader is a one-way hash, never an address. */
 export async function voteOffer(id: string, voter: string, worked: boolean) {
   await schema();

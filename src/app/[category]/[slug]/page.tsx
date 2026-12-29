@@ -1,6 +1,7 @@
 import { hiddenFromGoogle, somePicks } from "@/lib/google-focus";
 import { cache } from "react";
 import { directoryLinkBox, guideLinkBox } from "@/lib/article-dir-link";
+import { suitsTours, tourLink } from "@/lib/cj";
 import { sites } from "@/config/sites";
 import ArticleReactions from "@/components/design/ArticleReactions";
 import { Metadata } from "next";
@@ -285,6 +286,12 @@ const getArticleData = cache(async (siteSlug: string, articleSlug: string, domai
     // one useful link into the town's business guide (not on paid placements)
     const dirBox = isSponsored ? "" : await directoryLinkBox(siteSlug, place, String(article.title || ""), String(article.content || ""), placeLabel).catch(() => "");
 
+    // tours and tickets for the town, only under stories it suits and only on papers whose CJ property is on
+    let toursBox = "";
+    if (!isSponsored && place && !/ (county|parish)$/i.test(place) && suitsTours(String(article.title || ""), String(article.category || ""))) {
+      const href = await tourLink(siteSlug, state, placeLabel, place.toLowerCase().replace(/[^a-z0-9]+/g, "-")).catch(() => null);
+      if (href) toursBox = `\n<aside class="pr-offer noskim"><b>Planning a day in ${esc(placeLabel)}?</b> <a href="${esc(href)}" target="_blank" rel="sponsored nofollow noopener" data-track="partner_offer">See tours and tickets in ${esc(placeLabel)} on GetYourGuide</a>. <small>Affiliate link: if you book through it we may earn a commission, at no extra cost to you.</small></aside>`;
+    }
     const guideBox = isSponsored ? "" : guideLinkBox(siteSlug, place, String(article.title || ""));
 
     // papers of the Google test: a few of the paper's best local stories, different ones on each page
@@ -309,7 +316,7 @@ const getArticleData = cache(async (siteSlug: string, articleSlug: string, domai
     const format = (row: Record<string, unknown>, useEnrichedContent = false) => ({
       title: row.title as string,
       slug: row.slug as string,
-      content: useEnrichedContent ? readingExtras(enrichedContent, article, place) + mapBox + placeBox + picksBox + guideBox + dirBox + prBox + creditLine : ((row.content as string) || ""),
+      content: useEnrichedContent ? readingExtras(enrichedContent, article, place) + mapBox + placeBox + picksBox + guideBox + toursBox + dirBox + prBox + creditLine : ((row.content as string) || ""),
       summary: (row.summary as string) || "",
       category: (row.category as string) || "news",
       author: (row.author as string) || "Staff Reporter",
