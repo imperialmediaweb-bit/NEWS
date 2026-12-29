@@ -59,8 +59,11 @@ export const BLOCKED_SEARCH_CRAWLERS = ["YandexBot", "SeznamBot"];
  * unidentified; ElevenlabsCrawler gathers text for a voice product, it is
  * not an assistant that recommends sites. Exa and Keenable stay allowed,
  * throttled in the middleware.
+ *
+ * 29.12.2026: Epochal-Search added. Unknown engine, a fake Chrome string in
+ * front of its name, ~7 GB a day, no readers.
  */
-export const BLOCKED_OTHER_CRAWLERS = ["ShapBot", "ElevenlabsCrawler"];
+export const BLOCKED_OTHER_CRAWLERS = ["ShapBot", "ElevenlabsCrawler", "Epochal-Search"];
 
 export const DECLARED_BLOCKED_CRAWLERS = [
   ...BLOCKED_SEO_CRAWLERS,

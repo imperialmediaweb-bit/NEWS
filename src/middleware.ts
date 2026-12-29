@@ -53,11 +53,11 @@ const BAD_BOT_PATTERNS = [
 // ─── Motoare AI mici: permise, dar cu frână (22.12.2026) ───
 // Exa făcea ~30.000 de pagini/oră. Max FRANA_AI_PE_ORA pe server, apoi 429.
 // 28.12.2026: Exa și Epochal luau o treime din trafic (3,2 GB din 9,5 GB în 3 ore) → frână strânsă, nu blocare.
+// 29.12.2026: Epochal blocat de tot (src/config/crawlers.ts); Exa rămâne cu frâna.
 const FRANA_AI_PE_ORA = Number(process.env.FRANA_AI_PE_ORA || 700);
 const FRANA_STRANSA_PE_ORA = Number(process.env.FRANA_STRANSA_PE_ORA || 150);
 const ROBOTI_CU_FRANA: [string, RegExp, number][] = [
   ["exa", /ExaSearchBot/i, FRANA_STRANSA_PE_ORA],
-  ["epochal", /Epochal-Search/i, FRANA_STRANSA_PE_ORA],
   ["keenable", /KeenableBot/i, FRANA_AI_PE_ORA],
 ];
 const franaAi = new Map<string, { count: number; resetAt: number }>();
