@@ -142,7 +142,7 @@ export async function partnerOffers(o: { site: string; state: string; city: stri
 }
 
 /** Stories where a tours link would be out of place, and the ones it suits. */
-const NOT_FOR_TOURS = /\b(shot|shooting|shoots|killed|kills|dead|dies|died|death|deadly|fatal|crash|wreck|arrest|charged|indicted|murder|homicide|police|sheriff|deputy|court|judge|trial|sentenced|lawsuit|sues|missing|assault|stabb|overdose|victim|abuse|rape|fraud|robbery|theft|fire|wildfire|flood|tornado|hurricane|evacuat|outage|recall|election|governor|senate|senator|legislat|lawmakers|bill|veto|tax|budget|layoffs|bankruptcy|obituar|funeral|shelter|homeless|ICE|immigration)\b/i;
+const NOT_FOR_TOURS = /\b(shot|shoot|kill|dead|dies|died|death|fatal|crash|wreck|collision|arrest|charged|charges|indict|murder|homicide|manslaughter|police|sheriff|deputy|deputies|trooper|court|judge|trial|sentenc|convict|guilty|lawsuit|sues|sued|missing|assault|stabb|overdose|victim|abuse|rape|sex offender|fraud|scam|robber|burglar|theft|stolen|suspect|accused|jail|prison|inmate|crime|gun|drug|fire|wildfire|flood|tornado|hurricane|storm|evacuat|outage|recall|election|governor|senate|senator|legislat|lawmaker|veto|bill\b|tax|budget|layoff|bankrupt|obituar|funeral|shelter|homeless|immigration|deport|injur|hospitalized|drown|body found|investigat)/i;
 const FOR_TOURS = /\b(festival|concert|parade|museum|zoo|aquarium|beach|beaches|state park|theme park|weekend|things to do|tour|tours|cruise|boat|restaurant|food|brewery|winery|fair|exhibit|exhibition|fireworks|new year|holiday lights|events?|attraction|trail|boardwalk|riverwalk|art walk|farmers market|live music|tickets|rodeo|carnival|gasparilla)\b/i;
 export const suitsTours = (title: string, category: string) => !NOT_FOR_TOURS.test(title) && (FOR_TOURS.test(title) || /^life$/i.test(category));
 
@@ -162,7 +162,8 @@ export async function tourLink(site: string, state: string, city: string, citySl
     `SELECT url FROM cj_offers WHERE pid = $1 AND program = 'tours' AND kind = 'link' AND advertiser ~* 'get ?your ?guide' AND (ends_at IS NULL OR ends_at > now()) AND seen_at > now() - interval '4 days' ORDER BY id LIMIT 1`, [rule.pid]);
   if (!rows[0]) return null;
   const u = new URL(withSid(rows[0].url, site, citySlug, "article"));
-  u.searchParams.set("url", `https://www.getyourguide.com/s/?q=${encodeURIComponent(`${city}, ${state}`)}`);
+  const to = new URL("https://www.getyourguide.com/s/"); to.searchParams.set("q", `${city}, ${state}`);
+  u.searchParams.set("url", to.toString());
   return u.toString();
 }
 
