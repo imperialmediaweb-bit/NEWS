@@ -12,6 +12,7 @@ import { countiesOf, citiesOf as citiesWx } from "@/lib/local-data";
 import { NextRequest, NextResponse } from "next/server";
 import pool from "@/lib/db";
 import { getActiveSite, getSiteByDomain } from "@/config/sites";
+import { sitemapVerdict } from "@/lib/sitemap-robots";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,17 @@ interface SitemapEntry {
  */
 export async function GET(request: NextRequest) {
   const hostname = request.headers.get("host") || "";
+  const refuz = sitemapVerdict(request.headers.get("user-agent") || "", hostname);
+  if (refuz) {
+    return new NextResponse(null, {
+      status: refuz.status,
+      headers: {
+        "Cache-Control": "no-store",
+        "CDN-Cache-Control": "no-store",
+        ...(refuz.retryAfter ? { "Retry-After": String(refuz.retryAfter) } : {}),
+      },
+    });
+  }
   const domain = hostname.split(":")[0].replace("www.", "");
   const site = getSiteByDomain(domain) || getActiveSite();
   const baseUrl = `https://${site.domain}`;
