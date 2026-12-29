@@ -37,7 +37,7 @@ const parser = new XMLParser({
 
 export async function parseFeed(url: string): Promise<FeedItem[]> {
   // Use a real browser User-Agent — Google News blocks non-browser requests
-  const res = await fetch(url, {
+  let res = await fetch(url, {
     headers: {
       "User-Agent":
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
@@ -47,6 +47,18 @@ export async function parseFeed(url: string): Promise<FeedItem[]> {
     },
     next: { revalidate: 0 },
   });
+  // Many local newsrooms refuse a browser name coming from a server but answer a
+  // feed reader that says what it is (50 of 66 refused feeds, measured 28.12.2026).
+  if (res.status === 403 && !url.includes("news.google.com")) {
+    res = await fetch(url, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; ExpressNewsReader/1.0; +https://media-chief.com)",
+        Accept: "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.5",
+        "Accept-Language": "en-US,en;q=0.9",
+      },
+      next: { revalidate: 0 },
+    });
+  }
 
   if (!res.ok) {
     console.error(`Feed fetch failed: ${res.status} for ${url}`);
