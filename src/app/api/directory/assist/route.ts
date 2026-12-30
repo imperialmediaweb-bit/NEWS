@@ -3,6 +3,7 @@ import { getSiteByDomain } from "@/config/sites";
 import { searchBusinesses, bizHref } from "@/lib/directory";
 import { DIR_CATEGORIES } from "@/lib/directory-categories";
 import { llmJson } from "@/lib/llm-json";
+import { writeProfile } from "@/lib/spotlight-offer";
 import { readSite } from "@/lib/site-reader";
 
 /**
@@ -62,19 +63,7 @@ ${page.text}`).catch(() => null);
   if (b.action === "write") {
     const name = s("name", 160), notes = s("notes", 2000), description = s("description", 800), city = s("city", 60), category = s("category", 60);
     if (!name || (notes.length + description.length) < 30) return NextResponse.json({ error: "Write a few lines about the business first." }, { status: 400 });
-    const out = await llmJson<{ description: string; title: string; article: string }>(`You help a local business write its directory listing and a sponsored article for ${site.name}, a ${site.state} news site.
-STRICT RULES: use ONLY the facts below. Do not add awards, prices, years, staff names, numbers, services or claims that are not written below. No "best" or "#1" unless the owner wrote it, and then attribute it ("the owners say..."). Plain, warm, factual American English. Third person.
-Return JSON: {"description": "2-3 sentences, max 450 characters, for the directory listing", "title": "headline for the sponsored article, max 90 characters, include the business name and the city", "article": "the sponsored article, 3-5 short paragraphs separated by blank lines, 180-350 words"}.
-FACTS FROM THE OWNER:
-Business: ${name}
-Category: ${category}
-City: ${city}, ${site.state}
-Address: ${s("address", 200)}
-Phone: ${s("phone", 40)}
-Website: ${s("website", 300)}
-Hours: ${s("hours", 200)}
-Current description: ${description}
-Owner's notes: ${notes}`, 1800).catch(() => null);
+    const out = await writeProfile(site, { name, category, city, address: s("address", 200), phone: s("phone", 40), website: s("website", 300), hours: s("hours", 200), description, notes }).catch(() => null);
     if (!out?.description) return NextResponse.json({ error: "The writing assistant is busy. Please try again in a minute." }, { status: 503 });
     return NextResponse.json(out);
   }

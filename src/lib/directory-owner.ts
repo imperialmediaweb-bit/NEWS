@@ -64,7 +64,7 @@ export async function sendOwnerWelcome(siteSlug: string, businessId: number) {
     from: `${site.name} <contact@alabama-express.com>`, to: b.owner_email, replyTo: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com",
     subject: agency ? agency.agencyOfferSubject(b.name, b.city).slice(0, 180) : more ? more.moreTownsSubject(b.name, b.city) : `${b.name} is live: add your free coupon`.slice(0, 180),
     html: agency ? agency.agencyOfferHtml({ site, name: b.name, city: b.city, slug: b.slug, dash, postal, unsub }) : more ? more.moreTownsHtml({ site, name: b.name, city: b.city, slug: b.slug, towns, dash, postal, unsub }) : welcomeHtml({
-      towns, welcome,
+      towns, welcome, spot: (await import("@/lib/spotlight-offer")).offerPath(businessId),
       site, name: b.name, city: b.city, slug: b.slug, dash, preview,
       guide: g?.published ? { name: g.name, slug: g.slug } : null,
       postal, unsub,

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 type Draft = { title: string; body: string; ideas: string[] } | null;
 type Msg = { q: string; a: string; action?: string | null };
 
-export default function OwnerAgent(p: { token: string; businessId: number; businessName: string; businessSlug: string; email: string; website?: string | null; siteName: string; acc: string }) {
+export default function OwnerAgent(p: { token: string; businessId: number; businessName: string; businessSlug: string; spotHref: string; email: string; website?: string | null; siteName: string; acc: string }) {
   const [draft, setDraft] = useState<Draft>(null);
   const [state, setState] = useState<"loading" | "ready" | "none">("loading");
   const [welcome, setWelcome] = useState(false);
@@ -52,7 +52,7 @@ export default function OwnerAgent(p: { token: string; businessId: number; busin
   };
 
   const go: Record<string, [string, string]> = {
-    draft: ["See the prepared article ›", "#agent-draft"], spotlight: ["Business Spotlight, $49 ›", `/directory/join?b=${p.businessSlug}`],
+    draft: ["See the prepared article ›", "#agent-draft"], spotlight: ["Business Spotlight, $49 ›", p.spotHref],
     pack: ["Press release packs ›", "/press-release#packs"], photos: ["Add photos ›", "#site"], hours: ["Add your hours ›", "#site"], website: ["Your website ›", "#site"],
   };
   const price = welcome ? "$29" : "$49";

@@ -35,6 +35,7 @@ import { OwnerLogin, ReplyBox } from "@/components/directory/OwnerTools";
 import SiteEditor from "@/components/directory/SiteEditor";
 import BriefBox from "@/components/directory/BriefBox";
 import { welcomeEligible } from "@/lib/owner-agent";
+import { offerPath } from "@/lib/spotlight-offer";
 import OwnerAgent from "@/components/directory/OwnerAgent";
 import { bizSiteFor, isLive } from "@/lib/business-site";
 
@@ -259,7 +260,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
               </Drawer>
               <Drawer icon="news" title="Write an article">
               <div id="article" className="scroll-mt-20" />
-              <OwnerAgent token={searchParams.t!} businessId={b.id as number} businessName={String(b.name)} businessSlug={String(b.slug)} email={own.email} website={b.website as string | null} siteName={site.name} acc={acc} />
+              <OwnerAgent token={searchParams.t!} businessId={b.id as number} businessName={String(b.name)} businessSlug={String(b.slug)} spotHref={offerPath(b.id as number)} email={own.email} website={b.website as string | null} siteName={site.name} acc={acc} />
               <BriefBox token={searchParams.t!} businessId={b.id as number} siteName={site.name} included={!!bsite && isLive(bsite)} acc={acc} />
               </Drawer>
               <Drawer icon="site" title="My website and AI assistant">
@@ -272,7 +273,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
               </Drawer>
               <Drawer icon="chart" title="My place in town">
               <div id="grow" className="scroll-mt-20" />
-              <GrowPanel siteName={site.name} slug={String(b.slug)} city={String(b.city)} catName={cat?.name || "businesses"} acc={acc} ink={ink}
+              <GrowPanel spotHref={offerPath(b.id as number)} siteName={site.name} slug={String(b.slug)} city={String(b.city)} catName={cat?.name || "businesses"} acc={acc} ink={ink}
                 standing={standing ? { position: standing.position, total: standing.total } : null} views={Number((stats as Record<string, number>)?.view || 0)}
                 has={{ spotlight: isSpotlight(b as never), pro: (b as unknown as { pro_status?: string }).pro_status === "active", ai: (b as unknown as { ai_status?: string }).ai_status === "active" }} />
               {standing && (() => {
@@ -314,7 +315,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
               </a>
               </Drawer>
               </div>
-              <OfferBoard welcome={!!welcome[b.id as number]} name={String(b.name)} state={site.state} code={expressCodes(site.stateAbbr)[1]} slug={String(b.slug)} city={String(b.city)} acc={acc} articleUsed={rewards[b.id as number]?.status === "approved" && !!rewards[b.id as number]?.used_order} />
+              <OfferBoard spot={offerPath(b.id as number)} welcome={!!welcome[b.id as number]} name={String(b.name)} state={site.state} code={expressCodes(site.stateAbbr)[1]} slug={String(b.slug)} city={String(b.city)} acc={acc} articleUsed={rewards[b.id as number]?.status === "approved" && !!rewards[b.id as number]?.used_order} />
               {(() => {
                 const bb = b as unknown as { description?: string | null; photo_url?: string | null; logo_url?: string | null; hours?: string | null; website?: string | null; phone?: string | null };
                 const edit = `/directory/owner/edit?b=${b.slug}&t=${encodeURIComponent(searchParams.t || "")}`;
@@ -327,7 +328,7 @@ export default async function Owner({ searchParams }: { searchParams: { t?: stri
                   { label: "Get your first review", done: reviews.length >= 1, href: `/directory/listing/${b.slug}#review` },
                   { label: "Reach 3 reviews", done: reviews.length >= 3, href: `/directory/listing/${b.slug}#review` },
                   { label: "Post a coupon (free with an EXPRESS code)", done: coupon, href: `/directory/deal?b=${b.slug}` },
-                  { label: "Business Spotlight: top of your field + profile article", done: isSpotlight(b as never), href: `/directory/join?b=${b.slug}`, paid: "$49" },
+                  { label: "Business Spotlight: top of your field + profile article", done: isSpotlight(b as never), href: offerPath(b.id as number), paid: "$49" },
                 ]} />;
               })()}
               {rcPhase() === "open" && (() => {

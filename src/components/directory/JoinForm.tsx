@@ -1,6 +1,7 @@
 "use client";
 
 import HeardSelect from "@/components/HeardSelect";
+import SpotlightOffer from "@/components/directory/SpotlightOffer";
 import TownPicker from "@/components/directory/TownPicker";
 import { townPrice, usdWhole } from "@/lib/town-packs";
 import { useState } from "react";
@@ -34,7 +35,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices, st,
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; link?: { label: string; href: string } } | null>(null);
   const [reviewHref, setReviewHref] = useState<string | null>(null);
-  const [joined, setJoined] = useState(false);
+  const [joined, setJoined] = useState<{ text: string; offer: string | null; wanted: boolean } | null>(null);
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
 
   async function find() {
@@ -68,18 +69,27 @@ export default function JoinForm({ siteName, state, cities, initial, prices, st,
     if (claimSlug) data.set("business_slug", claimSlug);
     data.set("more_towns", towns.join("\n"));
     if (pack) data.set("pack", pack.token);
-    data.set("tier", tier); data.set("article_title", title); data.set("article", article);
+    // Spotlight chosen but no article yet: the page is saved free, then the article is written and paid on the next screen
+    const later = !pack && !claimSlug && tier !== "free" && (article.trim() || f.description).length < 120;
+    data.set("tier", later ? "free" : tier); data.set("article_title", title); data.set("article", article);
     // where the owner came from: the first page of this visit and its referrer, plus this page's referrer
     try {
       const first = JSON.parse(sessionStorage.getItem("dir_src") || "null") as { ref: string; page: string } | null;
       data.set("src", JSON.stringify({ ref: first?.ref || document.referrer, landing: first?.page || location.href, join_ref: document.referrer }).slice(0, 1500));
     } catch { data.set("src", JSON.stringify({ ref: document.referrer, landing: location.href })); }
-    const r = await fetch("/api/directory/submit", { method: "POST", body: data }).then(async (x) => ({ ok: x.ok, j: await x.json() })).catch(() => null);
+    const r = await fetch("/api/directory/submit", { method: "POST", body: data }).then(async (x) => ({ ok: x.ok, status: x.status, j: await x.json() })).catch(() => null);
     if (r?.ok && r.j.url) { window.location.href = r.j.url; return; }
     setBusy(false);
     if (r?.ok && r.j.packLeft !== undefined) { setDone({ left: r.j.packLeft, slug: r.j.slug }); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     if (r?.ok && r.j.confirm) { setMsg({ ok: true, text: "This page is already yours. We sent you an email: open the link in it, check the details and press “Save changes”. They show on your page right away." }); return; }
-    if (r?.ok && r.j.review) { setMsg({ ok: true, text: `Thank you! ${siteName} will check your listing within one business day and email you when it's live.${towns.length ? ` The same email has the link to add your other ${towns.length} for ${usdWhole(townPrice(towns.length).cents)}. You pay nothing until then.` : ""}` }); setJoined(true); if (r.j.testimonial) setReviewHref(r.j.testimonial); return; }
+    if (r?.ok && r.j.review) {
+      if (r.j.testimonial) setReviewHref(r.j.testimonial);
+      setJoined({ text: `${siteName} checks it within one business day and emails you when it's live.${towns.length ? ` The same email has the link to add your other ${towns.length} for ${usdWhole(townPrice(towns.length).cents)}. You pay nothing until then.` : ""}`, offer: r.j.offer || null, wanted: later });
+      requestAnimationFrame(() => document.getElementById("join-done")?.scrollIntoView({ block: "start" }));
+      return;
+    }
+    // their free page exists already: a second one is paid, so the article has to be here
+    if (later && r?.status === 409) { setMsg({ ok: false, text: "You already have a free page with us, so this one starts with Spotlight. Press “Write it for me” in step 2 to get your article, then continue to payment.", link: r.j.link }); return; }
     setMsg({ ok: false, text: r?.j?.error || "Something went wrong. Nothing was charged.", link: r?.j?.link });
   }
 
@@ -100,6 +110,25 @@ export default function JoinForm({ siteName, state, cities, initial, prices, st,
       <p className="mt-2 text-[17px] text-gray-700">The article goes live on {siteName} in 24 hours. You have {done.left} {done.left === 1 ? "place" : "places"} left.</p>
       <a href={pack.back} className="mt-6 block rounded-xl bg-gray-900 px-6 py-4 text-center text-[19px] font-black text-white">{done.left ? "Add another client" : "See all my clients"}</a>
       <a href={`/directory/listing/${done.slug}`} className="mt-4 block text-center text-[17px] font-bold underline underline-offset-4">See this page</a>
+    </div>
+  );
+
+  if (joined) return (
+    <div id="join-done" className="scroll-mt-6 [font-variant-numeric:lining-nums]">
+      <p className="w-fit rounded-md bg-emerald-700 px-3 py-1.5 text-[15px] font-bold text-white">Saved</p>
+      <h2 className="pf-display mt-3 text-[30px] font-black leading-tight md:text-[40px]">We have your page, {f.name}</h2>
+      <p className="mt-2 text-[17px] text-gray-700">{joined.text}{joined.wanted ? " One step is left for Spotlight: your article." : ""}</p>
+      {joined.offer && <div className="mt-9 border-t border-gray-200 pt-8"><SpotlightOffer k={joined.offer} from="signup" start={joined.wanted} /></div>}
+      <div className="mt-10 border-t border-gray-200 pt-7 text-[16.5px]">
+        <h3 className="pf-display text-[25px] font-black">What comes free in your email</h3>
+        <ul className="mt-3 space-y-3 text-gray-700">
+          <li><b className="block text-gray-900">Your certificate</b>Print it and hang it on your wall.</li>
+          <li><b className="block text-gray-900">A preview of your own website</b>Services, photos, hours and a booking or call button, already built. Publish it only if you like it: $9 the first month, then $29 a month, or $249 a year.</li>
+          {/* the price rule: welcomeEligible in lib/owner-agent.ts */}
+          <li><b className="block text-gray-900">A news article to read</b>Written for you in your account. If you like it, your first one is $29 in the first 7 days after approval, then $49, paid once.</li>
+        </ul>
+        {reviewHref && <a href={reviewHref} className="mt-6 inline-block font-bold underline underline-offset-4">Tell other {state} owners how signing up went</a>}
+      </div>
     </div>
   );
 
@@ -179,6 +208,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices, st,
             <p className="text-[14px] font-bold">Your Spotlight article <span className="font-normal text-gray-500">(published on {siteName}, labelled as sponsored. Use “Write it for me” above or write your own.)</span></p>
             <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} placeholder="Headline" className={field} />
             <textarea value={article} onChange={(e) => setArticle(e.target.value)} rows={8} maxLength={6000} placeholder="A few paragraphs about your business." className={field} />
+            {!pack && !claimSlug && article.trim().length < 120 && f.description.length < 120 && <p className="mt-2 text-[15px] text-gray-700">You can leave this empty. After you save, we write the article for you, you read it, and only then you pay.</p>}
           </div>
         )}
       </section>
@@ -194,38 +224,11 @@ export default function JoinForm({ siteName, state, cities, initial, prices, st,
         <input name="company_url" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
         <label className="mt-4 flex items-start gap-2 text-[14px]">
           <input type="checkbox" name="consent" required className="mt-1" />
-          <span>{pack ? "The owner agreed to this" : "I own or manage this business"}, the details are true, and I understand {tier === "free" ? "the listing is checked before it goes live" : pack ? "this uses one place from my pack, the article is labelled as sponsored" : `Spotlight is a one-time payment of ${tier === "spotlight" ? prices.spotlight : tier === "spotlight_bundle" ? prices.bundle : prices.home}, the article is labelled as sponsored and goes live within 24 hours unless ${siteName} declines it (full refund)`}. I agree to the <a href="/directory/terms" target="_blank" className="underline">directory terms</a>.</span>
+          <span>{pack ? "The owner agreed to this" : "I own or manage this business"}, the details are true, and I understand {tier === "free" || (!pack && !claimSlug && (article.trim() || f.description).length < 120) ? "the listing is checked before it goes live" : pack ? "this uses one place from my pack, the article is labelled as sponsored" : `Spotlight is a one-time payment of ${tier === "spotlight" ? prices.spotlight : tier === "spotlight_bundle" ? prices.bundle : prices.home}, the article is labelled as sponsored and goes live within 24 hours unless ${siteName} declines it (full refund)`}. I agree to the <a href="/directory/terms" target="_blank" className="underline">directory terms</a>.</span>
         </label>
         {msg && <p className={`mt-4 p-3 text-[14.5px] font-semibold ${msg.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"}`}>{msg.text}{msg.link && <a href={msg.link.href} className="mt-3 block w-fit rounded-xl bg-gray-900 px-5 py-3 text-[16px] font-black text-white">{msg.link.label}</a>}</p>}
-        {joined && (
-          <div className="mt-4 rounded-2xl border-2 border-gray-900 bg-white p-5">
-            <p className="text-[20px] font-black">Watch your email: two things are waiting for you</p>
-            <p className="mt-3 text-[16px]"><b>1. Your certificate, free.</b> <span className="text-gray-700">Print it and hang it on your wall.</span></p>
-            {/* the price rule: welcomeEligible in lib/owner-agent.ts */}
-            <p className="mt-2 text-[16px]"><b>2. A news article about your business: $29, one-time payment, no subscription.</b> <span className="text-gray-700">Our assistant writes it and you read it free in your account. Change anything you want. If you like it, publish it on {siteName}: your first article is $29 in the first 7 days after approval, then $49, also paid once.</span></p>
-            <p className="mt-3 text-[15px] text-gray-700">Both links come in the email we send when your listing is approved.</p>
-          </div>
-        )}
-        {joined && reviewHref && (
-          <a href={reviewHref} className="mt-4 block rounded-2xl border-2 border-gray-900 bg-amber-50 p-4 text-[15px] hover:bg-amber-100">
-            <b className="block text-[17px]">★ How was listing with us?</b>
-            <span className="text-gray-700">Two sentences about your experience help other {state} owners. Optional, takes a minute ›</span>
-          </a>
-        )}
-        {joined && (
-          <div className="mt-4 rounded-2xl border-2 border-gray-900 bg-white p-4 text-[14.5px]">
-            <p className="text-[17px] font-bold">Next: your own website, already built for you</p>
-            <p className="mt-1 text-gray-700">When your listing is approved we build a free preview of your business website and email you the link. No card needed to see it.</p>
-            <ul className="mt-2 list-disc pl-5 text-gray-700">
-              <li>Your services, photos, logo, hours and a booking or call button</li>
-              <li>An AI assistant that changes it for you: just tell it what you want</li>
-              <li>Messages from customers straight to your inbox</li>
-            </ul>
-            <p className="mt-2 font-semibold">Publish it only if you like it: $9 the first month, then $29/month, or $249/year. Premium puts you first in your city list.</p>
-          </div>
-        )}
         <button disabled={busy} className="mt-4 w-full rounded-full bg-gray-900 px-6 py-4 shadow-lg transition hover:-translate-y-0.5 text-[17px] font-black uppercase tracking-wider text-white disabled:opacity-60">
-          {busy ? "One moment…" : pack ? "Add this client" : tier === "free" ? `Submit free listing` : `Continue to secure payment · ${tier === "spotlight" ? prices.spotlight : tier === "spotlight_bundle" ? prices.bundle : prices.home}`}
+          {busy ? "One moment…" : pack ? "Add this client" : tier === "free" ? `Submit free listing` : !claimSlug && (article.trim() || f.description).length < 120 ? "Save and see my article" : `Continue to secure payment · ${tier === "spotlight" ? prices.spotlight : tier === "spotlight_bundle" ? prices.bundle : prices.home}`}
         </button>
         <p className="mt-2 text-center text-[13px] text-gray-500">{pack ? "" : "Card payment by Stripe. "}We don&apos;t list adult services, cannabis or vape shops, weapons or gambling. {state} businesses only.</p>
       </section>

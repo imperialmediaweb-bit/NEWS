@@ -4,13 +4,13 @@ import { catalog, priceLabel, usd, type Offer } from "@/lib/catalog";
  * The owner dashboard's "Grow your business" card: personal (their rank in town, their visitors),
  * the three offers most owners take in front, everything else one tap away. Hides what they have.
  */
-export default function GrowPanel({ siteName, slug, city, catName, acc, ink, standing, views, has }: {
-  siteName: string; slug: string; city: string; catName: string; acc: string; ink: string;
+export default function GrowPanel({ siteName, slug, spotHref, city, catName, acc, ink, standing, views, has }: {
+  siteName: string; slug: string; spotHref: string; city: string; catName: string; acc: string; ink: string;
   standing: { position: number; total: number } | null; views: number; has: { spotlight: boolean; pro: boolean; ai: boolean };
 }) {
   const all = catalog(siteName);
   const get = (id: string) => all.find((o) => o.id === id)!;
-  const href = (o: Offer) => (o.id === "spotlight" || o.id === "spotlight_home" ? `/directory/join?b=${slug}` : o.id === "interview" || o.id === "opening" ? `${o.href}?b=${slug}` : o.id === "pro_ai" || o.id === "ai" ? "#assistant" : o.id === "pro" ? "#pro" : o.href);
+  const href = (o: Offer) => (o.id === "spotlight" || o.id === "spotlight_home" ? spotHref : o.id === "interview" || o.id === "opening" ? `${o.href}?b=${slug}` : o.id === "pro_ai" || o.id === "ai" ? "#assistant" : o.id === "pro" ? "#pro" : o.href);
   const hook = !has.spotlight && standing && standing.total > 1
     ? standing.position === 1 ? `You're #1 of ${standing.total} ${catName.toLowerCase()} in ${city}. Spotlight keeps you on top all year.` : `You're #${standing.position} of ${standing.total} ${catName.toLowerCase()} in ${city}. Spotlight puts you first for 12 months.`
     : `Be the first ${catName.toLowerCase().replace(/s$/, "")} customers see in ${city}.`;

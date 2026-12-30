@@ -7,7 +7,7 @@ import { getSiteByDomain } from "@/config/sites";
 import { r2Put, r2Ready, r2Url } from "@/lib/r2";
 import { slugOf } from "@/lib/topic-page";
 import { ensurePaidTable, PRODUCTS, stripe, bannedReason } from "@/lib/paid";
-import { dirSchema, getBusiness, uniqueSlug, EDITABLE } from "@/lib/directory";
+import { dirSchema, getBusiness, uniqueSlug, isSpotlight, EDITABLE } from "@/lib/directory";
 import { catBySlug } from "@/lib/directory-categories";
 import { Resend } from "resend";
 import { ADMIN_URL } from "@/lib/admin-url";
@@ -133,7 +133,9 @@ export async function POST(req: NextRequest) {
     }
     // right after listing: a short review of how it went (about the guide, shown only with consent)
     const { testimonialSig } = await import("@/lib/guide-testimonials");
-    return NextResponse.json({ ok: true, review: true, testimonial: `/directory/testimonial?b=${businessId}&s=${testimonialSig(businessId)}` });
+    const { claimKey, subjectOf } = await import("@/lib/spotlight-offer");
+    const offer = await subjectOf(site.slug, claimKey(claimId)).then((x) => (x && !isSpotlight(x.b) ? claimKey(claimId) : null)).catch(() => null);
+    return NextResponse.json({ ok: true, review: true, offer, testimonial: `/directory/testimonial?b=${businessId}&s=${testimonialSig(businessId)}` });
   }
 
   if (!pack && !process.env.STRIPE_SECRET_KEY) return NextResponse.json({ error: "Payments are not set up yet." }, { status: 503 });
