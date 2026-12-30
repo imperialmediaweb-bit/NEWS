@@ -361,6 +361,7 @@ export function middleware(req: NextRequest) {
     pathname.startsWith("/report/") ||
     // an owner's dashboard and a live AI assistant change with every save
     pathname.startsWith("/directory/owner") ||
+    pathname.startsWith("/directory/spotlight") ||
     pathname.startsWith("/embed/assistant/");
   // Admin and pipeline endpoints must never be cached, and saying nothing
   // about caching is not the same as saying no.
@@ -387,6 +388,7 @@ export function middleware(req: NextRequest) {
     pathname.startsWith("/api/pipeline") ||
     pathname.startsWith("/report/") ||
     pathname.startsWith("/directory/owner") ||
+    pathname.startsWith("/directory/spotlight") ||
     pathname.startsWith("/embed/assistant/");
   if (isControlPath) {
     response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate");

@@ -10,7 +10,7 @@ const H = 62; // one row of the list, in px
 
 /** The town list with the owner's own row in it: the switch moves it from its real place to its place with Spotlight. */
 function Climb({ d, on, setOn }: { d: OfferData; on: boolean; setOn: (v: boolean) => void }) {
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(() => Math.max(0, d.boards.findIndex((x) => x.free > x.spot)));
   const b = d.boards[i], pos = on ? b.spot : b.free;
   const shown = b.others.slice(0, 5), far = pos > shown.length + 1;
   const mine = far ? shown.length + 1 : pos - 1;
@@ -30,7 +30,7 @@ function Climb({ d, on, setOn }: { d: OfferData; on: boolean; setOn: (v: boolean
         {(far || hidden > 0) && <li className="so-gap" style={{ transform: `translateY(${(far ? shown.length : shown.length + 1) * H}px)` }}>{far ? before > 0 ? `${n(before)} more before you` : "" : `and ${n(hidden)} more`}</li>}
         <li className={`so-me${on ? " on" : ""}`} style={{ transform: `translateY(${mine * H}px)` }}><b>{d.name}</b><small>{on ? "Featured, sponsored" : "Your page"}</small></li>
       </ol>
-      <p className="so-note">{b.free === 1 && b.spot === 1 ? `You start first here. Pages with reviews, or with Spotlight, can pass you. With Spotlight you stay in the top group for 12 months.` : `This is the order on the site today. ${b.paid ? `${b.paid === 1 ? "One business has" : `${b.paid} businesses have`} Spotlight here and share` : "Businesses with Spotlight share"} the top.`}</p>
+      <p className="so-note">{b.free === b.spot ? `You start first here. Pages with reviews, or with Spotlight, can pass you. With Spotlight you stay in the top group for 12 months.` : `This is the order on the site today. ${b.paid ? `${b.paid === 1 ? "One business has" : `${b.paid} businesses have`} Spotlight here and share` : "Businesses with Spotlight share"} the top.`}</p>
     </div>
   );
 }
@@ -86,7 +86,8 @@ export default function SpotlightOffer({ k, data, from = "page", start = false }
     if (r?.url) { window.location.href = r.url; return; }
     setBusy(""); setErr(r?.error || "The payment page didn't open. Nothing was charged.");
   };
-  const town = d.boards[0], up = town.free > town.spot;
+  // already first everywhere: the list has nothing to show, so the article leads
+  const town = d.boards[0], climbs = d.boards.find((x) => x.free > x.spot);
   const plans = [
     ["spotlight", "Business Spotlight", "Top of your lists for 12 months, the article, a Featured label"],
     ["spotlight_home", "Spotlight and homepage", `Also 7 days on the ${d.siteName} homepage`],
@@ -96,9 +97,9 @@ export default function SpotlightOffer({ k, data, from = "page", start = false }
 
   return (
     <section className="so" style={{ "--so-ink": d.ink, "--so-acc": d.acc } as React.CSSProperties} aria-label="Business Spotlight">
-      <h2>{up ? `See ${d.name} at the top in ${d.city}` : `Keep ${d.name} at the top in ${d.city}`}</h2>
-      <p className="so-sub">{usd(d.prices.spotlight)} once, for 12 months. Your page stays free if you skip this.</p>
-      <Climb d={d} on={on} setOn={setOn} />
+      <h2>{climbs ? `See ${d.name} at the top in ${climbs.place}` : `The story of ${d.name} in ${d.siteName}`}</h2>
+      <p className="so-sub">{climbs ? `${usd(d.prices.spotlight)} once, for 12 months.` : `${usd(d.prices.spotlight)} once: the article, a Featured label and a place in the top group for 12 months.`} Your page stays free if you skip this.</p>
+      {climbs && <Climb d={d} on={on} setOn={setOn} />}
 
       <div className="so-story">
         <div>
@@ -121,6 +122,8 @@ export default function SpotlightOffer({ k, data, from = "page", start = false }
             : <div className="so-blank"><h4>{d.name}</h4><i /><i /><i /><i /><i /></div>}
         </div>
       </div>
+
+      {!climbs && <p className="so-today"><b>{town.total === 1 ? `You are the only ${d.one} we list in ${d.city} today.` : `You are first of ${n(town.total)} ${d.many} in ${d.city} today.`}</b> New pages with reviews or with Spotlight can pass you. With Spotlight you stay in the top group for 12 months.</p>}
 
       <Worth cents={d.prices[tier]} />
 
