@@ -6,11 +6,12 @@ import { getSiteByDomain } from "@/config/sites";
 import { citiesOf } from "@/lib/local-data";
 import { customerEmail, sendCustomer } from "@/lib/customer-email";
 import { bannedReason, stripe } from "@/lib/paid";
-import { STORE_CENTS, autoCheck, cleanUrl, mine, partnerRule, rootOf, sigOk, squadSchema, squadSig } from "@/lib/squad";
+import { STORE_CENTS, autoCheck, cleanUrl, loginLink, loginOk, mine, partnerRule, rootOf, sigOk, squadSchema, squadSig } from "@/lib/squad";
 
 /**
  * POST (multipart): a reader or an online store sends a coupon -> saved, and one email with a confirm link.
  * GET ?confirm=id&s=sig: the link from that email -> the coupon goes to the editors (a store's second coupon pays first).
+ * POST kind=login: a reader asks for a link into their account. GET ?login=id&e=until&s=sig: that link, good for an hour.
  * GET with "x-squad: token": a reader's own coupons and points.
  */
 export const dynamic = "force-dynamic";
@@ -27,6 +28,7 @@ export async function POST(req: NextRequest) {
   if (!f) return bad("It did not go through. Please try again.");
   if (f.get("website")) return NextResponse.json({ ok: true }); // honeypot
   const s = (k: string, n: number) => String(f.get(k) ?? "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+  if (s("kind", 10) === "login") return signIn(req, site, s("email", 200).toLowerCase());
   const kind = s("kind", 10) === "store" ? "store" : "reader", store = s("store", 60), title = s("title", 100), details = s("details", 300), code = s("code", 30), email = s("email", 200).toLowerCase(), nick = s("nick", 24), name = s("name", 80);
   if (store.length < 2) return bad("Which store is it?");
   if (title.length < 6) return bad("Write the offer in a few words, like “20% off all shoes”.");
@@ -98,12 +100,38 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ ok: true });
 }
 
+/** The answer is the same whether the email has an account or not, so nobody can find out who is on the board. */
+async function signIn(req: NextRequest, site: NonNullable<ReturnType<typeof siteOf>>, email: string) {
+  if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) return bad("Please check your email address.");
+  if (!process.env.RESEND_API_KEY) return bad("Email is not set up yet.", 503);
+  await squadSchema();
+  const hash = (x: string) => crypto.createHash("sha256").update(`${x}:${process.env.CRON_SECRET || ""}`).digest("hex").slice(0, 32), who = hash(email), ip = hash((req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "").split(",")[0].trim());
+  await pool.query(`DELETE FROM squad_logins WHERE at < now() - interval '1 day'`);
+  const { rows: n } = await pool.query(`SELECT count(*) FILTER (WHERE email_hash = $1)::int mail, count(*) FILTER (WHERE ip_hash = $2)::int ip FROM squad_logins`, [who, ip]);
+  if (n[0].mail >= 4 || n[0].ip >= 10) return bad("That is enough links for today. Use the last one we sent, or try again tomorrow.", 429);
+  await pool.query(`INSERT INTO squad_logins (email_hash, ip_hash) VALUES ($1, $2)`, [who, ip]);
+  const { rows: m } = await pool.query<{ id: number; nick: string }>(`SELECT id, nick FROM squad_members WHERE email = $1 AND confirmed AND NOT banned`, [email]);
+  if (m[0]) void sendCustomer(new Resend(process.env.RESEND_API_KEY), site.name, {
+    to: email, subject: "Your Snip Squad sign-in link",
+    html: customerEmail({ site: site.name, domain: site.domain, accent: site.accent, title: `Welcome back, ${esc(m[0].nick)}`, intro: `<p>Tap the button to see your points and your coupons. The link works for one hour.</p>`,
+      button: { label: "Open my account", href: `https://${site.domain}${loginLink(m[0].id)}` }, body: `<p style="color:#6b7280;font-size:14px">Did not ask for this? Ignore it and nothing happens.</p>` }),
+  }).catch((e) => console.error("[squad-login]", String(e).slice(0, 200)));
+  return NextResponse.json({ ok: true });
+}
+
 export async function GET(req: NextRequest) {
   const site = siteOf(req);
   if (!site) return bad("Unknown site");
   const token = req.headers.get("x-squad");
   if (token) { const m = /^[a-f0-9]{40}$/.test(token) ? await mine(token) : null; return m ? NextResponse.json(m) : bad("Not found", 404); }
   const p = req.nextUrl.searchParams, id = Number(p.get("confirm")), to = (path: string) => NextResponse.redirect(`https://${site.domain}${path}`, 303);
+  if (p.get("login")) {
+    const who = Number(p.get("login"));
+    if (!loginOk(who, Number(p.get("e")), String(p.get("s") || ""))) return to("/snip-squad?link=old#account");
+    await squadSchema();
+    const { rows: m } = await pool.query(`SELECT token FROM squad_members WHERE id = $1`, [who]);
+    return to(m[0] ? `/snip-squad#me=${m[0].token}` : "/snip-squad");
+  }
   if (!Number.isInteger(id) || id < 1 || !sigOk(id, String(p.get("s") || ""))) return new NextResponse("This link is not valid.", { status: 400 });
   await squadSchema();
   const { rows } = await pool.query(`SELECT c.*, m.token, m.banned FROM squad_coupons c LEFT JOIN squad_members m ON m.id = c.member_id WHERE c.id = $1 AND c.site_slug = $2`, [id, site.slug]);

@@ -64,3 +64,9 @@
 @media(max-width:760px){.sq-doors{grid-template-columns:1fr}.sq-board{grid-template-columns:repeat(2,minmax(0,1fr))}.sq-board li:first-child{grid-column:1/-1}}
 @media(max-width:560px){.sq-hero{background-image:linear-gradient(color-mix(in srgb,var(--ink) 72%,#0007),color-mix(in srgb,var(--ink) 50%,#0008)),url(/deals/squad-m.webp);padding:32px 0 44px}.sq-coupon{--w:34px;margin:0 -8px}.sq-paper{padding:22px 24px 24px 20px}.sq-paper form{grid-template-columns:minmax(0,1fr)}.sq-stub b{font-size:17px}.sq-line svg{width:66px;height:24px;left:-34px;top:20px}}
 @media(prefers-reduced-motion:reduce){.sq-line i,.sq-line span{transition:none}.sq-line .half,.sq-board li,.sq-coupon.cut .sq-stub{animation:none}.sq-coupon.cut .sq-stub{opacity:0}}
+.sq-mine .in{display:grid;grid-template-columns:1fr 1fr;gap:14px 40px;align-items:center}.sq-mine form>div{display:flex;gap:10px;margin-top:5px}.sq-mine label{font-weight:700;font-size:15px}
+.sq-mine input{flex:1;min-width:0;height:48px;padding:0 12px;border:1px solid #71878d;border-radius:6px;background:#fff;color:#14272c;font:500 17px Barlow,system-ui,sans-serif}
+.fd .sq-mine [role=alert]{margin:8px 0 0;color:#9b1c1c;font-weight:700}.sq-mine [role=status]{overflow-wrap:anywhere}
+.sq-mine .out{margin-top:10px;padding:10px 0;border:0;background:none;color:var(--ink);font:700 16px Barlow,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media(max-width:760px){.sq-mine .in{grid-template-columns:minmax(0,1fr)}.sq-mine>div{padding:20px}.sq-mine form>div{flex-direction:column}.sq-mine input{flex:none;width:100%}}
+.fd .sq-mine form .wi-btn{margin:0;min-height:48px}

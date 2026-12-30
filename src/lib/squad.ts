@@ -27,6 +27,7 @@ export function squadSchema() {
       title TEXT NOT NULL, details TEXT, code TEXT, ends_at DATE NOT NULL, member_id INT REFERENCES squad_members(id), name TEXT, email TEXT NOT NULL, status VARCHAR(20) NOT NULL DEFAULT 'unconfirmed',
       proof BYTEA, checks JSONB, reason TEXT, ip_hash TEXT, stripe_session TEXT, paid_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), decided_at TIMESTAMPTZ);
     CREATE INDEX IF NOT EXISTS squad_coupons_live ON squad_coupons (status, ends_at);
+    CREATE TABLE IF NOT EXISTS squad_logins (id SERIAL PRIMARY KEY, email_hash TEXT NOT NULL, ip_hash TEXT NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT now());
     CREATE TABLE IF NOT EXISTS squad_votes (coupon_id INT NOT NULL REFERENCES squad_coupons(id) ON DELETE CASCADE, voter TEXT NOT NULL, worked BOOLEAN NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (coupon_id, voter));
   `).catch((e) => { ready = null; throw e; });
   return ready;
@@ -34,6 +35,14 @@ export function squadSchema() {
 
 export const squadSig = (id: number) => crypto.createHmac("sha256", process.env.CRON_SECRET || "x").update(`squad:${id}`).digest("hex").slice(0, 32);
 export const sigOk = (id: number, s: string) => { const g = squadSig(id); return s.length === g.length && crypto.timingSafeEqual(Buffer.from(s), Buffer.from(g)); };
+
+/** The sign-in link in the email: good for one hour, only for that account. */
+const loginSig = (id: number, until: number) => crypto.createHmac("sha256", process.env.CRON_SECRET || "x").update(`squad-login:${id}:${until}`).digest("hex").slice(0, 40);
+export const loginLink = (id: number) => { const until = Math.floor(Date.now() / 1000) + 3600; return `/api/squad?login=${id}&e=${until}&s=${loginSig(id, until)}`; };
+export function loginOk(id: number, until: number, s: string) {
+  const g = loginSig(id, until);
+  return Number.isInteger(id) && until > Date.now() / 1000 && s.length === g.length && /^[a-f0-9]+$/.test(s) && crypto.timingSafeEqual(Buffer.from(s), Buffer.from(g));
+}
 
 const COUPON_SITES = /(^|\.)(retailmenot|coupons?|couponfollow|couponcabin|couponchief|couponbirds|dealspotr|groupon|slickdeals|brads ?deals|offers|promocodes|promocodie|joinhoney|capitaloneshopping|rakuten|simplycodes|wethrift|hotdeals|knoji|goodshop|savings|dealcatcher|valpak|krazycouponlady|dealnews|worthepenny|couponxoo|tenereteam|discountreactor)\.[a-z.]{2,6}$/i;
 const SHORT = /(^|\.)(bit\.ly|tinyurl\.com|t\.co|goo\.gl|ow\.ly|is\.gd|buff\.ly|cutt\.ly|rebrand\.ly|shorturl\.at|amzn\.to|linktr\.ee|lnkd\.in|rb\.gy|t\.ly)$/i;
