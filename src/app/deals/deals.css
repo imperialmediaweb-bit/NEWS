@@ -1,8 +1,8 @@
 .fd{--sun:#f2b632;--mist:color-mix(in srgb,var(--ink) 8%,#fff);--line:color-mix(in srgb,var(--ink) 24%,#fff);background:#fff;color:#14272c;font:500 17px/1.5 Barlow,system-ui,sans-serif;padding-bottom:56px}
 .fd-w{max-width:1160px;margin:0 auto;padding:0 20px}
-.fd h1,.fd h2{font-family:"Barlow Condensed",Oswald,sans-serif;line-height:1.02;margin:0;text-wrap:balance}
-.fd h1{font-size:clamp(42px,6vw,72px);font-weight:800;font-style:italic;color:#fff}
-.fd h2{font-size:clamp(32px,4vw,42px);font-weight:700;color:var(--ink)}
+.fd h1,.fd h2{font-family:"Playfair Display",Georgia,serif;letter-spacing:-.01em;line-height:1.1;margin:0;text-wrap:balance}
+.fd h1{font-size:clamp(34px,5vw,60px);font-weight:700;color:#fff}
+.fd h2{font-size:clamp(29px,3.4vw,38px);font-weight:700;color:var(--ink)}
 .fd h3{font-size:21px;font-weight:700;line-height:1.25;margin:0}
 .fd section[id]{padding-top:52px;scroll-margin-top:60px}
 .fd a{text-decoration:underline;text-underline-offset:3px}

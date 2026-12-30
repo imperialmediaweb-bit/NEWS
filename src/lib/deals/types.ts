@@ -34,6 +34,8 @@ export type StateDeals = {
   calc?: { question: string; places: Array<[string, number]>; passes: Pass[]; start: number[] };
   /** page title and h1, written around what readers search for */
   title: string;
+  /** hero photo in /public, without the extension; a "-m" version is used on phones */
+  hero?: string;
   /** one row per park: name, gate price, the park's own site (price, url), a partner (price, url), where it is cheapest */
   prices: { partner: string; rows: Array<{ name: string; gate: string; own: [string, string]; partner: [string, string?]; best: string }>; note: string };
   /** resident, military and other discounts, each from the park's own page */

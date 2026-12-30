@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import "../deals/deals.css";
 import "./worth-it.css";
-import Header from "@/components/Header";
+import "../coupons/coupons.css";
+import DealsNav from "@/components/deals/DealsNav";
+import { Signup } from "@/components/deals/Fx";
 import Footer from "@/components/Footer";
 import Checker from "./Checker";
 import Game from "./Game";
 import Coupons, { Today, Wish } from "./Coupons";
 import { generateContent } from "@/data/generate-content";
 import { siteFromHeaders } from "@/lib/topic-page";
-import { mockupOf } from "@/config/design-cfg";
+import { dealsTheme } from "@/lib/deals/theme";
 import { TZ } from "@/config/timezones";
 import { dealsFor, usd } from "@/lib/deals";
 import { questions } from "@/lib/deals/game";
@@ -34,7 +36,7 @@ const TABLE: Array<[string, string, string]> = [
 ];
 
 export default async function WorthIt() {
-  const site = siteFromHeaders(), d = dealsFor(site.slug), m = mockupOf(site.slug), url = `https://${site.domain}/worth-it`;
+  const site = siteFromHeaders(), d = dealsFor(site.slug), url = `https://${site.domain}/worth-it`;
   const date = new Date().toLocaleDateString("en-CA", { timeZone: TZ[site.state] || "America/New_York" });
   const [gas, { cards, ride, paid }, votes] = await Promise.all([
     getGasPrices(site.state).catch(() => null), liveCards(site), wishes(site.slug).catch(() => ({} as Record<string, number>)),
@@ -56,23 +58,20 @@ export default async function WorthIt() {
   ];
   return (
     <>
-      <Header site={site} />
-      <main className="fd noskim" style={{ "--ink": m?.ink || "#14213d", "--acc": m?.acc || site.accent || "#b91c1c" } as React.CSSProperties}>
+      <DealsNav site={site} on="worth-it" />
+      <main className="fd noskim" style={dealsTheme(site)}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
-        <section className="fd-hero"><div className="fd-w">
-          <div>
-            <h1>Is this deal worth it?</h1>
-            <p>Buy 2, get 1 free beats 30% off when you need three. Type your two offers and see which one costs less.</p>
-            {paid && <small>Some links are affiliate links: {site.name} may earn a commission if you buy through them, at no extra cost to you.</small>}
-          </div>
-          <Checker />
+        <section className="wi-hero"><div className="fd-w">
+          <h1>Is this deal worth it?</h1>
+          <p>Five deals a day. Tap the one that costs less and watch the scale.</p>
+          <Game qs={qs} date={date} paper={site.name} url={url} tz={TZ[site.state] || "America/New_York"} />
+          <small>New questions every morning. Store prices are examples{price && !gas?.isRegion ? `; the gas price is this week’s ${site.state} average from the U.S. Energy Information Administration` : ""}.{paid && ` Some links are affiliate links: ${site.name} may earn a commission if you buy through them, at no extra cost to you.`}</small>
         </div></section>
 
-        <section id="play" className="fd-w">
-          <h2>Five deals a day: can you spot the better one?</h2>
-          <p className="fd-sub">New questions every morning. Store prices are examples{price && !gas?.isRegion ? "; the gas price is this week’s average from the U.S. Energy Information Administration" : ""}.</p>
-          <Game qs={qs} date={date} paper={site.name} url={url} />
-        </section>
+        <section id="check" className="fd-w"><div className="cp-calc">
+          <div><h2>Check your own deal</h2><p className="fd-sub">Buy 2, get 1 free beats 30% off when you need three. Type your two offers and see which one costs less.</p></div>
+          <Checker />
+        </div></section>
 
         <section id="coupons" className="fd-w">
           <h2>Coupons live now</h2>
@@ -87,6 +86,8 @@ export default async function WorthIt() {
           <p className="fd-sub">Tap a store. We ask the most wanted ones first. We have no agreement with a store until its coupons appear above.</p>
           <Wish stores={WISH} votes={votes} />
         </section>
+
+        <Signup title="Get tomorrow’s five deals" text={`The ${site.name} morning email brings the day’s ${site.state} news and a link to the new coupon and game.`} />
 
         <section id="table" className="fd-w">
           <h2>What each offer really takes off</h2>

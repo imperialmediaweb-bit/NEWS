@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import "./deals.css";
 import "../worth-it/worth-it.css";
-import Header from "@/components/Header";
+import "../coupons/coupons.css";
+import DealsNav from "@/components/deals/DealsNav";
+import { Signup } from "@/components/deals/Fx";
 import Footer from "@/components/Footer";
 import Calc from "./Calc";
 import Areas from "./Areas";
 import Votes from "./Votes";
 import { generateContent } from "@/data/generate-content";
 import { siteFromHeaders } from "@/lib/topic-page";
-import { mockupOf } from "@/config/design-cfg";
+import { dealsTheme } from "@/lib/deals/theme";
 import { dealsFor, pct, ranked, usd } from "@/lib/deals";
 import { partnerLink, stateOffers } from "@/lib/cj";
 import { bizHref, liveDeals } from "@/lib/directory";
@@ -32,7 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function DealsPage() {
   const site = siteFromHeaders(), d = dealsFor(site.slug);
   if (!d) notFound();
-  const tickets = ranked(d), top = tickets[0], m = mockupOf(site.slug), url = `https://${site.domain}/deals`;
+  const tickets = ranked(d), top = tickets[0], url = `https://${site.domain}/deals`;
   const [hrefs, codes, local] = await Promise.all([
     Promise.all(tickets.map(async (t) => [t.id, await partnerLink(t.url, site.slug, "deals")] as const)),
     stateOffers({ site: site.slug, state: site.state, city: d.codes.city }).catch(() => []),
@@ -52,10 +54,10 @@ export default async function DealsPage() {
   ];
   return (
     <>
-      <Header site={site} />
-      <main className="fd noskim" style={{ "--ink": m?.ink || "#14213d", "--acc": m?.acc || site.accent || "#b91c1c" } as React.CSSProperties}>
+      <DealsNav site={site} on="deals" />
+      <main className="fd noskim" style={dealsTheme(site)}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
-        <section className="fd-hero"><div className="fd-w">
+        <section className={`fd-hero ${d.hero ? "pic" : ""}`} style={d.hero ? ({ "--pic": `url(${d.hero}.webp)`, "--picm": `url(${d.hero}-m.webp)` } as React.CSSProperties) : undefined}><div className="fd-w">
           <div>
             <h1>{d.title}</h1>
             <p>{answer}</p>
@@ -130,6 +132,8 @@ export default async function DealsPage() {
           ))}</ul></div>) : <p className="fd-none"><b>No local business has a coupon running today.</b> New ones appear here as soon as owners post them in our <a href="/directory">business directory</a>.</p>}
           <p className="fd-own"><b>Own a business?</b> Your first coupon, with a code from us, is free. A second one, or one with your own code, is {price} for up to 30 days. <a href="/directory/deal">Post a coupon</a></p>
         </section>
+
+        <Signup title="Hear about the next price drop" text={`The ${site.name} morning email brings the day’s ${site.state} news and a link to today’s coupons.`} />
 
         {d.myths && <section id="myths" className="fd-myth"><div className="fd-w">
           <h2>Discounts that do not exist</h2>

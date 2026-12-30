@@ -1,32 +1,46 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Votes from "../deals/Votes";
 
-export type Card = { id: string; group: string; seller: string; title: string; code: string | null; href: string; rel: string; ends: string | null; votes: { worked: number; failed: number; last: string | null } | null };
+export type Card = { id: string; group: string; seller: string; title: string; code: string | null; href: string; rel: string; ends: string | null; city?: string; print?: string; votes: { worked: number; failed: number; last: string | null } | null };
 
-/** The coupon of the day under a scratch cover, then every live coupon, filtered by what is on the reader's list. */
+/** The coupon of the day under silver foil: scratch it with a finger or the mouse, or press the button. */
 export function Today({ c }: { c: Card }) {
-  const [open, setOpen] = useState(false), [p, setP] = useState(0);
-  const rub = () => setP((x) => { if (x > 14) setOpen(true); return x + 1; });
+  const [open, setOpen] = useState(false), ref = useRef<HTMLCanvasElement>(null), n = useRef(0), last = useRef<[number, number] | null>(null);
+  useEffect(() => {
+    const cv = ref.current, g = cv?.getContext("2d"); if (!cv || !g) return;
+    const w = (cv.width = cv.clientWidth), h = (cv.height = cv.clientHeight), f = g.createLinearGradient(0, 0, w, h);
+    [["0", "#c9ccd1"], [".3", "#f1f2f4"], [".5", "#a9adb4"], [".75", "#e4e6e9"], ["1", "#b4b8bf"]].forEach(([k, v]) => f.addColorStop(Number(k), v)); g.fillStyle = f; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < w * 3; i++) { g.fillStyle = i % 2 ? "rgba(255,255,255,.35)" : "rgba(60,66,76,.16)"; g.fillRect((i * 97.3) % w, (i * 41.7) % h, 2, 1.4); }
+    g.fillStyle = "#3b424d"; g.textAlign = "center"; g.font = "italic 800 34px 'Barlow Condensed', Oswald, sans-serif"; g.fillText("Scratch here", w / 2, h / 2 + 11);
+  }, []);
+  const rub = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const cv = e.currentTarget, g = cv.getContext("2d")!, r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    g.globalCompositeOperation = "destination-out"; g.lineWidth = 46; g.lineCap = "round"; g.lineJoin = "round"; g.beginPath(); g.moveTo(...(last.current || [x - 1, y])); g.lineTo(x, y); g.stroke(); last.current = [x, y];
+    if (++n.current % 12) return;
+    const d = g.getImageData(0, 0, cv.width, cv.height).data; let clear = 0, all = 0; for (let i = 3; i < d.length; i += 160) { all++; if (d[i] < 40) clear++; }
+    if (clear / all > 0.45) setOpen(true);
+  };
   return (
     <div className="wi-scratch">
-      <div aria-hidden={!open} className={open ? "" : "shut"}><b>{c.seller}</b><h3>{c.title}</h3>{c.code && <code>{c.code}</code>}{c.ends && <p>Ends {c.ends}</p>}{open && <a className="wi-btn" href={c.href} rel={c.rel} target="_blank" data-track="partner_offer">Use this coupon</a>}</div>
-      {!open && <button type="button" onClick={() => setOpen(true)} onPointerMove={rub} style={{ opacity: Math.max(0.25, 1 - p / 20) }}>Scratch or tap to see today&rsquo;s coupon</button>}
+      <div className="pad"><div className="in"><div><b>{c.seller}</b><h3>{c.title}</h3>{c.ends && <p>Ends {c.ends}</p>}</div><div className="under">{c.code ? <><small>Your code</small><code>{c.code}</code></> : <strong>No code needed</strong>}{open && <a className="wi-btn" href={c.href} rel={c.rel} target="_blank" data-track="partner_offer">Use this coupon</a>}</div></div>
+      <canvas ref={ref} aria-hidden="true" className={open ? "off" : ""} onPointerMove={rub} onPointerLeave={() => { last.current = null; }} /></div>
+      {!open && <button type="button" onClick={() => setOpen(true)}>Show it without scratching</button>}
     </div>
   );
 }
 
 export default function Coupons({ cards }: { cards: Card[] }) {
-  const groups = Array.from(new Set(cards.map((c) => c.group))), [on, setOn] = useState<string[]>([]);
-  const show = on.length ? cards.filter((c) => on.includes(c.group)) : cards;
+  const of = (c: Card) => c.city || c.group, groups = Array.from(new Set(cards.map(of))), [on, setOn] = useState<string[]>([]);
+  const show = on.length ? cards.filter((c) => on.includes(of(c))) : cards;
   return (
     <>
-      {groups.length > 1 && <div className="fd-areas" role="group" aria-label="What is on your list">{groups.map((g) => <button key={g} type="button" aria-pressed={on.includes(g)} onClick={() => setOn((x) => (x.includes(g) ? x.filter((y) => y !== g) : [...x, g]))}>{g}</button>)}</div>}
-      <div className="fd-group"><ul>{show.map((c) => (
+      {groups.length > 1 && <div className="fd-areas" role="group" aria-label={cards[0]?.city ? "Town" : "What is on your list"}>{groups.map((g) => <button key={g} type="button" aria-pressed={on.includes(g)} onClick={() => setOn((x) => (x.includes(g) ? x.filter((y) => y !== g) : [...x, g]))}>{g}</button>)}</div>}
+      <ul className="cp-cards">{show.map((c) => (
         <li key={c.id}><div><b>{c.seller}</b><p>{c.title}</p>{c.ends && <small>Ends {c.ends}</small>}{c.votes && <Votes id={c.id} {...c.votes} />}</div>
-          <div className="fd-go">{c.code && <code>{c.code}</code>}<a href={c.href} rel={c.rel} target={c.rel ? "_blank" : undefined} data-track="partner_offer">Use this offer</a></div></li>
-      ))}</ul></div>
+          <div className="fd-go">{c.code && <code>{c.code}</code>}<a href={c.href} rel={c.rel} target={c.rel ? "_blank" : undefined} data-track="partner_offer">{c.print ? "See the business" : "Use this offer"}</a>{c.print && <a href={c.print}>Print it</a>}</div></li>
+      ))}</ul>
     </>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Countdown, Streak, useStreak } from "@/components/deals/Fx";
 import { FAKES, check, type Result } from "@/lib/deals/fake";
 import { WHO, YEAR_ROUND } from "@/lib/deals/yearround";
 
@@ -12,10 +13,10 @@ export function FakeCheck() {
   const [text, setText] = useState(""), [r, setR] = useState<Result | null>(null);
   const run = (t: string) => { setText(t); setR(t.trim().length > 7 ? check(t) : null); };
   return (
-    <div className="fd-calc cp-check">
+    <div className="cp-check">
       <form onSubmit={(e) => { e.preventDefault(); run(text); }}>
         <label htmlFor="cp-text">Paste the coupon, post or text message</label>
-        <textarea id="cp-text" rows={4} maxLength={4000} value={text} onChange={(e) => { setText(e.target.value); setR(null); }} placeholder="Include the link if there is one. Do not open it." />
+        <textarea id="cp-text" rows={2} maxLength={4000} value={text} onChange={(e) => { setText(e.target.value); setR(null); }} placeholder="Include the link if there is one. Do not open it." />
         <button type="submit" className="wi-btn">Check it</button>
         <button type="button" className="cp-try" onClick={() => run(EXAMPLE)}>Try an example</button>
       </form>
@@ -38,8 +39,9 @@ export function YearRound() {
   return (
     <>
       <div className="fd-areas" role="group" aria-label="Who the discount is for">{WHO.slice(1).map((w) => <button key={w} type="button" aria-pressed={who === w} onClick={() => setWho(who === w ? null : w)}>{w}</button>)}</div>
-      <ul className="cp-year">{show.map((x) => (
-        <li key={x.name}><strong>{x.big}</strong><div><h3>{x.name}</h3><p>{x.what} {x.how}</p></div><a href={x.href} target="_blank" rel="nofollow noopener">See it on {x.site}</a></li>
+      <button type="button" className="cp-print" onClick={() => { const h = document.documentElement; h.classList.add("cp-printing"); print(); h.classList.remove("cp-printing"); }}>Print this list</button>
+      <ul className="cp-tags">{show.map((x) => (
+        <li key={x.name}><strong>{x.big}</strong><h3>{x.name}</h3><p>{x.what} {x.how}</p><a href={x.href} target="_blank" rel="nofollow noopener">See it on {x.site}</a></li>
       ))}</ul>
     </>
   );
@@ -51,20 +53,22 @@ const DECK = [
 ];
 
 /** Five offers a day: real or fake? Every answer shows its source. */
-export function RealOrFake({ date }: { date: string }) {
+export function RealOrFake({ date, tz }: { date: string; tz: string }) {
   const n = Math.floor(Date.parse(date) / 86400000), at = (k: number, from: typeof DECK) => from[(n * 2 + k) % from.length];
   const fakes = DECK.filter((x) => !x.real), reals = DECK.filter((x) => x.real);
   const base = n % 2 ? [at(0, fakes), at(0, reals), at(5, reals), at(1, fakes), at(9, reals)] : [at(0, reals), at(0, fakes), at(1, fakes), at(5, reals), at(2, fakes)];
   const [i, setI] = useState(0), [ans, setAns] = useState<boolean[]>([]);
+  const streak = useStreak("real-or-fake", date);
   const c = base[i], done = i >= base.length, answered = ans.length > i, right = ans.filter((a, k) => a === base[k].real).length;
   return (
-    <div className="wi-game">
+    <div className="wi-game cp-game">
       <ol className="wi-dots" aria-label={`Offer ${Math.min(i + 1, base.length)} of ${base.length}`}>{base.map((b, k) => <li key={b.who + k} className={k < ans.length ? (ans[k] === b.real ? "yes" : "no") : k === i ? "now" : ""} />)}</ol>
-      {done ? <div aria-live="polite"><h3>You got {right} of {base.length} right</h3><p>{right === base.length ? "Nothing gets past you. " : ""}Five other offers are here tomorrow. Know someone who shares these posts? Send them this page.</p><button type="button" className="wi-btn" onClick={() => { setI(0); setAns([]); }}>Play again</button></div> : <>
+      {done ? <div aria-live="polite"><h3>You got {right} of {base.length} right</h3><p>{right === base.length ? "Nothing gets past you. " : ""}Five other offers are here tomorrow. Know someone who shares these posts? Send them this page.</p><button type="button" className="wi-btn" onClick={() => { setI(0); setAns([]); }}>Play again</button><p className="cp-next">Next five offers in</p><Countdown tz={tz} /></div> : <>
         <p className="wi-kind">{c.who}</p><h3>{c.what}</h3>
-        <div className="wi-two">{[true, false].map((v) => <button key={String(v)} type="button" disabled={answered} className={!answered ? "" : v === c.real ? "yes" : ans[i] === v ? "no" : "off"} onClick={() => setAns([...ans, v])}>{v ? "Real offer" : "Fake offer"}</button>)}</div>
-        <div className="wi-why" aria-live="polite">{answered && <><p><b>{ans[i] === c.real ? "Right." : "Not this time."}</b> {c.real ? "It is real." : "It is fake."} {c.why} <a href={c.href} target="_blank" rel="nofollow noopener">Source: {c.src}</a></p><button type="button" className="wi-btn" onClick={() => setI(i + 1)}>{i + 1 < base.length ? "Next offer" : "See my score"}</button></>}</div>
+        <div className="cp-push">{[true, false].map((v) => <button key={String(v)} type="button" disabled={answered} className={`${v ? "real" : "fake"} ${!answered ? "" : v === c.real ? "yes" : ans[i] === v ? "no" : "off"}`} onClick={() => setAns([...ans, v])}>{v ? "Real" : "Fake"}</button>)}</div>
+        <div className="wi-why" aria-live="polite">{answered && <><p><b>{ans[i] === c.real ? "Right." : "Not this time."}</b> {c.real ? "It is real." : "It is fake."} {c.why} <a href={c.href} target="_blank" rel="nofollow noopener">Source: {c.src}</a></p><button type="button" className="wi-btn" onClick={() => { setI(i + 1); if (i + 1 === base.length) streak.add(); }}>{i + 1 < base.length ? "Next offer" : "See my score"}</button></>}</div>
       </>}
+      <Streak n={streak.n} today={streak.today} />
     </div>
   );
 }

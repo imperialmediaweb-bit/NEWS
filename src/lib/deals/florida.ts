@@ -6,6 +6,7 @@ const TAMPA = 0, ORL = 1, SPACE = 2;
 export const florida: StateDeals = {
   checked: "December 30, 2026",
   title: "Florida Theme Park Tickets: Deals and Coupons",
+  hero: "/deals/dealsbg",
   areas: ["Tampa Bay", "Orlando area", "Space Coast"],
   tickets: [
     { id: "citypass", name: "Tampa Bay CityPASS, 5 attractions", areas: [TAMPA], was: 338.15, now: 149.95, upTo: true, note: "Pays off from about three places, Busch Gardens included. For Busch Gardens alone, its own site is cheaper: from $79.99.", url: "https://www.citypass.com/tampa", cta: "See Tampa Bay CityPASS", guide: "/life/tampa-bay-citypass-price-attractions-worth-it", img: `${IMG}busch-942e1d8baaef-1200.webp`, alt: "Giraffe at Busch Gardens Tampa Bay" },

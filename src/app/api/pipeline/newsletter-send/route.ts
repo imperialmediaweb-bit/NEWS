@@ -67,6 +67,7 @@ export async function GET(req: NextRequest) {
           html: `<div style="font-family:Georgia,serif;max-width:560px;margin:auto;color:#111">
 <p style="font-family:system-ui;font-size:12px;color:#666;text-transform:uppercase;letter-spacing:.08em">${esc(site.name)} · ${esc(date)}</p>${items}
 <p style="font-family:system-ui;margin-top:24px"><a href="https://${site.domain}/?utm_source=newsletter">More ${esc(site.state)} news →</a></p>
+<p style="font-family:system-ui"><a href="https://${site.domain}/coupons?utm_source=newsletter&utm_medium=email">Today's coupon and five offers to judge: real or fake?</a></p>
 <hr style="border:0;border-top:1px solid #ddd;margin:24px 0"><p style="font-family:system-ui;font-size:12px;color:#777">You get this because you subscribed at ${esc(site.domain)}. <a href="${unsub}">Unsubscribe</a> with one click.<br>${esc(site.name)} · ${esc(postal)}</p></div>`,
         };
       });
