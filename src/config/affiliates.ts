@@ -2,9 +2,9 @@
  * CJ partner programs and where their links may show. Nothing shows for a program until CJ lists it as
  * "joined" (approved), and nothing shows on a place until its rule here says on: true.
  */
-export type Program = "stay" | "tours" | "cars" | "parking" | "flights" | "cruise" | "transfer" | "luggage";
+export type Program = "stay" | "tours" | "cars" | "parking" | "flights" | "cruise" | "transfer" | "luggage" | "other";
 
-/** Matched on the advertiser name CJ sends. An approved advertiser that is not here is reported by /api/admin/cj-import, not shown. */
+/** Matched on the advertiser name CJ sends. An approved advertiser that is not here is kept as "other": its offers show on /deals only. */
 export const PROGRAMS: Array<[RegExp, Program]> = [
   [/airport ?parking|park ?sleep ?fly/i, "parking"],
   [/cruise ?direct/i, "cruise"],

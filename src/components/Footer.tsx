@@ -1,5 +1,6 @@
 "use client";
 
+import { dealsFor } from "@/lib/deals";
 import { SiteConfig } from "@/config/site-config";
 import { liveVars } from "@/components/design/live/shared";
 import { FamilyFooter } from "@/components/design/FamilyChrome";
@@ -139,6 +140,7 @@ export default function Footer({ site }: FooterProps) {
           <a href="/quiz" className="font-bold hover:underline">Weekly Quiz</a>
           <a href="/live" className="font-bold hover:underline">● Live</a>
           <a href="/directory" className="font-bold hover:underline">Business Directory</a>
+          {dealsFor(site.slug) && <a href="/deals" className="font-bold hover:underline">{site.state} Deals &amp; Coupons</a>}
           {publishedGuides(site.slug).map((g) => <a key={g.href} href={g.href} className="font-bold hover:underline">{g.name} City Guide</a>)}
           <a href="/readers-choice" className="font-bold hover:underline">🏆 Readers&apos; Choice 2027 · Vote</a>
           <a href="/press-release" className="font-bold hover:underline">Publish a Press Release</a>

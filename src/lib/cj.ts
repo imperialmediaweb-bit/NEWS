@@ -80,7 +80,7 @@ async function importPid(pid: string, token: string) {
     if (!r.count || read >= total) { complete = true; break; }
     await new Promise((ok) => setTimeout(ok, 2600)); // CJ allows 25 calls a minute
   }
-  const found = Array.from(all.values()), list = found.filter((l) => l.program);
+  const found = Array.from(all.values()), list = found.flatMap((l) => (l.program ? [l] : l.kind === "offer" ? [{ ...l, program: "other" as Program }] : []));
   // nothing is removed unless CJ answered; a cut-off list only drops what has been gone for two days
   const c = await pool.connect();
   try {
@@ -95,7 +95,7 @@ async function importPid(pid: string, token: string) {
     await c.query("COMMIT");
   } catch (e) { await c.query("ROLLBACK").catch(() => null); throw e; } finally { c.release(); }
   const approved: Record<string, { offers: number; links: number; program: string }> = {};
-  for (const l of found) { const b = (approved[l.advertiser] ??= { offers: 0, links: 0, program: l.program || "not in src/config/affiliates.ts, so not shown" }); if (l.kind === "offer") b.offers++; else b.links++; }
+  for (const l of found) { const b = (approved[l.advertiser] ??= { offers: 0, links: 0, program: l.program || "other: offers on /deals only" }); if (l.kind === "offer") b.offers++; else b.links++; }
   return { pid, matched: total, kept: list.length, complete, approved };
 }
 
@@ -182,7 +182,7 @@ export function couponBox(rows: CouponRow[]): string {
  * or when CJ lists no link, the link stays a plain one to the partner, marked nofollow.
  */
 const PARTNER_SITES: [RegExp, string][] = [[/^(?:www\.)?citypass\.com$/i, "city ?pass"], [/^(?:www\.)?getyourguide\.com$/i, "get ?your ?guide"]];
-export async function partnerHrefs(html: string, site: string): Promise<string> {
+export async function partnerHrefs(html: string, site: string, page = "article"): Promise<string> {
   if (!/href="https:\/\/(?:www\.)?(?:citypass|getyourguide)\.com/i.test(html)) return html;
   const rule = affiliateRule(site, "");
   const on = !!rule.on && !!rule.pid && (!rule.pages || rule.pages.includes("article"));
@@ -211,10 +211,40 @@ export async function partnerHrefs(html: string, site: string): Promise<string> 
     const adv = PARTNER_SITES.find(([re]) => re.test(to.hostname))?.[1];
     if (!adv) return m;
     if (!base[adv]) return `<a href="${href}" target="_blank" rel="nofollow noopener">`;
-    const u = new URL(withSid(base[adv], site, "guide", "article"));
+    const u = new URL(withSid(base[adv], site, "guide", page));
     u.searchParams.set("url", to.toString());
     return `<a href="${u.toString().replace(/&/g, "&amp;")}" target="_blank" rel="sponsored nofollow noopener" data-track="partner_offer">`;
   });
+}
+
+const GROUPS: Array<[string, RegExp]> = [
+  ["Tickets and tours", /^(tours)$/], ["Hotels and stays", /^(stay)$/], ["Flights and cruises", /^(flights|cruise)$/], ["Cars, parking and transfers", /^(cars|parking|transfer|luggage)$/],
+  ["Food and drink", /food|drink|restaurant|grocer|wine|gourmet/i], ["Home and garden", /home|garden|furniture|appliance|tool|pet/i], ["Health and beauty", /health|beauty|wellness|cosmetic|vitamin|vision/i],
+  ["Clothing and shoes", /cloth|apparel|shoe|accessor|jewel|fashion/i], ["Tech and phones", /computer|electronic|software|phone|telecom|internet|web/i],
+];
+export type StateOffer = Omit<PartnerOffer, "worked" | "failed">;
+/** Every code and offer live now from every approved partner of the paper, by type; codes first, then what ends soonest. */
+export async function stateOffers(o: { site: string; state: string; city: string }): Promise<Array<[string, StateOffer[]]>> {
+  const rule = affiliateRule(o.site, "");
+  if (!rule.on || !rule.pid) return [];
+  await schema();
+  const { rows } = await pool.query(
+    `SELECT id, advertiser, category, title, code, url, ends_at, program FROM cj_offers WHERE pid = $1 AND kind = 'offer' AND (starts_at IS NULL OR starts_at <= now()) AND (ends_at IS NULL OR ends_at > now()) AND seen_at > now() - interval '4 days'
+      ORDER BY (code IS NOT NULL) DESC, ends_at ASC NULLS LAST, id LIMIT 400`, [rule.pid]);
+  const n: Record<string, number> = {}, by = new Map<string, StateOffer[]>();
+  for (const r of rows as Array<StateOffer & { category: string }>) {
+    if (!fitsPlace(r.title, o.city, o.state) || rule.hide?.some((h) => r.advertiser.toLowerCase().includes(h.toLowerCase())) || (n[r.advertiser] = (n[r.advertiser] || 0) + 1) > 3) continue;
+    const g = GROUPS.find(([, re]) => re.test(r.program === "other" ? r.category : r.program))?.[0] || "More offers";
+    by.set(g, [...(by.get(g) || []), { ...r, url: withSid(r.url, o.site, "deals", "coupon") }]);
+  }
+  return [...GROUPS.map(([g]) => g), "More offers"].flatMap((g) => (by.has(g) ? [[g, by.get(g)!] as [string, StateOffer[]]] : []));
+}
+
+/** The same for one address: href and rel of a partner link outside a story. */
+export async function partnerLink(to: string, site: string, page: string): Promise<{ href: string; rel: string }> {
+  const tag = await partnerHrefs(`<a href="${to}">`, site, page).catch(() => "");
+  const paid = tag.includes('rel="sponsored') ? tag.match(/href="([^"]+)"/)?.[1] : null;
+  return paid ? { href: paid.replace(/&amp;/g, "&"), rel: "sponsored nofollow noopener" } : { href: to, rel: "nofollow noopener" };
 }
 
 /** One vote per reader and offer; the reader is a one-way hash, never an address. */

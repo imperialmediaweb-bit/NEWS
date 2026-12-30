@@ -3,6 +3,7 @@ import { serviceTownsOf } from "@/config/service-towns";
 import { PRESS_INDUSTRIES, LAW_FIRMS_INDUSTRY, dirCategoriesFor, DIR_TOWN_MIN, FIELD_TOWN_LISTED } from "@/config/press-industries";
 import { DIR_CATEGORIES } from "@/lib/directory-categories";
 import { publishedGuides, publishedTopics } from "@/lib/city-guides";
+import { dealsFor } from "@/lib/deals";
 import { categoryVariants } from "@/lib/category-data";
 import { categoryCounts } from "@/lib/directory";
 import { STATE_CITIES, TEAMS } from "@/lib/pipeline/google-news";
@@ -74,6 +75,7 @@ export async function GET(request: NextRequest) {
     { url: `${baseUrl}/guides/how-to-write-a-press-release`, lastModified: now, changeFrequency: "weekly", priority: 0.6 },
     { url: `${baseUrl}/guides/advertise-small-business`, lastModified: now, changeFrequency: "weekly", priority: 0.6 },
     { url: `${baseUrl}/directory`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
+    ...(dealsFor(site.slug) ? [{ url: `${baseUrl}/deals`, lastModified: now, changeFrequency: "daily" as const, priority: 0.9 }] : []),
     ...publishedGuides(site.slug).map((g) => ({ url: `${baseUrl}${g.href}`, lastModified: now, changeFrequency: "daily" as const, priority: 0.9 })),
     ...publishedTopics(site.slug).map((t) => ({ url: `${baseUrl}${t.href}`, lastModified: now, changeFrequency: "daily" as const, priority: 0.9 })),
     { url: `${baseUrl}/alerts`, lastModified: now, changeFrequency: "hourly", priority: 0.8 },
