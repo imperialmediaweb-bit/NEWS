@@ -2,6 +2,7 @@ import { sites } from "@/config/sites";
 import { XMLParser } from "fast-xml-parser";
 import pool from "@/lib/db";
 import { US_STATES } from "@/lib/cj-places";
+import { CJ_PIDS } from "@/config/cj-pids";
 import { PAGE_PROGRAMS, affiliatePids, affiliateRule, programOf, type Program } from "@/config/affiliates";
 
 /**
@@ -106,6 +107,33 @@ export async function importCj() {
   const properties = [];
   for (const pid of affiliatePids()) properties.push(await importPid(pid, token));
   return { ok: true as const, properties };
+}
+
+/**
+ * What CJ would give the papers that are not on yet; nothing is saved and nothing shows. One call a paper, 25 a minute.
+ * `same`: the paper's links are Florida's with only the property id changed.
+ */
+export async function checkPids(from: number, count: number) {
+  const token = process.env.CJ_TOKEN?.trim();
+  if (!token) return { ok: false as const, error: "CJ_TOKEN is not set on this service" };
+  const ask = async (pid: string) => {
+    const q = new URLSearchParams({ "website-id": pid, "advertiser-ids": "joined", "link-type": "Text Link", "records-per-page": String(PER_PAGE), "page-number": "1" });
+    const res = await fetch(`${API}?${q}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal: AbortSignal.timeout(30000) });
+    const body = await res.text();
+    if (!res.ok) throw new Error(`CJ ${res.status}: ${clean(body).split(token).join("***").slice(0, 160)}`);
+    return parseLinks(body);
+  };
+  const [home] = affiliatePids(), base = new Map((await ask(home)).links.map((l) => [l.id, l.url.split(home).join("PID")]));
+  const papers = [];
+  for (const [site, pid] of Object.entries(CJ_PIDS).slice(from, from + Math.min(20, count))) {
+    await new Promise((ok) => setTimeout(ok, 2600));
+    try {
+      const r = await ask(pid), by: Record<string, number> = {};
+      r.links.forEach((l) => { by[l.advertiser] = (by[l.advertiser] || 0) + 1; });
+      papers.push({ site, pid, total: r.total, by, same: r.links.length === base.size && r.links.every((l) => l.url.includes(pid) && base.get(l.id) === l.url.split(pid).join("PID")) });
+    } catch (e) { papers.push({ site, pid, error: String(e).slice(0, 200) }); }
+  }
+  return { ok: true as const, florida: base.size, papers };
 }
 
 /** site_city_page, so CJ's reports say which page earned. CJ cuts at 64 characters; letters, digits, - and _ are safe. */
