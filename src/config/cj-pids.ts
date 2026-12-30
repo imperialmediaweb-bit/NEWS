@@ -1,4 +1,4 @@
-/** Each paper's property id in CJ (from the account's list, December 30, 2026). Having a number here shows nothing: src/config/affiliates.ts says which papers are on. Florida's is there. */
+/** Each paper's property id in CJ (from the account's list, December 30, 2026). src/config/affiliates.ts turns them on; Florida's is there. */
 export const CJ_PIDS: Record<string, string> = {
   "alabama-express": "101976869",
   "alaska-express": "101976871",

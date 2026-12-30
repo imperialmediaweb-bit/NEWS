@@ -3,7 +3,7 @@ import { XMLParser } from "fast-xml-parser";
 import pool from "@/lib/db";
 import { US_STATES } from "@/lib/cj-places";
 import { CJ_PIDS } from "@/config/cj-pids";
-import { PAGE_PROGRAMS, affiliatePids, affiliateRule, programOf, type Program } from "@/config/affiliates";
+import { CARMEL_STATES, PAGE_PROGRAMS, affiliatePids, affiliateRule, programOf, type Program } from "@/config/affiliates";
 
 /**
  * Offers from the CJ programs that accepted us (Link Search API, 25 calls a minute).
@@ -105,7 +105,14 @@ export async function importCj() {
   if (!token) return { ok: false as const, error: "CJ_TOKEN is not set on this service" };
   await schema();
   const properties = [];
-  for (const pid of affiliatePids()) properties.push(await importPid(pid, token));
+  // the papers that have waited longest go first, so a restart in the middle never leaves the same ones out
+  const { rows } = await pool.query(`SELECT pid, max(seen_at) AS at FROM cj_offers GROUP BY 1`);
+  const at = new Map(rows.map((r) => [r.pid as string, new Date(r.at).getTime()]));
+  for (const pid of affiliatePids().sort((a, b) => (at.get(a) || 0) - (at.get(b) || 0))) {
+    // one paper's error does not stop the others
+    properties.push(await importPid(pid, token).catch((e) => { console.error(`[cj] ${pid}`, String(e).slice(0, 200)); return { pid, error: String(e).slice(0, 200) }; }));
+    await new Promise((ok) => setTimeout(ok, 2600));
+  }
   return { ok: true as const, properties };
 }
 
@@ -194,6 +201,15 @@ export async function tourLink(site: string, state: string, city: string, citySl
   const to = new URL("https://www.getyourguide.com/s/"); to.searchParams.set("q", `${city}, ${state}`);
   u.searchParams.set("url", to.toString());
   return u.toString();
+}
+
+/** Carmel's plain link, only on the papers of the states it serves. */
+export async function rideLink(site: string, state: string): Promise<string | null> {
+  const rule = affiliateRule(site, "");
+  if (!rule.on || !rule.pid || !CARMEL_STATES.includes(state)) return null;
+  await schema();
+  const { rows } = await pool.query(`SELECT url FROM cj_offers WHERE pid = $1 AND kind = 'link' AND advertiser ~* 'carmel ?limo' AND (ends_at IS NULL OR ends_at > now()) AND seen_at > now() - interval '4 days' ORDER BY id LIMIT 1`, [rule.pid]);
+  return rows[0] ? withSid(rows[0].url, site, "deals", "ride") : null;
 }
 
 type CouponRow = { advertiser: string; title: string; code: string | null; url: string; ends_at: string | Date | null };

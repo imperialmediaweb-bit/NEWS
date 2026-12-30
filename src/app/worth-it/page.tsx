@@ -13,7 +13,7 @@ import { TZ } from "@/config/timezones";
 import { dealsFor, usd } from "@/lib/deals";
 import { questions } from "@/lib/deals/game";
 import { getGasPrices } from "@/lib/local-data";
-import { WISH, stateOffers, wishes } from "@/lib/cj";
+import { WISH, rideLink, stateOffers, wishes } from "@/lib/cj";
 import { bizHref, liveDeals } from "@/lib/directory";
 import { catBySlug } from "@/lib/directory-categories";
 import { PRODUCTS } from "@/lib/paid";
@@ -38,9 +38,9 @@ const TABLE: Array<[string, string, string]> = [
 export default async function WorthIt() {
   const site = siteFromHeaders(), d = dealsFor(site.slug), m = mockupOf(site.slug), url = `https://${site.domain}/worth-it`;
   const date = new Date().toLocaleDateString("en-CA", { timeZone: TZ[site.state] || "America/New_York" });
-  const [gas, codes, local, votes] = await Promise.all([
+  const [gas, codes, local, votes, ride] = await Promise.all([
     getGasPrices(site.state).catch(() => null), stateOffers({ site: site.slug, state: site.state, city: d?.codes.city || "" }).catch(() => []),
-    liveDeals(site.slug, { limit: 60 }).catch(() => []), wishes(site.slug).catch(() => ({} as Record<string, number>)),
+    liveDeals(site.slug, { limit: 60 }).catch(() => []), wishes(site.slug).catch(() => ({} as Record<string, number>)), rideLink(site.slug, site.state).catch(() => null),
   ]);
   const reg = gas?.grades.find((g) => /regular/i.test(g.grade))?.price || null, price = reg ? Math.round(reg * 100) / 100 : null;
   const qs = questions({ site: site.slug, state: site.state, date, gas: gas?.isRegion ? null : price, deals: d });
@@ -70,7 +70,7 @@ export default async function WorthIt() {
           <div>
             <h1>Is this deal worth it?</h1>
             <p>Buy 2, get 1 free beats 30% off when you need three. Type your two offers and see which one costs less.</p>
-            {codes.length > 0 && <small>Some links are affiliate links: {site.name} may earn a commission if you buy through them, at no extra cost to you.</small>}
+            {(codes.length > 0 || ride) && <small>Some links are affiliate links: {site.name} may earn a commission if you buy through them, at no extra cost to you.</small>}
           </div>
           <Checker />
         </div></section>
@@ -85,6 +85,7 @@ export default async function WorthIt() {
           <h2>Coupons live now</h2>
           {today ? <><p className="fd-sub">Pick what is on your list. Readers say which codes worked.</p>{cards.length > 1 && <Today c={today} />}<Coupons cards={cards} /></>
             : <p className="fd-none"><b>No coupon is running today.</b> We show only codes that come from the store itself, so this list can be empty. Tell us below which store you want.</p>}
+          {ride && <p className="fd-own"><b>Need a ride to the airport?</b> Carmel runs cars and minivans in New York, New Jersey, Connecticut and Pennsylvania. <a href={ride} rel="sponsored nofollow noopener" target="_blank" data-track="partner_offer">See Carmel’s prices</a> (affiliate link)</p>}
           <p className="fd-own"><b>Own a business?</b> Your first coupon, with a code from us, is free. A second one, or one with your own code, is {usd(PRODUCTS.deal.cents / 100)} for up to 30 days. <a href="/directory/deal">Post a coupon</a></p>
         </section>
 

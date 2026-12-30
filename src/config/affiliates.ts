@@ -2,13 +2,15 @@
  * CJ partner programs and where their links may show. Nothing shows for a program until CJ lists it as
  * "joined" (approved), and nothing shows on a place until its rule here says on: true.
  */
+import { CJ_PIDS } from "@/config/cj-pids";
+
 export type Program = "stay" | "tours" | "cars" | "parking" | "flights" | "cruise" | "transfer" | "luggage" | "other";
 
 /** Matched on the advertiser name CJ sends. An approved advertiser that is not here is kept as "other": its offers show on /deals only. */
 export const PROGRAMS: Array<[RegExp, Program]> = [
   [/airport ?parking|park ?sleep ?fly/i, "parking"],
   [/cruise ?direct/i, "cruise"],
-  [/welcome ?pickups/i, "transfer"],
+  [/welcome ?pickups|carmel ?limo/i, "transfer"],
   [/radical ?storage/i, "luggage"],
   [/economy ?bookings|airport ?rental ?cars|vip ?cars|rv ?share|el ?monte/i, "cars"],
   [/frontier|cheap ?o ?air|one ?travel|momondo/i, "flights"],
@@ -37,11 +39,14 @@ type Rule = {
   hide?: string[];
 };
 const DEFAULT: Rule = { on: false };
-/** Keyed by paper; `cities` overrides the state's rule. Example for a whole state: "texas-express": { on: true, pid: "123" }. */
+/** Keyed by paper; `cities` overrides the state's rule. Any other paper: on with its CJ_PIDS number, for the tours box under fitting stories and the offers on /worth-it. */
 const STATES: Record<string, Rule & { cities?: Record<string, Rule> }> = {
+  ...Object.fromEntries(Object.entries(CJ_PIDS).map(([site, pid]) => [site, { on: true, pid, pages: ["article"] }])),
   // the whole paper: only the tours box under fitting stories; Tampa keeps every guide page (pages: undefined lifts the limit)
-  "florida-express": { on: true, pid: "101969741", pages: ["article"], cities: { tampa: { on: true, pid: "101969741", pages: undefined } } },
+  "florida-express": { on: true, pid: "101969741", pages: ["article"], hide: ["carmel"], cities: { tampa: { on: true, pid: "101969741", pages: undefined } } },
 };
+/** Carmel's own area (its CJ welcome letter): the only papers that name it. */
+export const CARMEL_STATES = ["New York", "New Jersey", "Connecticut", "Pennsylvania"];
 
 export function affiliateRule(siteSlug: string, city: string): Rule {
   const { cities, ...state } = STATES[siteSlug] || {};
