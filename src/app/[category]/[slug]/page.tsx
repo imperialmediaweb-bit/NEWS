@@ -1,7 +1,7 @@
 import { hiddenFromGoogle, somePicks } from "@/lib/google-focus";
 import { cache } from "react";
 import { directoryLinkBox, guideLinkBox } from "@/lib/article-dir-link";
-import { suitsTours, tourLink } from "@/lib/cj";
+import { partnerHrefs, suitsTours, tourLink } from "@/lib/cj";
 import { sites } from "@/config/sites";
 import ArticleReactions from "@/components/design/ArticleReactions";
 import { Metadata } from "next";
@@ -248,13 +248,15 @@ const getArticleData = cache(async (siteSlug: string, articleSlug: string, domai
     // advertiser sees when they open the page they paid for. The same goes for
     // a Business of the Week tribute: no crime story dropped in the middle.
     const isSponsored = ["sponsored content", "press release", "obituary", "business guide editors"].includes(String(article.author || "").toLowerCase()) || article.category === "sponsored";
-    const enrichedContent = isSponsored
+    const linkedContent = isSponsored
       ? ((article.content as string) || "")
       : injectInternalLinks(
           (article.content as string) || "",
           linkRows as { title: string; slug: string; category: string }[],
           domain
         );
+    // links to a partner's own site become the paper's approved partner links (never on paid placements)
+    const enrichedContent = isSponsored ? linkedContent : await partnerHrefs(linkedContent, siteSlug).catch(() => linkedContent);
 
     // the photo credit a free licence (CC BY, BY-SA) requires
     const creditLine = article.image_credit

@@ -167,6 +167,36 @@ export async function tourLink(site: string, state: string, city: string, citySl
   return u.toString();
 }
 
+/**
+ * Plain links to a partner's own site inside a story (citypass.com, getyourguide.com) become the paper's approved
+ * CJ link to that same page, tagged site_guide_article and marked as sponsored. On a paper with no CJ property,
+ * or when CJ lists no link, the link stays a plain one to the partner, marked nofollow.
+ */
+const PARTNER_SITES: [RegExp, string][] = [[/^(?:www\.)?citypass\.com$/i, "city ?pass"], [/^(?:www\.)?getyourguide\.com$/i, "get ?your ?guide"]];
+export async function partnerHrefs(html: string, site: string): Promise<string> {
+  if (!/href="https:\/\/(?:www\.)?(?:citypass|getyourguide)\.com/i.test(html)) return html;
+  const rule = affiliateRule(site, "");
+  const on = !!rule.on && !!rule.pid && (!rule.pages || rule.pages.includes("article"));
+  const base: Record<string, string> = {};
+  if (on) {
+    await schema();
+    for (const [, adv] of PARTNER_SITES) {
+      if (rule.hide?.some((h) => new RegExp(adv, "i").test(h))) continue;
+      const { rows } = await pool.query(`SELECT url FROM cj_offers WHERE pid = $1 AND kind = 'link' AND advertiser ~* $2 AND (ends_at IS NULL OR ends_at > now()) AND seen_at > now() - interval '4 days' ORDER BY id LIMIT 1`, [rule.pid, adv]);
+      if (rows[0]) base[adv] = rows[0].url;
+    }
+  }
+  return html.replace(/<a\s+href="(https:\/\/[^"]+)"[^>]*>/gi, (m, href: string) => {
+    let to: URL; try { to = new URL(href.replace(/&amp;/g, "&")); } catch { return m; }
+    const adv = PARTNER_SITES.find(([re]) => re.test(to.hostname))?.[1];
+    if (!adv) return m;
+    if (!base[adv]) return `<a href="${href}" target="_blank" rel="nofollow noopener">`;
+    const u = new URL(withSid(base[adv], site, "guide", "article"));
+    u.searchParams.set("url", to.toString());
+    return `<a href="${u.toString().replace(/&/g, "&amp;")}" target="_blank" rel="sponsored nofollow noopener" data-track="partner_offer">`;
+  });
+}
+
 /** One vote per reader and offer; the reader is a one-way hash, never an address. */
 export async function voteOffer(id: string, voter: string, worked: boolean) {
   await schema();
