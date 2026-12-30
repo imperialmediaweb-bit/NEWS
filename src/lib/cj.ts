@@ -238,18 +238,22 @@ export async function partnerStores(site: string) {
 
 /** What CJ sends for one paper, title by title, to read before it shows. Nothing is saved. */
 export async function lookPid(pid: string, who: string) {
-  const token = process.env.CJ_TOKEN?.trim(), out: string[] = [];
+  const token = process.env.CJ_TOKEN?.trim(), out: string[] = [], firms: Record<string, number> = {};
+  let total = 0;
   if (!token) return { ok: false as const, error: "CJ_TOKEN is not set on this service" };
-  for (let page = 1; page <= 6; page++) {
+  for (let page = 1; page <= MAX_PAGES; page++) {
     const q = new URLSearchParams({ "website-id": pid, "advertiser-ids": "joined", "link-type": "Text Link", "records-per-page": String(PER_PAGE), "page-number": String(page) });
     const res = await fetch(`${API}?${q}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal: AbortSignal.timeout(30000) });
     if (!res.ok) throw new Error(`CJ ${res.status}`);
-    const r = parseLinks(await res.text());
+    const xml = await res.text(), r = parseLinks(xml);
+    total = r.total;
+    // every firm CJ names, also those whose links we leave out (other language or country)
+    for (const m of Array.from(xml.matchAll(/<advertiser-name>([^<]*)<\/advertiser-name>/g))) firms[m[1]] = (firms[m[1]] || 0) + 1;
     r.links.filter((l) => l.advertiser.toLowerCase().includes(who.toLowerCase())).forEach((l) => out.push(`${l.advertiser} | ${l.kind} | ${l.title.slice(0, 110)} | ${l.code || ""} | ${l.ends?.slice(0, 10) || ""} | ${l.dest.slice(0, 80)} | ${plain(l)}`));
     if (!r.count || page * PER_PAGE >= r.total) break;
     await new Promise((ok) => setTimeout(ok, 2600));
   }
-  return { ok: true as const, out };
+  return { ok: true as const, total, firms, out };
 }
 
 /** Carmel's plain link, only on the papers of the states it serves. */
