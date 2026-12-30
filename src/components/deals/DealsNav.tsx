@@ -32,10 +32,10 @@ addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SCRIPT"&&
 addEventListener("load",function(){performance.getEntriesByType("resource").forEach(function(r){if(r.responseStatus===404&&r.name.indexOf(location.origin+P)===0)go()})})})()`;
 
 /** The coupon pages' own header, in the paper's colours (the paper's header is not shown there): their own name and logo, a link back to the paper, their own menu. */
-export default function DealsNav({ site, on }: { site: SiteConfig; on: "coupons" | "deals" | "worth-it" | "post" }) {
+export default function DealsNav({ site, on }: { site: SiteConfig; on: "coupons" | "deals" | "worth-it" | "snip-squad" | "post" }) {
   const items: Array<[string, string]> = [
     ["Live coupons", "/coupons#live"], ["Real or fake?", "/coupons#play"], ["All-year discounts", "/coupons#year"],
-    ...(dealsFor(site.slug) ? [["Park tickets", "/deals"] as [string, string]] : []), ["Local coupons", "/coupons#local"], ["Is it worth it?", "/worth-it"],
+    ...(dealsFor(site.slug) ? [["Park tickets", "/deals"] as [string, string]] : []), ["Local coupons", "/coupons#local"], ["Is it worth it?", "/worth-it"], ["Snip Squad", "/snip-squad"],
   ];
   return (
     <header className="dn" style={dealsTheme(site)}>

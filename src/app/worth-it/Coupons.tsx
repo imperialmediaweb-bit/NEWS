@@ -4,7 +4,7 @@ import { burst } from "@/components/deals/Motion";
 import { useEffect, useRef, useState } from "react";
 import Votes from "../deals/Votes";
 
-export type Card = { id: string; group: string; seller: string; title: string; code: string | null; href: string; rel: string; ends: string | null; city?: string; print?: string; votes: { worked: number; failed: number; last: string | null } | null };
+export type Card = { id: string; group: string; seller: string; title: string; code: string | null; href: string; rel: string; ends: string | null; city?: string; print?: string; by?: string; votes: { worked: number; failed: number; last: string | null } | null };
 
 /** The coupon of the day under silver foil: scratch it with a finger or the mouse, or press the button. */
 export function Today({ c }: { c: Card }) {
@@ -26,7 +26,7 @@ export function Today({ c }: { c: Card }) {
   };
   return (
     <div className="wi-scratch">
-      <div className="pad"><div className="in"><div><b>{c.seller}</b><h3>{c.title}</h3>{c.ends && <p>Ends {c.ends}</p>}</div><div className="under">{c.code ? <><small>Your code</small><code>{c.code}</code></> : <strong>No code needed</strong>}{open && <a className="wi-btn" href={c.href} rel={c.rel} target="_blank" data-track="partner_offer">Use this coupon</a>}</div></div>
+      <div className="pad"><div className="in"><div><b>{c.seller}</b><h3>{c.title}</h3>{c.ends && <p>Ends {c.ends}</p>}</div><div className="under">{c.code ? <><small>Your code</small><code>{c.code}</code></> : <strong>No code needed</strong>}{open && c.href && <a className="wi-btn" href={c.href} rel={c.rel} target="_blank" data-track="partner_offer">Use this coupon</a>}</div></div>
       <canvas ref={ref} aria-hidden="true" className={open ? "off" : ""} onPointerMove={rub} onPointerLeave={() => { last.current = null; }} /></div>
       {!open && <button type="button" onClick={() => setOpen(true)}>Show it without scratching</button>}
     </div>
@@ -40,8 +40,8 @@ export default function Coupons({ cards, foil }: { cards: Card[]; foil?: Card["i
     <>
       {groups.length > 1 && <div className="fd-areas" role="group" aria-label={cards[0]?.city ? "Town" : "What is on your list"}>{groups.map((g) => <button key={g} type="button" aria-pressed={on.includes(g)} onClick={() => setOn((x) => (x.includes(g) ? x.filter((y) => y !== g) : [...x, g]))}>{g}</button>)}</div>}
       <ul className="cp-cards">{show.map((c) => (
-        <li key={c.id}><div><b>{c.seller}</b><p>{c.title}</p>{c.ends && <small>Ends {c.ends}</small>}{c.votes && <Votes id={c.id} {...c.votes} />}</div>
-          <div className="fd-go">{c.code && (c.id === foil ? <small>The code is under the foil above</small> : <code>{c.code}</code>)}<a href={c.href} rel={c.rel} target={c.rel ? "_blank" : undefined} data-track="partner_offer">{c.print ? "See the business" : "Use this offer"}</a>{c.print && <a href={c.print}>Print it</a>}</div></li>
+        <li key={c.id}><div><b>{c.seller}</b><p>{c.title}</p>{c.ends && <small>Ends {c.ends}</small>}{c.by && <small className="by" style={{ display: "block" }}>{c.by}</small>}{c.votes && <Votes id={c.id} {...c.votes} />}</div>
+          <div className="fd-go">{c.code && (c.id === foil ? <small>The code is under the foil above</small> : <code>{c.code}</code>)}{c.href ? <a href={c.href} rel={c.rel} target={c.rel ? "_blank" : undefined} data-track="partner_offer">{c.print ? "See the business" : "Use this offer"}</a> : <small>Show this at the store</small>}{c.print && <a href={c.print}>Print it</a>}</div></li>
       ))}</ul>
     </>
   );

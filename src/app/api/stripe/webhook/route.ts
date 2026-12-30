@@ -176,6 +176,17 @@ export async function POST(req: NextRequest) {
     if (process.env.RESEND_API_KEY) await new Resend(process.env.RESEND_API_KEY).emails.send({ from: "Express Network <contact@alabama-express.com>", to: process.env.SUBMISSIONS_EMAIL || "ainewss2023@gmail.com", subject: `[PAID] Nationwide upgrade of paid order #${event.data.object.metadata.paid_order_id}`, html: `<p>A customer upgraded to the whole network. Network order #${orderId} was created and is publishing automatically.</p>` }).catch(() => null);
     return NextResponse.json({ ok: true });
   }
+  // an online store paid for its second coupon or a later one: now an editor checks it (a "no" means a refund, by hand)
+  if (event.type === "checkout.session.completed" && event.data.object.metadata?.kind === "store_coupon" && event.data.object.payment_status === "paid") {
+    const { autoCheck, squadSchema } = await import("@/lib/squad");
+    await squadSchema();
+    const { rows: sc } = await pool.query("UPDATE squad_coupons SET status = 'review', paid_at = now() WHERE id = $1 AND stripe_session = $2 AND status = 'unconfirmed' RETURNING *", [Number(event.data.object.metadata.coupon_id), event.data.object.id]);
+    if (sc[0]) {
+      await pool.query("UPDATE squad_coupons SET checks = $2 WHERE id = $1", [sc[0].id, JSON.stringify(await autoCheck(sc[0]).catch(() => null))]);
+      await notify(ADMIN_TO(), `[PAID] Store coupon: ${sc[0].store}`, `<p><b>${esc(sc[0].store)}</b> (${esc(sc[0].email)}) paid for a coupon: ${esc(sc[0].title)}.</p><p><b>Not live yet.</b> Check it in /admin/coupons. If you decline it, refund the payment in Stripe.</p>`);
+    }
+    return NextResponse.json({ ok: true });
+  }
   // a business paid for a customer's contact (quote request)
   if (event.type === "checkout.session.completed" && event.data.object.metadata?.kind === "lead_unlock" && event.data.object.payment_status === "paid") {
     const { unlockLead } = await import("@/lib/quotes");

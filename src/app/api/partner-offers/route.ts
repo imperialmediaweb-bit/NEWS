@@ -6,6 +6,7 @@ import { citiesOf } from "@/lib/local-data";
 import { slugOf } from "@/lib/topic-page";
 import { llmJson } from "@/lib/llm-json";
 import { partnerOffers, voteOffer, withSid } from "@/lib/cj";
+import { voteSquad } from "@/lib/squad";
 import { toCard } from "@/lib/offer-card";
 
 /**
@@ -33,7 +34,9 @@ export async function POST(req: NextRequest) {
   if (body.mode === "vote") {
     const id = String(body.id || "");
     if (!/^\w{1,40}$/.test(id) || typeof body.worked !== "boolean") return NextResponse.json({ error: "Bad request" }, { status: 400 });
-    await voteOffer(id, createHash("sha256").update(`${process.env.CRON_SECRET || ""}|${ip}`).digest("hex"), body.worked);
+    const voter = createHash("sha256").update(`${process.env.CRON_SECRET || ""}|${ip}`).digest("hex"), own = id.match(/^q(\d{1,9})$/);
+    if (own) await voteSquad(Number(own[1]), voter, body.worked);
+    else await voteOffer(id, voter, body.worked);
     return NextResponse.json({ ok: true });
   }
 

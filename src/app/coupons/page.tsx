@@ -73,7 +73,8 @@ export default async function CouponsPage() {
         <section id="live" className="fd-w">
           <h2>Coupons live now</h2>
           {today ? <><p className="fd-sub">Pick what is on your list. Readers say which codes worked.</p>{cards.length > 1 && <Today c={today} />}<Coupons cards={cards} foil={cards.length > 1 ? today.id : undefined} /></>
-            : <p className="fd-none"><b>No store coupon is running today.</b> We show only codes the store gave us, so this list can be empty. The discounts below work all year.</p>}
+            : <p className="fd-none"><b>No store coupon is running today.</b> We show only codes a store gave us or a reader brought and we checked, so this list can be empty. The discounts below work all year.</p>}
+          <p className="fd-own"><b>Found a coupon that works?</b> Bring it to the Snip Squad. We check it, and it goes live with your name on it. <a href="/snip-squad">Bring a coupon</a></p>
           {ride && <p className="fd-own"><b>Need a ride to the airport?</b> Carmel runs cars and minivans in New York, New Jersey, Connecticut and Pennsylvania. <a href={ride} rel="sponsored nofollow noopener" target="_blank" data-track="partner_offer">See Carmel’s prices</a> (affiliate link)</p>}
           {d && <p className="fd-own"><b>Buying tickets?</b> <a href="/deals">{d.title}</a> compares gate, online and pass prices.</p>}
         </section>

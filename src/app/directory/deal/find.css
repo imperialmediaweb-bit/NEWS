@@ -1,6 +1,7 @@
-.pc { max-width: 760px; padding-top: 56px; padding-bottom: 72px; }
+.pc { max-width: 1000px; padding-top: 56px; padding-bottom: 72px; }
 .fd .pc h1 { color: inherit; font-size: clamp(34px, 6vw, 52px); }
-.pc-form { margin-top: 28px; }
+.pc h2 { margin-top: 44px; }
+.pc-form { margin-top: 20px; max-width: 720px; scroll-margin-top: 40px; }
 .pc-form label { display: block; margin-bottom: 8px; font-weight: 700; }
 .pc-form div { display: flex; flex-wrap: wrap; gap: 10px; }
 .fd .pc-form input { flex: 1 1 240px; min-width: 0; height: 52px; padding: 0 16px; border: 1px solid #8a9499; border-radius: 8px; background: #fff; color: #0f1e22; font-size: 17px; }

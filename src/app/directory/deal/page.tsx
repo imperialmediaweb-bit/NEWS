@@ -6,6 +6,7 @@ import DealsNav from "@/components/deals/DealsNav";
 import { dealsTheme } from "@/lib/deals/theme";
 import "../../deals/deals.css";
 import "../../coupons/coupons.css";
+import "../../snip-squad/squad.css";
 import "./find.css";
 import { PRODUCTS } from "@/lib/paid";
 import Footer from "@/components/Footer";
@@ -44,7 +45,14 @@ async function FindBusiness({ site, find }: { site: ReturnType<typeof siteFromHe
       <DealsNav site={site} on="post" />
       <main className="fd noskim" style={dealsTheme(site)}>
         <section className="fd-w pc">
-          <h1>Post your business coupon</h1>
+          <h1>Post a coupon</h1>
+          <p className="fd-sub">Three ways in. Which one is you?</p>
+          <ul className="sq-doors">
+            <li><a href="#find"><b>I own a local business</b><span>For customers who come in or call. Your first coupon, with our code, is free.</span><em>Find my business</em></a></li>
+            <li><a href="/coupons/store"><b>I run an online store</b><span>For shoppers in all of America or only {site.state}. The first coupon is free.</span><em>Post for my store</em></a></li>
+            <li><a href="/snip-squad"><b>I found a coupon</b><span>Bring a coupon that works, with proof, and get your name on the board.</span><em>Join the Snip Squad</em></a></li>
+          </ul>
+          <h2>Local business: find your page</h2>
           <p className="fd-sub">Coupons are posted from your page in the {site.state} Business Guide. Find your business first.</p>
           <form action="/directory/deal" className="pc-form">
             <label htmlFor="find">Business name</label>
