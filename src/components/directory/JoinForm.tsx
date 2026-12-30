@@ -218,7 +218,7 @@ export default function JoinForm({ siteName, state, cities, initial, prices, st,
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           <label className="text-[14px] font-bold">Your name<input name="owner_name" required maxLength={120} className={field} /></label>
           <label className="text-[14px] font-bold">Your email<input name="owner_email" type="email" required maxLength={200} className={field} /></label>
-          {!pack && <HeardSelect className={field} />}
+          {!pack && <HeardSelect className={field} required />}
           <label className="text-[14px] font-bold">Logo or photo <span className="font-normal text-gray-500">(optional)</span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block w-full text-[14px]" /></label>
         </div>
         <input name="company_url" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
