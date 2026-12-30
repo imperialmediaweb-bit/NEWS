@@ -1,20 +1,18 @@
 import type { SiteConfig } from "@/config/site-config";
-import shapes from "@/data/state-shapes.json";
 import { dealsFor } from "@/lib/deals";
 import { dealsTheme } from "@/lib/deals/theme";
+import Motion from "./Motion";
+import { EDGE_OF, HALF } from "./shape";
 import "./deals-nav.css";
-
-/** Half of the scissors, drawn from the screw: the blade goes left, the ring right. */
-const HALF = "M-41 .6C-28-3.4-12-4.6 1-2.9 9-1.8 14 1.6 19 5.400L17 9C10 5.6 4 3.2-2 2.4-14 1.2-28 1.4-41 .6Z";
 
 /** The paper's own state cut out like a coupon, with gold scissors on its edge. Outlines: U.S. Census Bureau. */
 const Mark = ({ slug }: { slug: string }) => {
-  const [edge, cut, x, y] = (shapes as unknown as Record<string, [string, string, number, number]>)[slug.replace(/-express$/, "")] || ["", "", 60, 50];
+  const [edge, cut, x, y] = EDGE_OF(slug);
   return (
     <svg className="dn-mark" viewBox="0 0 156 112" width="156" height="112" aria-hidden="true">
-      <defs><linearGradient id="dn-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff0b8" /><stop offset=".45" stopColor="#dda63a" /><stop offset="1" stopColor="#9c6a16" /></linearGradient></defs>
+      <defs><linearGradient id="dn-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff0b8" /><stop offset=".45" stopColor="#dda63a" /><stop offset="1" stopColor="#9c6a16" /></linearGradient><mask id="dn-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="156" height="112"><path className="dn-trace" d={cut} pathLength={1} fill="none" stroke="#fff" strokeWidth="4" /></mask></defs>
       <path d={edge} fill="#fbf0d9" stroke="#d9a441" strokeWidth=".9" strokeLinejoin="round" />
-      <path d={cut} fill="none" stroke="#c28a2b" strokeWidth="1.1" strokeDasharray="3.6 2.6" />
+      <path d={cut} fill="none" stroke="#c28a2b" strokeWidth="1.1" strokeDasharray="3.6 2.6" mask="url(#dn-cut)" />
       <g transform={`translate(${x - 9} ${y - 7}) rotate(42) translate(41 0)`}>
         {[1, -1].map((s) => <g key={s} transform={`scale(1 ${s})`}><g className="dn-half"><path d={HALF} fill="url(#dn-gold)" stroke="#5e3d08" strokeWidth=".5" /><ellipse cx="27" cy="11" rx="10" ry="6.4" transform="rotate(14 27 11)" fill="none" stroke="#5e3d08" strokeWidth="4" /><ellipse cx="27" cy="11" rx="10" ry="6.4" transform="rotate(14 27 11)" fill="none" stroke="url(#dn-gold)" strokeWidth="3" /></g></g>)}
         <circle r="1.5" fill="#5e3d08" />
@@ -42,6 +40,7 @@ export default function DealsNav({ site, on }: { site: SiteConfig; on: "coupons"
         <a href="/directory/deal" className="dn-post">Post a coupon</a>
       </div>
       <nav aria-label="Coupons and deals"><ul>{items.map(([t, h]) => <li key={h}><a href={h} aria-current={h === `/${on}` ? "page" : undefined}>{t}</a></li>)}</ul></nav>
+      <Motion />
     </header>
   );
 }

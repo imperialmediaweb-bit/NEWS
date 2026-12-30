@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "../deals/deals.css";
 import "../worth-it/worth-it.css";
 import "./coupons.css";
+import Rise from "@/components/deals/Rise";
 import DealsNav from "@/components/deals/DealsNav";
 import { Lamp, OnView, Signup, TaxCalc } from "@/components/deals/Fx";
 import Footer from "@/components/Footer";
@@ -30,11 +31,11 @@ const stories = async (site: ReturnType<typeof siteFromHeaders>) => (await searc
 const long = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const site = siteFromHeaders(), url = `https://${site.domain}/coupons`;
+  const site = siteFromHeaders(), url = `https://${site.domain}/coupons`, img = { url: `https://${site.domain}/api/coupons-card`, width: 1200, height: 630 };
   const f = stateFacts(site.slug, site.state), TITLE = titleOf(site.state, !!f?.list.length);
   const description = `Check a coupon for warning signs, see live codes and all-year discounts, and what ${site.state} shoppers should know: sales tax${f?.list.length ? ", tax-free days" : ""} and where to report a scam.`;
   // mostly the same on 49 papers: search engines get one copy, until a state has enough of its own
-  return { title: { absolute: TITLE }, description, alternates: { canonical: url }, ...(dealsFor(site.slug) ? {} : { robots: { index: false, follow: true } }), openGraph: { title: TITLE, description, url }, twitter: { card: "summary_large_image", title: TITLE, description } };
+  return { title: { absolute: TITLE }, description, alternates: { canonical: url }, ...(dealsFor(site.slug) ? {} : { robots: { index: false, follow: true } }), openGraph: { title: TITLE, description, url, images: [img] }, twitter: { card: "summary_large_image", title: TITLE, description, images: [img] } };
 }
 
 const FAQS: Array<[string, string]> = [
@@ -62,7 +63,7 @@ export default async function CouponsPage() {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
         <section className="fd-hero cp-hero"><div className="fd-w">
           <div>
-            <h1>{site.state} coupons: spot the fake, keep the savings</h1>
+            <h1><Rise text={`${site.state} coupons: spot the fake, keep the savings`} /></h1>
             <FakeCheck />
             {(paid || stores.length > 0) && <small>Some links are affiliate links: {site.name} may earn a commission if you buy through them, at no extra cost to you.</small>}
           </div>
@@ -71,7 +72,7 @@ export default async function CouponsPage() {
 
         <section id="live" className="fd-w">
           <h2>Coupons live now</h2>
-          {today ? <><p className="fd-sub">Pick what is on your list. Readers say which codes worked.</p>{cards.length > 1 && <Today c={today} />}<Coupons cards={cards} /></>
+          {today ? <><p className="fd-sub">Pick what is on your list. Readers say which codes worked.</p>{cards.length > 1 && <Today c={today} />}<Coupons cards={cards} foil={cards.length > 1 ? today.id : undefined} /></>
             : <p className="fd-none"><b>No store coupon is running today.</b> We show only codes the store gave us, so this list can be empty. The discounts below work all year.</p>}
           {ride && <p className="fd-own"><b>Need a ride to the airport?</b> Carmel runs cars and minivans in New York, New Jersey, Connecticut and Pennsylvania. <a href={ride} rel="sponsored nofollow noopener" target="_blank" data-track="partner_offer">See Carmel’s prices</a> (affiliate link)</p>}
           {d && <p className="fd-own"><b>Buying tickets?</b> <a href="/deals">{d.title}</a> compares gate, online and pass prices.</p>}

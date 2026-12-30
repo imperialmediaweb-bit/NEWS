@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { burst } from "@/components/deals/Motion";
+import { useEffect, useState } from "react";
 import { Countdown, Streak, useStreak } from "@/components/deals/Fx";
 import { FAKES, check, type Result } from "@/lib/deals/fake";
 import { WHO, YEAR_ROUND } from "@/lib/deals/yearround";
@@ -60,6 +61,7 @@ export function RealOrFake({ date, tz }: { date: string; tz: string }) {
   const [i, setI] = useState(0), [ans, setAns] = useState<boolean[]>([]);
   const streak = useStreak("real-or-fake", date);
   const c = base[i], done = i >= base.length, answered = ans.length > i, right = ans.filter((a, k) => a === base[k].real).length;
+  useEffect(() => { if (done && right > 2) burst(document.querySelector(".cp-game")); }, [done, right]);
   return (
     <div className="wi-game cp-game">
       <ol className="wi-dots" aria-label={`Offer ${Math.min(i + 1, base.length)} of ${base.length}`}>{base.map((b, k) => <li key={b.who + k} className={k < ans.length ? (ans[k] === b.real ? "yes" : "no") : k === i ? "now" : ""} />)}</ol>

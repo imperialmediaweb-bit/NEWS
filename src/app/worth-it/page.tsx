@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "../deals/deals.css";
 import "./worth-it.css";
 import "../coupons/coupons.css";
+import Rise from "@/components/deals/Rise";
 import DealsNav from "@/components/deals/DealsNav";
 import { Signup } from "@/components/deals/Fx";
 import Footer from "@/components/Footer";
@@ -24,10 +25,10 @@ export const dynamic = "force-dynamic";
 const TITLE = "Is This Deal Worth It? Discount Calculator and Coupons";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const site = siteFromHeaders(), url = `https://${site.domain}/worth-it`;
+  const site = siteFromHeaders(), url = `https://${site.domain}/worth-it`, img = { url: `https://${site.domain}/api/coupons-card?p=worth-it`, width: 1200, height: 630 };
   const description = "Buy 2, get 1 free or 30% off? Type two offers and see which costs less. Plus five deal questions a day and coupons readers have tried.";
   // the same tool on 49 papers: search engines get one copy, on the paper that has the checked deals page
-  return { title: { absolute: TITLE }, description, alternates: { canonical: url }, ...(dealsFor(site.slug) ? {} : { robots: { index: false, follow: true } }), openGraph: { title: TITLE, description, url }, twitter: { card: "summary_large_image", title: TITLE, description } };
+  return { title: { absolute: TITLE }, description, alternates: { canonical: url }, ...(dealsFor(site.slug) ? {} : { robots: { index: false, follow: true } }), openGraph: { title: TITLE, description, url, images: [img] }, twitter: { card: "summary_large_image", title: TITLE, description, images: [img] } };
 }
 
 const TABLE: Array<[string, string, string]> = [
@@ -62,7 +63,7 @@ export default async function WorthIt() {
       <main className="fd noskim" style={dealsTheme(site)}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
         <section className="wi-hero"><div className="fd-w">
-          <h1>Is this deal worth it?</h1>
+          <h1><Rise text="Is this deal worth it?" /></h1>
           <p>Five deals a day. Tap the one that costs less and watch the scale.</p>
           <Game qs={qs} date={date} paper={site.name} url={url} tz={TZ[site.state] || "America/New_York"} />
           <small>New questions every morning. Store prices are examples{price && !gas?.isRegion ? `; the gas price is this week’s ${site.state} average from the U.S. Energy Information Administration` : ""}.{paid && ` Some links are affiliate links: ${site.name} may earn a commission if you buy through them, at no extra cost to you.`}</small>
@@ -75,7 +76,7 @@ export default async function WorthIt() {
 
         <section id="coupons" className="fd-w">
           <h2>Coupons live now</h2>
-          {today ? <><p className="fd-sub">Pick what is on your list. Readers say which codes worked.</p>{cards.length > 1 && <Today c={today} />}<Coupons cards={cards} /></>
+          {today ? <><p className="fd-sub">Pick what is on your list. Readers say which codes worked.</p>{cards.length > 1 && <Today c={today} />}<Coupons cards={cards} foil={cards.length > 1 ? today.id : undefined} /></>
             : <p className="fd-none"><b>No coupon is running today.</b> We show only codes that come from the store itself, so this list can be empty. Tell us below which store you want.</p>}
           {ride && <p className="fd-own"><b>Need a ride to the airport?</b> Carmel runs cars and minivans in New York, New Jersey, Connecticut and Pennsylvania. <a href={ride} rel="sponsored nofollow noopener" target="_blank" data-track="partner_offer">See Carmel’s prices</a> (affiliate link)</p>}
           <p className="fd-own"><b>Own a business?</b> Your first coupon, with a code from us, is free. A second one, or one with your own code, is {usd(PRODUCTS.deal.cents / 100)} for up to 30 days. <a href="/directory/deal">Post a coupon</a></p>

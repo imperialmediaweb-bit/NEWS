@@ -1,5 +1,6 @@
 "use client";
 
+import { burst } from "@/components/deals/Motion";
 import { useEffect, useState } from "react";
 import type { Question } from "@/lib/deals/game";
 import { Countdown, Streak } from "@/components/deals/Fx";
@@ -23,7 +24,7 @@ export default function Game({ qs, date, paper, url, tz }: { qs: Question[]; dat
     if (i + 1 < qs.length) return;
     let n = 1;
     try { const s = JSON.parse(localStorage.getItem(KEY) || "null") as Saved | null; if (s?.date === prev(date)) n = s.streak + 1; localStorage.setItem(KEY, JSON.stringify({ date, got, streak: n })); } catch { /* same */ }
-    setStreak(n);
+    setStreak(n); if (got.filter(Boolean).length > 2) burst(document.querySelector(".wi-stage"));
   };
   const score = got.filter(Boolean).length;
   const share = async () => {
@@ -37,7 +38,7 @@ export default function Game({ qs, date, paper, url, tz }: { qs: Question[]; dat
       {q ? <>
         <p className="wi-kind">{q.kind}</p>
         <h3>{q.q}</h3>
-        <div className={`wi-scale ${last === null ? "" : q.right ? "r" : "l"}`}><div className="beam" aria-hidden="true" /><div className="post" aria-hidden="true" />{q.a.map((a, k) => <div key={k} className="pan"><i aria-hidden="true" /><button key={a} type="button" onClick={() => answer(k)} disabled={last !== null} className={last === null ? "" : k === q.right ? "yes" : k === last ? "no" : "off"}>{a}</button><u aria-hidden="true" /></div>)}</div>
+        <div className={`wi-scale ${last === null ? "" : q.right ? "l" : "r"}`}><div className="beam" aria-hidden="true" /><div className="post" aria-hidden="true" />{q.a.map((a, k) => <div key={k} className="pan"><i aria-hidden="true" /><button key={a} type="button" onClick={() => answer(k)} disabled={last !== null} className={last === null ? "" : k === q.right ? "yes" : k === last ? "no" : "off"}>{a}</button><u aria-hidden="true" /></div>)}</div>
         <div aria-live="polite">{last !== null && <div className="wi-why"><p><b>{last === q.right ? "Right." : "Not this one."}</b> {q.why}</p><button type="button" className="wi-btn" onClick={next}>{i + 1 < qs.length ? "Next question" : "See my score"}</button></div>}</div>
       </> : <div className="wi-end">
         <h3>{score} of {qs.length} today</h3>

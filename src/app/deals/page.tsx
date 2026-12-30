@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import "./deals.css";
 import "../worth-it/worth-it.css";
 import "../coupons/coupons.css";
+import Rise from "@/components/deals/Rise";
 import DealsNav from "@/components/deals/DealsNav";
 import { Signup } from "@/components/deals/Fx";
 import Footer from "@/components/Footer";
@@ -59,7 +60,7 @@ export default async function DealsPage() {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
         <section className={`fd-hero ${d.hero ? "pic" : ""}`} style={d.hero ? ({ "--pic": `url(${d.hero}.webp)`, "--picm": `url(${d.hero}-m.webp)` } as React.CSSProperties) : undefined}><div className="fd-w">
           <div>
-            <h1>{d.title}</h1>
+            <h1><Rise text={d.title} /></h1>
             <p>{answer}</p>
             <small>Prices checked {d.checked}.{paid && ` Some links are affiliate links: ${site.name} may earn a commission if you buy through them, at no extra cost to you.`}</small>
           </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { burst } from "./Motion";
 import { useEffect, useRef, useState } from "react";
 
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -28,13 +29,14 @@ export function Lamp() {
     id = requestAnimationFrame(step); return () => cancelAnimationFrame(id);
   }, []);
   const move = (e: React.PointerEvent) => { used.current = true; const r = box.current!.getBoundingClientRect(); put(e.clientX - r.left, e.clientY - r.top, true); };
-  const done = all || found.length === ROWS.length;
+  const done = all || found.length === ROWS.length, won = found.length === ROWS.length;
+  useEffect(() => { if (won) burst(box.current); }, [won]);
   return (
     <div className="cp-lamp">
       <div ref={box} className={`cp-bill ${done ? "lit" : ""}`} onPointerMove={move} onPointerDown={move}>
         <div className="base">{ROWS.map(([c, a]) => <p key={a} className={c}>{a}</p>)}</div>
         <div className="uv" aria-hidden="true">{ROWS.map(([c, , b]) => <p key={b} className={c}>{b}</p>)}</div>
-        <span className="ring" aria-hidden="true" />
+        <span className="halo" aria-hidden="true" />
       </div>
       <p className="cp-count" aria-live="polite">{done ? <>All five warning signs: {ROWS.map(([, , b]) => b.toLowerCase()).join(", ")}. Now check yours.</> : <><b>{found.length} of 5</b> warning signs found. Move the lamp over the coupon. <button type="button" onClick={() => setAll(true)}>Show them all</button></>}</p>
     </div>

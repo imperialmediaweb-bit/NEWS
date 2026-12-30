@@ -10,5 +10,5 @@ const lum = (hex: string) => {
 /** Each paper's own colours for the deals pages: --ink, --acc and the text colour that reads on --acc. */
 export function dealsTheme(site: Pick<SiteConfig, "slug" | "accent">) {
   const m = mockupOf(site.slug), ink = m?.ink || "#14213d", acc = m?.acc || site.accent || "#b91c1c";
-  return { "--ink": ink, "--acc": acc, "--onacc": /^#[0-9a-f]{3,6}$/i.test(acc) && lum(acc) > 0.21 ? "#14272c" : "#fff" } as React.CSSProperties;
+  return { "--ink": ink, "--acc": acc, "--onacc": /^#[0-9a-f]{3,6}$/i.test(acc) && lum(acc) > 0.21 ? "#0f1e22" : "#fff" } as React.CSSProperties;
 }

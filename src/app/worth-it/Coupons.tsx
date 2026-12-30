@@ -1,5 +1,6 @@
 "use client";
 
+import { burst } from "@/components/deals/Motion";
 import { useEffect, useRef, useState } from "react";
 import Votes from "../deals/Votes";
 
@@ -15,6 +16,7 @@ export function Today({ c }: { c: Card }) {
     for (let i = 0; i < w * 3; i++) { g.fillStyle = i % 2 ? "rgba(255,255,255,.35)" : "rgba(60,66,76,.16)"; g.fillRect((i * 97.3) % w, (i * 41.7) % h, 2, 1.4); }
     g.fillStyle = "#3b424d"; g.textAlign = "center"; g.font = "italic 800 34px 'Barlow Condensed', Oswald, sans-serif"; g.fillText("Scratch here", w / 2, h / 2 + 11);
   }, []);
+  useEffect(() => { if (open) burst(ref.current); }, [open]);
   const rub = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const cv = e.currentTarget, g = cv.getContext("2d")!, r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     g.globalCompositeOperation = "destination-out"; g.lineWidth = 46; g.lineCap = "round"; g.lineJoin = "round"; g.beginPath(); g.moveTo(...(last.current || [x - 1, y])); g.lineTo(x, y); g.stroke(); last.current = [x, y];
@@ -31,7 +33,7 @@ export function Today({ c }: { c: Card }) {
   );
 }
 
-export default function Coupons({ cards }: { cards: Card[] }) {
+export default function Coupons({ cards, foil }: { cards: Card[]; foil?: Card["id"] }) {
   const of = (c: Card) => c.city || c.group, groups = Array.from(new Set(cards.map(of))), [on, setOn] = useState<string[]>([]);
   const show = on.length ? cards.filter((c) => on.includes(of(c))) : cards;
   return (
@@ -39,7 +41,7 @@ export default function Coupons({ cards }: { cards: Card[] }) {
       {groups.length > 1 && <div className="fd-areas" role="group" aria-label={cards[0]?.city ? "Town" : "What is on your list"}>{groups.map((g) => <button key={g} type="button" aria-pressed={on.includes(g)} onClick={() => setOn((x) => (x.includes(g) ? x.filter((y) => y !== g) : [...x, g]))}>{g}</button>)}</div>}
       <ul className="cp-cards">{show.map((c) => (
         <li key={c.id}><div><b>{c.seller}</b><p>{c.title}</p>{c.ends && <small>Ends {c.ends}</small>}{c.votes && <Votes id={c.id} {...c.votes} />}</div>
-          <div className="fd-go">{c.code && <code>{c.code}</code>}<a href={c.href} rel={c.rel} target={c.rel ? "_blank" : undefined} data-track="partner_offer">{c.print ? "See the business" : "Use this offer"}</a>{c.print && <a href={c.print}>Print it</a>}</div></li>
+          <div className="fd-go">{c.code && (c.id === foil ? <small>The code is under the foil above</small> : <code>{c.code}</code>)}<a href={c.href} rel={c.rel} target={c.rel ? "_blank" : undefined} data-track="partner_offer">{c.print ? "See the business" : "Use this offer"}</a>{c.print && <a href={c.print}>Print it</a>}</div></li>
       ))}</ul>
     </>
   );
