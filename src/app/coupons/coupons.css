@@ -59,6 +59,7 @@
 .cp-streak li{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:2px dashed color-mix(in srgb,var(--ink) 45%,#fff);color:transparent}
 .cp-streak .on{background:var(--acc);border:2px solid var(--acc);color:var(--onacc);transform:rotate(-9deg);box-shadow:inset 0 0 0 2px var(--acc),inset 0 0 0 3.5px var(--onacc);animation:cp-slam .4s cubic-bezier(.2,1.4,.5,1) both}
 .cp-streak .on:nth-child(2n){transform:rotate(7deg)}
+@media(max-width:400px){.cp-streak ol{gap:4px}}
 @keyframes cp-slam{from{scale:2.3;opacity:0}}
 .cp-clock{display:flex;gap:10px}
 .cp-clock div{text-align:center}.cp-clock b{display:block;min-width:70px;padding:8px 10px;border-radius:8px;background:linear-gradient(#30353c 49.5%,#0c0e11 49.5% 50.5%,#22262c 50.5%);color:#fff;font:700 42px/1 "Barlow Condensed",Oswald,sans-serif;font-variant-numeric:tabular-nums}

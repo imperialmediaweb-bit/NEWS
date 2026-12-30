@@ -22,10 +22,14 @@ const Mark = ({ slug }: { slug: string }) => {
 };
 
 /**
- * Right after a release a rarely visited page can come from the stored copy, which asks for style files that are gone.
- * The script waits for the styles in the head, so here they have either loaded or failed: failed (an empty sheet) = open the fresh page, once.
+ * Right after a release a rarely visited page can come from the stored copy, which asks for style and script files that
+ * are gone. Styles in the head have loaded or failed (empty sheet) by the time this runs; scripts are caught by their
+ * error event, or at load by their response status. Any of them missing = open the fresh page, once.
  */
-const FRESH = `(function(){var l=document.querySelectorAll('link[rel="stylesheet"][href*="/_next/static/css/"]');for(var i=0;i<l.length;i++)if((!l[i].sheet||!l[i].sheet.cssRules.length)&&!/[?&]fresh=/.test(location.search)){location.replace(location.pathname+(location.search?location.search+"&":"?")+"fresh="+Date.now()+location.hash);return}})()`;
+const FRESH = `(function(){var P="/_next/static/";function go(){if(/[?&]fresh=/.test(location.search))return;location.replace(location.pathname+(location.search?location.search+"&":"?")+"fresh="+Date.now()+location.hash)}
+var l=document.querySelectorAll('link[rel="stylesheet"][href*="'+P+'css/"]');for(var i=0;i<l.length;i++)if(!l[i].sheet||!l[i].sheet.cssRules.length)return go();
+addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SCRIPT"&&t.src.indexOf(location.origin+P)===0)go()},true);
+addEventListener("load",function(){performance.getEntriesByType("resource").forEach(function(r){if(r.responseStatus===404&&r.name.indexOf(location.origin+P)===0)go()})})})()`;
 
 /** The coupon pages' own header, in the paper's colours (the paper's header is not shown there): their own name and logo, a link back to the paper, their own menu. */
 export default function DealsNav({ site, on }: { site: SiteConfig; on: "coupons" | "deals" | "worth-it" | "post" }) {
