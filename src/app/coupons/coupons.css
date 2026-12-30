@@ -162,3 +162,38 @@
 @media(min-width:1130px){.cp-tags li:last-child:nth-child(4n+3){grid-column:span 2;clip-path:polygon(8% 0,92% 0,100% 40px,100% 100%,0 100%,0 40px)}}
 @media(max-width:560px){.cp-tags li:last-child:nth-child(odd){grid-column:1/-1;clip-path:polygon(9% 0,91% 0,100% 34px,100% 100%,0 100%,0 34px)}.cp-tags{align-items:stretch}.cp-tags a{font-size:15px}}
 .cp-cards li:only-child .fd-go{max-width:none}
+/* the coupons: cream paper with torn edges and a dark stub */
+.fd .cp-cards{filter:drop-shadow(0 10px 12px #14272c2e)}
+.fd .cp-cards li{border:0;border-radius:0;background:linear-gradient(#fdf6e6,#f4e7cb);--edge:radial-gradient(circle at 0 50%,#0000 5.5px,#000 6px) left/51% 17px repeat-y,radial-gradient(circle at 100% 50%,#0000 5.5px,#000 6px) right/51% 17px repeat-y;-webkit-mask:var(--edge);mask:var(--edge)}
+.fd .cp-cards li:hover{box-shadow:none}
+.fd .cp-cards li>div:first-child{min-width:0;overflow-wrap:anywhere;padding:20px 22px 18px 26px}
+.fd .cp-cards b{display:block;font:700 23px/1.15 "Playfair Display",Georgia,serif}
+.fd .cp-cards p{font-size:18px;line-height:1.35;margin:6px 0 8px}
+.fd .cp-cards .fd-votes p{font-size:15px;margin:2px 0}
+.fd .cp-cards small{color:#5b5340}
+.fd .cp-cards .fd-go{gap:10px;padding:16px 22px 16px 16px;border-left:3px dashed #e2ae4c;border-radius:0;background:var(--ink);color:#fff}
+.fd .cp-cards .fd-go small{color:#fff}
+.fd .cp-cards .cp-off{font:800 italic 32px/1 "Barlow Condensed",Oswald,sans-serif;color:#f6cf7e}.cp-off::first-letter{text-transform:uppercase}
+.fd .cp-cards .fd-go code{background:#fdf6e6;color:#14272c;border-color:#c28a2b}
+.fd .cp-cards .fd-go a{background:#f2b632;color:#14272c}
+.fd .cp-cards .fd-go a+a{background:none;color:#fff}
+/* phones */
+@media screen and (max-width:560px){
+.fd .cp-cards li,.fd .cp-cards li:only-child{grid-template-columns:minmax(0,1fr)}
+.fd .cp-cards .fd-go,.fd .cp-cards li:only-child .fd-go{max-width:none;flex-direction:row;flex-wrap:wrap;justify-content:space-between;gap:12px 16px;padding:16px 24px 18px 26px;border-left:0;border-top:3px dashed #e2ae4c}
+.fd .cp-cards .fd-go>a:first-of-type{flex:1 1 150px;min-height:48px;display:grid;place-items:center;text-align:center;font-size:17px}
+/* rows to swipe: the next one always shows at the edge */
+.fd .cp-tags,.fd .cp-pins ul,.fd .fd-areas,.fd .fd-jump{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;margin-left:-20px;margin-right:-20px;padding-left:20px;padding-right:20px;scroll-padding:0 20px}
+.fd .cp-tags::-webkit-scrollbar,.fd .cp-pins ul::-webkit-scrollbar,.fd .fd-areas::-webkit-scrollbar,.fd .fd-jump::-webkit-scrollbar{display:none}
+.fd .cp-tags>*,.fd .cp-pins li,.fd .fd-areas>*,.fd .fd-jump>*{scroll-snap-align:start;flex:none}
+.fd .fd-areas button,.fd .fd-jump a{white-space:nowrap}
+.fd .cp-tags{gap:14px;padding-bottom:6px}
+.fd .cp-tags li,.fd .cp-tags li:last-child:nth-child(odd){width:248px;padding:54px 20px 20px;clip-path:polygon(17% 0,83% 0,100% 40px,100% 100%,0 100%,0 40px)}
+.fd .cp-tags strong{font-size:38px}.fd .cp-tags h3{font-size:20px}.fd .cp-tags a{padding:6px 0;font-size:16px}
+.fd .cp-pins ul{gap:20px;padding-top:16px;padding-bottom:24px;margin-top:12px}.fd .cp-pins li{width:278px;padding:30px 24px 22px}
+.fd .fd-jump{margin:0;gap:8px;padding-top:18px}.fd .fd-jump a{padding:11px 16px;border:1.5px solid var(--line);border-radius:8px;text-decoration:none}
+.fd .fd-deal .fd-stub{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,168px);align-items:center;column-gap:14px}
+.fd .fd-deal .fd-stub>*{grid-column:1}.fd .fd-deal .fd-stub>a{grid-column:2;grid-row:1/span 4;margin:0;text-align:center;min-height:48px;display:grid;place-items:center}
+.fd .fd-group .fd-go{flex-direction:row;flex-wrap:wrap;align-items:center;width:100%}
+.fd .wi-check .wi-row:has(select){grid-template-columns:minmax(0,1fr)}
+}

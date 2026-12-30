@@ -94,7 +94,8 @@ export default function PushNotification() {
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        gap: "12px",
+        flexWrap: "wrap",
+        gap: "8px 12px",
         fontFamily: "system-ui, -apple-system, sans-serif",
         boxShadow: "0 2px 10px rgba(0,0,0,0.3)",
         animation: "slideDown 0.4s ease-out",
@@ -107,14 +108,14 @@ export default function PushNotification() {
         }
       `}</style>
 
-      <div style={{ display: "flex", alignItems: "center", gap: "10px", flex: 1 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "10px", flex: "1 1 300px" }}>
         <span style={{ fontSize: "20px" }}>&#128276;</span>
         <p style={{ color: "#fff", fontSize: "14px", margin: 0, fontWeight: 500 }}>
           Get the top local stories as alerts, no more than 2 a day.
         </p>
       </div>
 
-      <div style={{ display: "flex", gap: "8px", flexShrink: 0 }}>
+      <div style={{ display: "flex", gap: "8px", flexShrink: 0, marginLeft: "auto" }}>
         <button
           onClick={dismiss}
           style={{

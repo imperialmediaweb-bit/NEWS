@@ -33,6 +33,9 @@ export function Today({ c }: { c: Card }) {
   );
 }
 
+/** The saving in the store's own words ("up to 40% off", "$10 off"), shown large on the stub; nothing when the title names none. */
+const off = (t: string) => t.match(/\b(?:up to )?\d{1,2}% off\b|(?:\bup to )?\$\d{1,4} off\b|\bfree shipping\b/i)?.[0].toLowerCase();
+
 export default function Coupons({ cards, foil }: { cards: Card[]; foil?: Card["id"] }) {
   const of = (c: Card) => c.city || c.group, groups = Array.from(new Set(cards.map(of))), [on, setOn] = useState<string[]>([]);
   const show = on.length ? cards.filter((c) => on.includes(of(c))) : cards;
@@ -41,7 +44,7 @@ export default function Coupons({ cards, foil }: { cards: Card[]; foil?: Card["i
       {groups.length > 1 && <div className="fd-areas" role="group" aria-label={cards[0]?.city ? "Town" : "What is on your list"}>{groups.map((g) => <button key={g} type="button" aria-pressed={on.includes(g)} onClick={() => setOn((x) => (x.includes(g) ? x.filter((y) => y !== g) : [...x, g]))}>{g}</button>)}</div>}
       <ul className="cp-cards">{show.map((c) => (
         <li key={c.id}><div><b>{c.seller}</b><p>{c.title}</p>{c.ends && <small>Ends {c.ends}</small>}{c.by && <small className="by" style={{ display: "block" }}>{c.by}</small>}{c.votes && <Votes id={c.id} {...c.votes} />}</div>
-          <div className="fd-go">{c.code && (c.id === foil ? <small>The code is under the foil above</small> : <code>{c.code}</code>)}{c.href ? <a href={c.href} rel={c.rel} target={c.rel ? "_blank" : undefined} data-track="partner_offer">{c.print ? "See the business" : "Use this offer"}</a> : <small>Show this at the store</small>}{c.print && <a href={c.print}>Print it</a>}</div></li>
+          <div className="fd-go">{off(c.title) && <strong className="cp-off">{off(c.title)}</strong>}{c.code && (c.id === foil ? <small>The code is under the foil above</small> : <code>{c.code}</code>)}{c.href ? <a href={c.href} rel={c.rel} target={c.rel ? "_blank" : undefined} data-track="partner_offer">{c.print ? "See the business" : "Use this offer"}</a> : <small>Show this at the store</small>}{c.print && <a href={c.print}>Print it</a>}</div></li>
       ))}</ul>
     </>
   );
