@@ -327,7 +327,13 @@ export async function stateOffers(o: { site: string; state: string; city: string
       WHERE pid = $1 AND kind = 'offer' AND (starts_at IS NULL OR starts_at <= now()) AND (ends_at IS NULL OR ends_at > now()) AND seen_at > now() - interval '4 days'
       ORDER BY (coalesce(v.failed, 0) >= 3 AND coalesce(v.failed, 0) > coalesce(v.worked, 0)), (code IS NOT NULL) DESC, ends_at ASC NULLS LAST, id LIMIT 400`, [rule.pid]);
   const n: Record<string, number> = {}, by = new Map<string, StateOffer[]>();
+  const told = new Set<string>();
   for (const r of rows as Array<StateOffer & { category: string }>) {
+    // the same saving from the same store is said once; an end date over ten months away tells the reader nothing
+    const pct = !r.code && r.program === "other" && r.title.match(/\d+ ?%/)?.[0].replace(" ", ""), same = pct && `${r.advertiser} ${pct}`;
+    if (same && told.has(same)) continue;
+    if (same) told.add(same);
+    if (r.ends_at && new Date(r.ends_at).getTime() > Date.now() + 300 * 86400000) r.ends_at = null;
     if (!fitsPlace(r.title, o.city, o.state) || rule.hide?.some((h) => r.advertiser.toLowerCase().includes(h.toLowerCase())) || (n[r.advertiser] = (n[r.advertiser] || 0) + 1) > 3) continue;
     const g = GROUPS.find(([, re]) => re.test(r.program === "other" ? r.category : r.program))?.[0] || "More offers";
     by.set(g, [...(by.get(g) || []), { ...r, url: withSid(r.url, o.site, "deals", "coupon") }]);
