@@ -113,7 +113,7 @@ export function TaxCalc({ state, rate }: { state: string; rate: number }) {
   const net = num(p) * (1 - Math.min(100, num(c)) / 100), tax = (net * rate) / 100, usd = (x: number) => x.toLocaleString("en-US", { style: "currency", currency: "USD" });
   return (
     <form className="cp-receipt" onSubmit={(e) => e.preventDefault()}>
-      <p className="t">At a {state} checkout</p>
+      <p className="t">At {/^[AEIO]/.test(state) ? "an" : "a"} {state} checkout</p>
       <label>Price<input inputMode="decimal" value={p} onChange={(e) => setP(e.target.value)} /></label>
       <label>Coupon, % off<input inputMode="decimal" value={c} onChange={(e) => setC(e.target.value)} /></label>
       <dl aria-live="polite"><div><dt>After the coupon</dt><dd>{usd(net)}</dd></div><div><dt>Sales tax, {Number(rate.toFixed(2))}%</dt><dd>{usd(tax)}</dd></div><div className="sum"><dt>You pay</dt><dd>{usd(net + tax)}</dd></div></dl>
