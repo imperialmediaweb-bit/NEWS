@@ -159,7 +159,6 @@ function readingExtras(html: string, article: Record<string, unknown>, place: st
   const minutes = Math.max(1, Math.round(words / 220));
   const bits = [`<b>Read</b>${minutes} min`, place ? `<b>Where</b>${esc(place.replace(/\b\w/g, (c) => c.toUpperCase()))}` : "", section ? `<b>Section</b>${esc(section)}` : "", when ? `<b>Published</b>${esc(when)}` : ""].filter(Boolean);
   const glance = bits.length >= 3 ? `<div class="at-a-glance">${bits.join(" &nbsp;·&nbsp; ")}</div>` : "";
-  const text = html.replace(/<[^>]+>/g, " ");
   const q = longQuote(html);
   let out = html;
   if (q) {
@@ -178,7 +177,9 @@ function readingExtras(html: string, article: Record<string, unknown>, place: st
   });
   const toc = heads.length >= 3 ? `<nav class="toc" aria-label="In this story"><b>In this story</b><ol>${heads.map((h, i) => `<li><a href="#s-${i + 1}">${esc(h)}</a></li>`).join("")}</ol></nav>` : "";
   // "By the numbers": up to three sentences from the story that carry its figures, word for word
-  const sentences = text.replace(/\s+/g, " ").split(/(?<=[.!?])\s+(?=[A-Z“"])/);
+  // (paragraphs only, one at a time: a subhead or a "Related" link must not run into a sentence)
+  const paragraphs = (html.match(/<p[\s>][\s\S]*?<\/p>/gi) || []).map((x) => x.replace(/<\/?(a|b|strong|em|i|u|span)\b[^>]*>/gi, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()).filter((x) => !/^(related|read (more|also))\b/i.test(x));
+  const sentences = paragraphs.flatMap((x) => x.split(/(?<=[.!?])\s+(?=[A-Z“"])/));
   const figures = sentences
     .filter((x) => /(\$\s?\d|\d+(\.\d+)?\s?(%|percent|million|billion|acres|miles|people|students|homes|jobs|cases|votes))/i.test(x) && x.length >= 50 && x.length <= 240)
     .slice(0, 3);
