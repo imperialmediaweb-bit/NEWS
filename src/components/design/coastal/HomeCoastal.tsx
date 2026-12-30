@@ -295,7 +295,7 @@ export default function HomeCoastal({
 
         {life.length >= 2 && (
           <section className="pc-in pc-up mt-12 rounded-2xl bg-[linear-gradient(135deg,#fdeef3,#eef7fa)] p-6 md:p-8">
-            <CHead link="/life" more="More island life">Island life</CHead>
+            <CHead link="/life" more={`More ${site.state === "Hawaii" ? "island" : site.state} life`}>{site.state === "Hawaii" ? "Island" : site.state} life</CHead>
             <div className="pc-in pc-stagger grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {life.map((a) => (
                 <a key={a.slug} href={href(a)} className="pc-card group block rounded-xl bg-white p-2">
