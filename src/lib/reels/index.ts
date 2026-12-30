@@ -67,7 +67,7 @@ async function make(slug: string, articleId?: number): Promise<{ ok: boolean; id
     const reel = ins[0].id as number;
     try {
       const script = await writeScript(site.name, site.state, a);
-      const photos = await photosFor(a.title, site.state, script.lines);
+      const photos = await photosFor(a.title, site.state, script.lines, 3);
       const { renderReel } = await import("./render");
       const v = await renderReel(slug, script, photos);
       const key = `reels/${slug}-${a.id}-${Date.now().toString(36)}`;

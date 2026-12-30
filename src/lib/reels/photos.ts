@@ -42,8 +42,8 @@ Answer as JSON:
   return no ? { no } : { x: at(v.x ?? 50), y: at(v.y ?? 50), score: Number(v.score) };
 }
 
-/** One photo per line where possible; at least four different ones, or it fails and says why. */
-export async function photosFor(title: string, state: string, lines: { say: string; photo: string; photo2?: string }[]): Promise<(ReelPhoto | null)[]> {
+/** One photo per line where possible; at least `least` different ones, or it fails and says why. */
+export async function photosFor(title: string, state: string, lines: { say: string; photo: string; photo2?: string }[], least = 4): Promise<(ReelPhoto | null)[]> {
   const used = new Set<string>(), out: (ReelPhoto | null)[] = lines.map(() => null), why: Record<string, number> = {};
   const count = (k: string) => { why[k] = (why[k] || 0) + 1; };
   const tryOne = async (i: number, q: string, upright: boolean, most: number) => {
@@ -68,7 +68,7 @@ export async function photosFor(title: string, state: string, lines: { say: stri
   await each((i) => tryOne(i, lines[i].photo, true, 4));
   await each((i) => tryOne(i, lines[i].photo2 || lines[i].photo, true, 3));
   if (good() < 5) await each((i) => tryOne(i, lines[i].photo, false, 3));
-  if (good() < 4) throw new Error(`only ${good()} good photos; turned down: ${JSON.stringify(why).slice(0, 300)}`);
+  if (good() < least) throw new Error(`only ${good()} good photos; turned down: ${JSON.stringify(why).slice(0, 300)}`);
   // the opening needs its own picture
   if (!out[0]) { const k = out.findIndex(Boolean); out[0] = out[k]; out[k] = null; }
   return out;
