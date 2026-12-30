@@ -60,12 +60,15 @@ export function parseLinks(xml: string): { total: number; count: number; links: 
   return { total: Number(root?.["@total-matched"]) || 0, count: found.length, links };
 }
 
-/** How surely a link opens the store's front page. */
-const plain = (l: CjLink) => {
-  let front = false;
-  try { const u = new URL(l.dest); front = u.pathname.length < 2; } catch { /* no readable destination */ }
-  return (front ? 4 : 0) + (/home ?page|general|evergreen|main site/i.test(l.title) ? 2 : 0) + (l.kind === "link" ? 1 : 0);
+/** How surely a link opens the front page of this very store: some programs send links for several shops. */
+const plain = (l: CjLink, store = storeOf(l.advertiser)?.name || l.advertiser) => {
+  let front = false, own = false;
+  const key = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, "");
+  try { const u = new URL(l.dest); front = /^\/(affiliates\/?)?$/.test(u.pathname); own = key(u.hostname).includes(key(store).slice(0, 8)); } catch { /* no readable destination */ }
+  return (own ? 8 : 0) + (front ? 4 : 0) + (/home ?page|general|evergreen|main site/i.test(l.title) ? 2 : 0) + (l.kind === "link" ? 1 : 0);
 };
+/** An offer without a code has to name what the reader gets. */
+const saves = (l: CjLink) => !!l.code || /\d ?%|\$ ?\d+ off|\boff\b|\bsave\b|\bfree\b|half price|clearance|\bsale\b/i.test(l.title);
 
 let ready: Promise<unknown> | null = null;
 const schema = () => (ready ??= pool.query(`CREATE TABLE IF NOT EXISTS cj_offers (
@@ -89,10 +92,10 @@ async function importPid(pid: string, token: string) {
     if (!r.count || read >= total) { complete = true; break; }
     await new Promise((ok) => setTimeout(ok, 2600)); // CJ allows 25 calls a minute
   }
-  const found = Array.from(all.values()), list = found.flatMap((l) => (l.program ? [l] : l.kind === "offer" ? [{ ...l, program: "other" as Program }] : [])).filter((l) => !(l.kind === "offer" && storeOf(l.advertiser)?.noOffers));
+  const found = Array.from(all.values()), list = found.flatMap((l) => (l.program ? [l] : l.kind === "offer" && saves(l) ? [{ ...l, advertiser: storeOf(l.advertiser)?.name || l.advertiser, program: "other" as Program }] : [])).filter((l) => !(l.kind === "offer" && storeOf(l.advertiser)?.noOffers));
   // each known store also gets its plainest link, for the list of partner stores
   for (const st of STORES) {
-    const best = found.filter((l) => !l.code && !l.ends && storeOf(l.advertiser) === st).sort((a, b) => plain(b) - plain(a) || a.title.length - b.title.length)[0];
+    const best = found.filter((l) => !l.code && !l.ends && storeOf(l.advertiser) === st && !/\btest\b/i.test(l.title) && !l.dest.includes("{") && plain(l) >= 5).sort((a, b) => plain(b) - plain(a) || a.title.length - b.title.length)[0];
     if (best) list.push({ ...best, id: `s${best.id}`, kind: "link", program: "store" });
   }
   // nothing is removed unless CJ answered; a cut-off list only drops what has been gone for two days
