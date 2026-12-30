@@ -1,3 +1,4 @@
+import { sites } from "@/config/sites";
 import { XMLParser } from "fast-xml-parser";
 import pool from "@/lib/db";
 import { US_STATES } from "@/lib/cj-places";
@@ -167,6 +168,14 @@ export async function tourLink(site: string, state: string, city: string, citySl
   return u.toString();
 }
 
+type CouponRow = { advertiser: string; title: string; code: string | null; url: string; ends_at: string | Date | null };
+export function couponBox(rows: CouponRow[]): string {
+  if (!rows.length) return "";
+  const e = (x: string) => x.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+  const until = (d: string | Date) => new Date(d).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
+  return `<aside class="pr-offer noskim"><b>Active now</b><ul>${rows.map((r) => `<li><b>${e(r.advertiser)}:</b> ${e(r.title)}${r.code ? ` Code: <b>${e(r.code)}</b>.` : ""}${r.ends_at ? ` Ends ${until(r.ends_at)}.` : ""} <a href="${e(r.url)}" target="_blank" rel="sponsored nofollow noopener" data-track="partner_offer">Use this offer</a></li>`).join("")}</ul></aside>`;
+}
+
 /**
  * Plain links to a partner's own site inside a story (citypass.com, getyourguide.com) become the paper's approved
  * CJ link to that same page, tagged site_guide_article and marked as sponsored. On a paper with no CJ property,
@@ -185,6 +194,17 @@ export async function partnerHrefs(html: string, site: string): Promise<string> 
       const { rows } = await pool.query(`SELECT url FROM cj_offers WHERE pid = $1 AND kind = 'link' AND advertiser ~* $2 AND (ends_at IS NULL OR ends_at > now()) AND seen_at > now() - interval '4 days' ORDER BY id LIMIT 1`, [rule.pid, adv]);
       if (rows[0]) base[adv] = rows[0].url;
     }
+  }
+  // <p class="live-coupons" data-city="Tampa"></p>: codes and offers the partners have running now; nothing when there are none
+  const spot = html.match(/<p class="live-coupons" data-city="([^"<>]+)"><\/p>/);
+  if (spot) {
+    let box = "";
+    if (on) {
+      const state = sites[site]?.state || "";
+      const { rows } = await pool.query(`SELECT advertiser, title, code, url, ends_at FROM cj_offers WHERE pid = $1 AND kind = 'offer' AND advertiser ~* $2 AND (starts_at IS NULL OR starts_at <= now()) AND (ends_at IS NULL OR ends_at > now()) AND seen_at > now() - interval '4 days' ORDER BY (code IS NOT NULL) DESC, ends_at ASC NULLS LAST LIMIT 20`, [rule.pid, PARTNER_SITES.map(([, adv]) => adv).join("|")]);
+      box = couponBox((rows as CouponRow[]).filter((r) => fitsPlace(r.title, spot[1], state) && !rule.hide?.some((h) => r.advertiser.toLowerCase().includes(h.toLowerCase()))).slice(0, 4).map((r) => ({ ...r, url: withSid(r.url, site, "guide", "coupon") })));
+    }
+    html = html.split(spot[0]).join(box);
   }
   return html.replace(/<a\s+href="(https:\/\/[^"]+)"[^>]*>/gi, (m, href: string) => {
     let to: URL; try { to = new URL(href.replace(/&amp;/g, "&")); } catch { return m; }
