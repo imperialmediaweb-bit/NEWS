@@ -39,7 +39,7 @@ const FAQS: Array<[string, string]> = [
 export default async function CouponsPage() {
   const site = siteFromHeaders(), d = dealsFor(site.slug), m = mockupOf(site.slug), url = `https://${site.domain}/coupons`;
   const date = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
-  const [{ cards, ride, paid }, votes] = await Promise.all([liveCards(site), wishes(site.slug).catch(() => ({} as Record<string, number>))]);
+  const [{ cards, ride, stores, paid }, votes] = await Promise.all([liveCards(site), wishes(site.slug).catch(() => ({} as Record<string, number>))]);
   const today = cards.length ? cards[Math.floor(Date.parse(date) / 86400000) % cards.length] : null, free = FREE_DAYS.filter((x) => x >= date);
   const data = [
     { "@context": "https://schema.org", "@type": "WebApplication", name: "Fake coupon check", url, applicationCategory: "FinanceApplication", operatingSystem: "Any", offers: { "@type": "Offer", price: 0, priceCurrency: "USD" }, publisher: { "@type": "NewsMediaOrganization", name: site.name, url: `https://${site.domain}` } },
@@ -55,7 +55,7 @@ export default async function CouponsPage() {
           <div>
             <h1>Deals &amp; Coupons</h1>
             <p>Coupons that come from the store itself, discounts that run all year, and a quick check for the offer you saw on Facebook or got by text.</p>
-            {paid && <small>Some links are affiliate links: {site.name} may earn a commission if you buy through them, at no extra cost to you.</small>}
+            {(paid || stores.length > 0) && <small>Some links are affiliate links: {site.name} may earn a commission if you buy through them, at no extra cost to you.</small>}
           </div>
           <FakeCheck />
         </div></section>
@@ -68,6 +68,12 @@ export default async function CouponsPage() {
           {ride && <p className="fd-own"><b>Need a ride to the airport?</b> Carmel runs cars and minivans in New York, New Jersey, Connecticut and Pennsylvania. <a href={ride} rel="sponsored nofollow noopener" target="_blank" data-track="partner_offer">See Carmel’s prices</a> (affiliate link)</p>}
           {d && <p className="fd-own"><b>Buying tickets?</b> <a href="/deals">{d.title}</a> compares gate, online and pass prices.</p>}
         </section>
+
+        {stores.length > 0 && <section id="stores" className="fd-w">
+          <h2>Partner stores</h2>
+          <p className="fd-sub">These stores accepted {site.name} as a partner. The links are affiliate links: we may earn a commission, and you pay the same price. A code shows above when a store sends us one.</p>
+          <ul className="cp-stores">{stores.map((x) => <li key={x.name}><a href={x.href} target="_blank" rel="sponsored nofollow noopener" data-track="partner_offer">{x.name}</a><p>{x.what}</p><small>{x.group}</small></li>)}</ul>
+        </section>}
 
         <section id="play" className="fd-w">
           <h2>Real or fake? Five offers to judge</h2>

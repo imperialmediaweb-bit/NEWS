@@ -17,5 +17,11 @@
 .cp-fakes .no{text-decoration:line-through;text-decoration-color:#9c2a18;text-decoration-thickness:2px;font-weight:700}
 .cp-calc{display:grid;grid-template-columns:1fr 1.05fr;gap:44px;align-items:center}
 .cp-calc .fd-calc{border:1.5px solid var(--line)}
+.cp-stores{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.cp-stores li{position:relative;border:1.5px solid var(--line);border-radius:12px;padding:16px 18px}
+.cp-stores li:hover{border-color:var(--ink)}
+.cp-stores a{font-size:20px;font-weight:700;color:var(--ink)}
+.cp-stores a::after{content:"";position:absolute;inset:0}
+.cp-stores p{margin:4px 0 8px}.cp-stores small{font-size:15px;color:#4a6066}
 .cp-steps{margin:16px 0 0;padding-left:22px;list-style:decimal;max-width:70ch}.cp-steps li{margin:8px 0}
 @media(max-width:820px){.cp-year li,.cp-fakes li,.cp-calc{grid-template-columns:minmax(0,1fr)}.cp-calc{gap:20px}}

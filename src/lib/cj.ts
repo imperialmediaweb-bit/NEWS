@@ -3,6 +3,7 @@ import { XMLParser } from "fast-xml-parser";
 import pool from "@/lib/db";
 import { US_STATES } from "@/lib/cj-places";
 import { CJ_PIDS } from "@/config/cj-pids";
+import { STORES, storeOf } from "@/config/stores";
 import { CARMEL_STATES, PAGE_PROGRAMS, affiliatePids, affiliateRule, programOf, type Program } from "@/config/affiliates";
 
 /**
@@ -15,7 +16,7 @@ const PER_PAGE = 100, MAX_PAGES = 15;
 
 export type CjLink = {
   id: string; advertiser: string; category: string; kind: "offer" | "link"; title: string; code: string | null;
-  url: string; starts: string | null; ends: string | null; program: Program | null;
+  url: string; starts: string | null; ends: string | null; program: Program | "store" | null; dest: string;
 };
 
 const clean = (v: unknown) => {
@@ -53,11 +54,18 @@ export function parseLinks(xml: string): { total: number; count: number; links: 
     const code = clean(o["coupon-code"]) || null, category = clean(o.category);
     return [{
       id: clean(o["link-id"]), advertiser, category, kind: code || PROMO.test(clean(o["promotion-type"])) ? "offer" : "link",
-      title: (about.length >= 15 && about.length <= 160 ? about : name).slice(0, 200), code, url, starts, ends, program: programOf(advertiser),
+      title: (about.length >= 15 && about.length <= 160 ? about : name).slice(0, 200), code, url, starts, ends, program: programOf(advertiser), dest: clean(o.destination),
     }];
   });
   return { total: Number(root?.["@total-matched"]) || 0, count: found.length, links };
 }
+
+/** How surely a link opens the store's front page. */
+const plain = (l: CjLink) => {
+  let front = false;
+  try { const u = new URL(l.dest); front = u.pathname.length < 2; } catch { /* no readable destination */ }
+  return (front ? 4 : 0) + (/home ?page|general|evergreen|main site/i.test(l.title) ? 2 : 0) + (l.kind === "link" ? 1 : 0);
+};
 
 let ready: Promise<unknown> | null = null;
 const schema = () => (ready ??= pool.query(`CREATE TABLE IF NOT EXISTS cj_offers (
@@ -81,7 +89,12 @@ async function importPid(pid: string, token: string) {
     if (!r.count || read >= total) { complete = true; break; }
     await new Promise((ok) => setTimeout(ok, 2600)); // CJ allows 25 calls a minute
   }
-  const found = Array.from(all.values()), list = found.flatMap((l) => (l.program ? [l] : l.kind === "offer" ? [{ ...l, program: "other" as Program }] : []));
+  const found = Array.from(all.values()), list = found.flatMap((l) => (l.program ? [l] : l.kind === "offer" ? [{ ...l, program: "other" as Program }] : [])).filter((l) => !(l.kind === "offer" && storeOf(l.advertiser)?.noOffers));
+  // each known store also gets its plainest link, for the list of partner stores
+  for (const st of STORES) {
+    const best = found.filter((l) => !l.code && !l.ends && storeOf(l.advertiser) === st).sort((a, b) => plain(b) - plain(a) || a.title.length - b.title.length)[0];
+    if (best) list.push({ ...best, id: `s${best.id}`, kind: "link", program: "store" });
+  }
   // nothing is removed unless CJ answered; a cut-off list only drops what has been gone for two days
   const c = await pool.connect();
   try {
@@ -100,7 +113,15 @@ async function importPid(pid: string, token: string) {
   return { pid, matched: total, kept: list.length, complete, approved };
 }
 
+let running = false;
+/** One at a time: two at once would pass CJ's limit of 25 calls a minute. */
 export async function importCj() {
+  if (running) return { ok: false as const, error: "an import is already running" };
+  running = true;
+  try { return await importAll(); } finally { running = false; }
+}
+
+async function importAll() {
   const token = process.env.CJ_TOKEN?.trim();
   if (!token) return { ok: false as const, error: "CJ_TOKEN is not set on this service" };
   await schema();
@@ -201,6 +222,31 @@ export async function tourLink(site: string, state: string, city: string, citySl
   const to = new URL("https://www.getyourguide.com/s/"); to.searchParams.set("q", `${city}, ${state}`);
   u.searchParams.set("url", to.toString());
   return u.toString();
+}
+
+/** The partner stores of a paper that CJ lists as joined, in the order of src/config/stores.ts. */
+export async function partnerStores(site: string) {
+  const rule = affiliateRule(site, "");
+  if (!rule.on || !rule.pid) return [];
+  await schema();
+  const { rows } = await pool.query(`SELECT advertiser, url FROM cj_offers WHERE pid = $1 AND program = 'store' AND seen_at > now() - interval '4 days' ORDER BY id`, [rule.pid]);
+  return STORES.flatMap((s) => { const r = rows.find((x) => storeOf(x.advertiser) === s); return r ? [{ name: s.name, group: s.group, what: s.what, href: withSid(r.url, site, "deals", "store") }] : []; });
+}
+
+/** What CJ sends for one paper, title by title, to read before it shows. Nothing is saved. */
+export async function lookPid(pid: string, who: string) {
+  const token = process.env.CJ_TOKEN?.trim(), out: string[] = [];
+  if (!token) return { ok: false as const, error: "CJ_TOKEN is not set on this service" };
+  for (let page = 1; page <= 6; page++) {
+    const q = new URLSearchParams({ "website-id": pid, "advertiser-ids": "joined", "link-type": "Text Link", "records-per-page": String(PER_PAGE), "page-number": String(page) });
+    const res = await fetch(`${API}?${q}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal: AbortSignal.timeout(30000) });
+    if (!res.ok) throw new Error(`CJ ${res.status}`);
+    const r = parseLinks(await res.text());
+    r.links.filter((l) => l.advertiser.toLowerCase().includes(who.toLowerCase())).forEach((l) => out.push(`${l.advertiser} | ${l.kind} | ${l.title.slice(0, 110)} | ${l.code || ""} | ${l.ends?.slice(0, 10) || ""} | ${l.dest.slice(0, 80)} | ${plain(l)}`));
+    if (!r.count || page * PER_PAGE >= r.total) break;
+    await new Promise((ok) => setTimeout(ok, 2600));
+  }
+  return { ok: true as const, out };
 }
 
 /** Carmel's plain link, only on the papers of the states it serves. */
