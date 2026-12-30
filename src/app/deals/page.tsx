@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import "./deals.css";
+import "../worth-it/worth-it.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Calc from "./Calc";
 import Areas from "./Areas";
+import Votes from "./Votes";
 import { generateContent } from "@/data/generate-content";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { mockupOf } from "@/config/design-cfg";
@@ -114,7 +116,7 @@ export default async function DealsPage() {
           {nCodes ? <>
             <p className="fd-sub">Codes and offers our partners are running today, by type. An offer disappears when it ends.</p>
             {codes.map(([g, x]) => <div key={g} className="fd-group"><h3>{g}</h3><ul>{x.map((o) => (
-              <li key={o.id}><div><b>{o.advertiser}</b><p>{o.title}</p>{o.ends_at && <small>Ends {day(o.ends_at)}</small>}</div>
+              <li key={o.id}><div><b>{o.advertiser}</b><p>{o.title}</p>{o.ends_at && <small>Ends {day(o.ends_at)}</small>}<Votes id={o.id} worked={o.worked} failed={o.failed} last={o.last_ok ? day(o.last_ok) : null} /></div>
                 <div className="fd-go">{o.code && <code>{o.code}</code>}<a href={o.url} target="_blank" rel="sponsored nofollow noopener" data-track="partner_offer">Use this offer</a></div></li>
             ))}</ul></div>)}
           </> : <p className="fd-none"><b>No partner has a code running today.</b> We ask them every 6 hours. A code appears here only while it is live, so you never try an expired one from this page.</p>}

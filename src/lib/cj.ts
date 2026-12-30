@@ -222,15 +222,17 @@ const GROUPS: Array<[string, RegExp]> = [
   ["Food and drink", /food|drink|restaurant|grocer|wine|gourmet/i], ["Home and garden", /home|garden|furniture|appliance|tool|pet/i], ["Health and beauty", /health|beauty|wellness|cosmetic|vitamin|vision/i],
   ["Clothing and shoes", /cloth|apparel|shoe|accessor|jewel|fashion/i], ["Tech and phones", /computer|electronic|software|phone|telecom|internet|web/i],
 ];
-export type StateOffer = Omit<PartnerOffer, "worked" | "failed">;
+export type StateOffer = PartnerOffer & { last_ok: string | null };
 /** Every code and offer live now from every approved partner of the paper, by type; codes first, then what ends soonest. */
 export async function stateOffers(o: { site: string; state: string; city: string }): Promise<Array<[string, StateOffer[]]>> {
   const rule = affiliateRule(o.site, "");
   if (!rule.on || !rule.pid) return [];
   await schema();
   const { rows } = await pool.query(
-    `SELECT id, advertiser, category, title, code, url, ends_at, program FROM cj_offers WHERE pid = $1 AND kind = 'offer' AND (starts_at IS NULL OR starts_at <= now()) AND (ends_at IS NULL OR ends_at > now()) AND seen_at > now() - interval '4 days'
-      ORDER BY (code IS NOT NULL) DESC, ends_at ASC NULLS LAST, id LIMIT 400`, [rule.pid]);
+    `SELECT id, advertiser, category, title, code, url, ends_at, program, coalesce(v.worked, 0)::int AS worked, coalesce(v.failed, 0)::int AS failed, v.last_ok FROM cj_offers
+       LEFT JOIN (SELECT offer_id, count(*) FILTER (WHERE worked) AS worked, count(*) FILTER (WHERE NOT worked) AS failed, max(at) FILTER (WHERE worked) AS last_ok FROM cj_votes WHERE at > now() - interval '30 days' GROUP BY 1) v ON v.offer_id = id
+      WHERE pid = $1 AND kind = 'offer' AND (starts_at IS NULL OR starts_at <= now()) AND (ends_at IS NULL OR ends_at > now()) AND seen_at > now() - interval '4 days'
+      ORDER BY (coalesce(v.failed, 0) >= 3 AND coalesce(v.failed, 0) > coalesce(v.worked, 0)), (code IS NOT NULL) DESC, ends_at ASC NULLS LAST, id LIMIT 400`, [rule.pid]);
   const n: Record<string, number> = {}, by = new Map<string, StateOffer[]>();
   for (const r of rows as Array<StateOffer & { category: string }>) {
     if (!fitsPlace(r.title, o.city, o.state) || rule.hide?.some((h) => r.advertiser.toLowerCase().includes(h.toLowerCase())) || (n[r.advertiser] = (n[r.advertiser] || 0) + 1) > 3) continue;
@@ -248,6 +250,24 @@ export async function partnerLink(to: string, site: string, page: string): Promi
 }
 
 /** One vote per reader and offer; the reader is a one-way hash, never an address. */
+/** "Which store should we ask for coupons?": fixed names only, one vote a visitor for each store. */
+export const WISH = ["Walmart", "Target", "Best Buy", "The Home Depot", "Lowe's", "Macy's", "Kohl's", "Old Navy", "Nike", "Chewy", "Sephora", "Wayfair"];
+let wishReady = false;
+async function wishSchema() {
+  if (wishReady) return;
+  await pool.query(`CREATE TABLE IF NOT EXISTS coupon_wishes (site_slug VARCHAR(60) NOT NULL, store VARCHAR(40) NOT NULL, voter VARCHAR(64) NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (site_slug, store, voter))`);
+  wishReady = true;
+}
+export async function wish(site: string, store: string, voter: string) {
+  await wishSchema();
+  await pool.query(`INSERT INTO coupon_wishes (site_slug, store, voter) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, [site, store, voter]);
+}
+export async function wishes(site: string): Promise<Record<string, number>> {
+  await wishSchema();
+  const { rows } = await pool.query(`SELECT store, count(*)::int AS n FROM coupon_wishes WHERE site_slug = $1 GROUP BY 1`, [site]);
+  return Object.fromEntries(rows.map((r) => [r.store, r.n]));
+}
+
 export async function voteOffer(id: string, voter: string, worked: boolean) {
   await schema();
   await pool.query(`INSERT INTO cj_votes (offer_id, voter, worked) SELECT $1::text, $2::text, $3::boolean WHERE EXISTS (SELECT 1 FROM cj_offers WHERE id = $1::text) ON CONFLICT (offer_id, voter) DO UPDATE SET worked = EXCLUDED.worked, at = now()`, [id, voter, worked]);
