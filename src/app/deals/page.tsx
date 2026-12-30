@@ -22,9 +22,9 @@ const list = (x: string[]) => (x.length < 2 ? x.join("") : `${x.slice(0, -1).joi
 export async function generateMetadata(): Promise<Metadata> {
   const site = siteFromHeaders(), d = dealsFor(site.slug);
   if (!d) return {};
-  const top = ranked(d)[0], title = `${site.state} Ticket Deals and Coupons, Checked and Ranked`, url = `https://${site.domain}/deals`;
-  const description = `${top.name} for ${usd(top.now)} instead of ${usd(top.was || top.now)}. See which ${site.state} tickets and coupons really save money, and which discounts do not exist.`;
-  return { title: { absolute: title }, description, alternates: { canonical: url }, openGraph: { title, description, url, images: [top.img] } };
+  const top = ranked(d)[0], title = d.title, url = `https://${site.domain}/deals`;
+  const description = `Compare gate, online and pass prices, resident and military discounts, and coupons live now. Top saving: ${top.name.split(",")[0]}, ${usd(top.now)}.`;
+  return { title: { absolute: title }, description, alternates: { canonical: url }, openGraph: { title, description, url, images: [top.img] }, twitter: { card: "summary_large_image", title, description, images: [top.img] } };
 }
 
 export default async function DealsPage() {
@@ -36,11 +36,12 @@ export default async function DealsPage() {
     stateOffers({ site: site.slug, state: site.state, city: d.codes.city }).catch(() => []),
     liveDeals(site.slug, { limit: 60 }).catch(() => []),
   ]);
+  const partnerLinks = Object.fromEntries(tickets.map((t) => [t.url, Object.fromEntries(hrefs)[t.id]]));
   const links = Object.fromEntries(hrefs), paid = codes.length > 0 || hrefs.some(([, l]) => l.rel.startsWith("sponsored"));
   const groupOf = (c: string) => catBySlug(c)?.group || "More businesses";
   const localBy = [...Array.from(new Set(DIR_CATEGORIES.map((c) => c.group as string))), "More businesses"].map((g) => [g, local.filter((x) => groupOf(x.category) === g)] as const).filter(([, x]) => x.length);
   const nCodes = codes.reduce((n, [, x]) => n + x.length, 0), price = usd(PRODUCTS.deal.cents / 100);
-  const answer = `The biggest ${site.state} ticket saving we found is ${top.name}: ${usd(top.now)} per adult instead of ${usd(top.was || top.now)}, ${top.upTo ? "up to " : ""}${pct(top)}% less.`;
+  const answer = `The biggest ${site.state} ticket saving we found is ${top.name}: ${usd(top.now)} per adult instead of ${usd(top.was || top.now)} at the gate, ${top.upTo ? "up to " : ""}${pct(top)}% less.`;
   const data = [
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [["Home", `https://${site.domain}`], ["Deals and coupons", url]].map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) },
     { "@context": "https://schema.org", "@type": "ItemList", name: `${site.state} tickets ranked by saving`, itemListElement: tickets.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: `${t.name}: ${t.from ? "from " : ""}${usd(t.now)}`, url: `${url}#${t.id}` })) },
@@ -54,7 +55,7 @@ export default async function DealsPage() {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
         <section className="fd-hero"><div className="fd-w">
           <div>
-            <h1>{site.state} deals that really save money</h1>
+            <h1>{d.title}</h1>
             <p>{answer}</p>
             <small>Prices checked {d.checked}.{paid && ` Some links are affiliate links: ${site.name} may earn a commission if you buy through them, at no extra cost to you.`}</small>
           </div>
@@ -62,12 +63,12 @@ export default async function DealsPage() {
         </div></section>
 
         <nav className="fd-w fd-jump" aria-label="On this page">
-          <a href="#tickets">Tickets</a><a href="#codes">Coupon codes</a><a href="#local">Local businesses</a>{d.myths && <a href="#myths">What does not exist</a>}<a href="#questions">Questions</a>
+          <a href="#tickets">Tickets</a><a href="#prices">Prices compared</a><a href="#who">Resident and military</a><a href="#codes">Coupon codes</a><a href="#local">Local businesses</a>{d.myths && <a href="#myths">What does not exist</a>}<a href="#questions">Questions</a>
         </nav>
 
         <section id="tickets" className="fd-w">
           <h2>Tickets, biggest saving first</h2>
-          <p className="fd-sub">Adult prices before tax. The crossed-out price is the box office or gate price the seller lists, so check the park&rsquo;s own site for a sale on your date. Commissions play no part in the order.</p>
+          <p className="fd-sub">Adult prices before tax. The crossed-out price is the box office or gate price the seller lists, so compare it with the park&rsquo;s own online price in the <a href="#prices">table below</a>. Commissions play no part in the order.</p>
           <Areas all={`All ${site.state}`} areas={d.areas}>
             <ol className="fd-list">{tickets.map((t) => (
               <li key={t.id} id={t.id} className={`fd-deal ${t.areas.map((a) => `a${a}`).join(" ")}`}>
@@ -87,6 +88,25 @@ export default async function DealsPage() {
               </li>
             ))}</ol>
           </Areas>
+        </section>
+
+        <section id="prices" className="fd-w">
+          <h2>Gate, online or pass: one-day prices</h2>
+          <p className="fd-sub">{d.prices.note} Read on {d.checked}.</p>
+          <div className="fd-table"><table>
+            <thead><tr><th scope="col">Park</th><th scope="col">At the gate</th><th scope="col">Its own site</th><th scope="col">{d.prices.partner}</th><th scope="col">Cheapest</th></tr></thead>
+            <tbody>{d.prices.rows.map((r) => { const l = r.partner[1] ? partnerLinks[r.partner[1]] : null; return (
+              <tr key={r.name}><th scope="row">{r.name}</th><td data-l="At the gate">{r.gate}</td>
+                <td data-l="Its own site"><a href={r.own[1]} target="_blank" rel="nofollow noopener">{r.own[0]}</a></td>
+                <td data-l={d.prices.partner}>{l ? <a href={l.href} target="_blank" rel={l.rel} data-track="partner_offer">{r.partner[0]}</a> : r.partner[0]}</td>
+                <td data-l="Cheapest">{r.best}</td></tr>); })}</tbody>
+          </table></div>
+        </section>
+
+        <section id="who" className="fd-w">
+          <h2>{d.who.title}</h2>
+          <p className="fd-sub">{d.who.intro}</p>
+          <ul className="fd-who">{d.who.rows.map((r) => <li key={r.who + r.place}><b>{r.who}</b><p>{r.place}: {r.offer} <a href={r.source} target="_blank" rel="nofollow noopener">Official page</a></p></li>)}</ul>
         </section>
 
         <section id="codes" className="fd-w">

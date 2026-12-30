@@ -4,6 +4,7 @@ import type { CityWeather } from "@/lib/local-data";
 import PreviewLinks from "../live/PreviewLinks";
 import { mockupOf } from "@/config/design-cfg";
 import { publishedGuides } from "@/lib/city-guides";
+import { dealsFor } from "@/lib/deals";
 import { TZ, WxIcon } from "../live/shared";
 
 /**
@@ -87,8 +88,8 @@ export function TabTopBar({ site, capital }: { site: SiteConfig; capital?: CityW
 export function TabHeader({ site, MobileMenu, active }: { site: SiteConfig; MobileMenu: React.ComponentType<{ nav: Array<[string, string]> }>; active?: string }) {
   const logo = `/logos/${site.slug}.svg`;
   const t = tabOf(site);
-  const guide = publishedGuides(site.slug)[0];
-  const nav: Array<[string, string]> = guide ? [...TNAV, ["City Guide", guide.href]] : TNAV;
+  const guide = publishedGuides(site.slug)[0], deals = !!dealsFor(site.slug);
+  const nav: Array<[string, string]> = [...TNAV, ...(guide ? [["City Guide", guide.href] as [string, string]] : []), ...(deals ? [["Deals", "/deals"] as [string, string]] : [])];
   return (
     <header className="border-b-4 border-[var(--tb-ink)] bg-white">
       <div className="flex items-center justify-between px-2 py-1 md:hidden">
@@ -107,7 +108,7 @@ export function TabHeader({ site, MobileMenu, active }: { site: SiteConfig; Mobi
         </a>
         <span className="h-20 w-[3px] bg-[var(--tb-gold)]" aria-hidden />
         <nav className="flex-1">
-          <ul className={`${cond.className} flex items-center justify-between whitespace-nowrap font-extrabold italic text-[#111] ${guide ? "gap-2 text-[17px] lg:gap-3 lg:text-[21px] xl:gap-4 xl:text-[26px]" : "gap-4 text-[26px]"}`}>
+          <ul className={`${cond.className} flex items-center justify-between whitespace-nowrap font-extrabold italic text-[#111] ${guide && deals ? "gap-1.5 text-[15.5px] lg:gap-2.5 lg:text-[19px] xl:gap-4 xl:text-[24px]" : guide ? "gap-2 text-[17px] lg:gap-3 lg:text-[21px] xl:gap-4 xl:text-[26px]" : "gap-4 text-[26px]"}`}>
             {nav.map(([l, h]) => {
               const on = active && h === `/${active}`;
               return (

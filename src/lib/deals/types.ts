@@ -32,6 +32,12 @@ export type StateDeals = {
   tickets: Ticket[];
   /** passes against single tickets, for places with a pass */
   calc?: { question: string; places: Array<[string, number]>; passes: Pass[]; start: number[] };
+  /** page title and h1, written around what readers search for */
+  title: string;
+  /** one row per park: name, gate price, the park's own site (price, url), a partner (price, url), where it is cheapest */
+  prices: { partner: string; rows: Array<{ name: string; gate: string; own: [string, string]; partner: [string, string?]; best: string }>; note: string };
+  /** resident, military and other discounts, each from the park's own page */
+  who: { title: string; intro: string; rows: Array<{ who: string; place: string; offer: string; source: string }> };
   /** the area whose partner codes are shown */
   codes: { city: string; citySlug: string };
   myths?: { who: string; source: string; items: Array<[string, string]> };
