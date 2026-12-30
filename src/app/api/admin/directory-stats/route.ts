@@ -30,5 +30,19 @@ export async function GET(req: NextRequest) {
       : host ? `Other: ${host}` : "Direct (typed, bookmarks, emails)";
     from[k] = (from[k] || 0) + 1;
   }
-  return NextResponse.json({ totals, perSite7d: perSite, from30d: Object.entries(from).sort((a, b) => b[1] - a[1]), recent });
+  // how they reached the form (30 days): counts only, no names or addresses
+  const many = async (sql: string) => (await pool.query(sql).catch((e) => ({ rows: [{ error: String(e).slice(0, 120) }] }))).rows;
+  const C = `business_claims c JOIN businesses b ON b.id = c.business_id WHERE c.created_at > now() - interval '30 days'`;
+  const how = {
+    kind: await many(`SELECT CASE WHEN b.source = 'owner' THEN 'new page' ELSE 'claimed a page we had' END AS k, COUNT(*)::int n, COUNT(*) FILTER (WHERE c.status = 'applied')::int live, COUNT(*) FILTER (WHERE c.status = 'rejected')::int rejected, COUNT(*) FILTER (WHERE c.status = 'pending')::int waiting FROM ${C} GROUP BY 1 ORDER BY 2 DESC`),
+    heard: await many(`SELECT COALESCE(substring(c.source_info from '"heard":"([^"]+)"'), '(no answer)') AS k, COUNT(*)::int n FROM ${C} GROUP BY 1 ORDER BY 2 DESC`),
+    landing: await many(`SELECT COALESCE(regexp_replace(regexp_replace(substring(c.source_info from '"landing":"([^"]+)"'), '^https?://[^/]+', ''), '[?#].*$', ''), '(unknown)') AS k, COUNT(*)::int n FROM ${C} GROUP BY 1 ORDER BY 2 DESC LIMIT 25`),
+    utm: await many(`SELECT substring(c.source_info from 'utm_source=([A-Za-z0-9_.-]+)') AS k, COUNT(*)::int n FROM ${C} AND c.source_info LIKE '%utm_source=%' GROUP BY 1 ORDER BY 2 DESC LIMIT 12`),
+    senders: await many(`WITH s AS (SELECT lower(c.email) e, COUNT(*)::int n FROM ${C} GROUP BY 1) SELECT CASE WHEN n = 1 THEN '1' WHEN n < 4 THEN '2-3' WHEN n < 10 THEN '4-9' ELSE '10+' END AS businesses_each, COUNT(*)::int senders, SUM(n)::int listings FROM s GROUP BY 1 ORDER BY 1`),
+    sameNetwork: await many(`WITH s AS (SELECT c.ip_hash, COUNT(*)::int n, COUNT(DISTINCT c.site_slug)::int papers FROM ${C} AND c.ip_hash IS NOT NULL GROUP BY 1) SELECT COUNT(*) FILTER (WHERE n >= 4)::int networks_4plus, COALESCE(SUM(n) FILTER (WHERE n >= 4), 0)::int their_listings, COALESCE(MAX(n), 0)::int biggest FROM s`),
+    emailKind: await many(`SELECT CASE WHEN b.website IS NOT NULL AND position(split_part(lower(c.email), '@', 2) in lower(b.website)) > 0 THEN 'same domain as the business website' WHEN lower(c.email) ~ '@(gmail|yahoo|hotmail|outlook|aol|icloud|proton|live|msn|comcast|att)\\.' THEN 'free mailbox' ELSE 'another company domain' END AS k, COUNT(*)::int n FROM ${C} GROUP BY 1 ORDER BY 2 DESC`),
+    invited: await many(`SELECT COUNT(*)::int sent, COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM business_claims c WHERE c.business_id = i.business_id AND c.created_at > i.sent_at))::int then_claimed FROM business_invites i WHERE sent_at > now() - interval '30 days'`),
+    ourArticles: await many(`SELECT COUNT(*)::int n FROM ${C} AND c.source_info ~ '/guides/'`),
+  };
+  return NextResponse.json({ how, totals, perSite7d: perSite, from30d: Object.entries(from).sort((a, b) => b[1] - a[1]), recent });
 }
