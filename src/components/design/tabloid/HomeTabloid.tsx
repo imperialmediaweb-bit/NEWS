@@ -203,7 +203,7 @@ export default function HomeTabloid({
           )}
           <div className="border border-[#d9d9d9] p-5">
             <THead>Your county</THead>
-            <p className="mb-3 text-[15px] italic text-[#555]">Local news, alerts and updates for your county — all {counties.length} of Florida&apos;s.</p>
+            <p className="mb-3 text-[15px] italic text-[#555]">Local news, alerts and updates for your county — all {counties.length} of {site.state}&apos;s.</p>
             <CountySearch state={site.state} counties={counties} popular={popularCounties} />
           </div>
         </section>

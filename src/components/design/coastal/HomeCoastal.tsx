@@ -192,7 +192,7 @@ export default function HomeCoastal({
           )}
           <div className={`${card} p-5`}>
             <CHead>Your county</CHead>
-            <p className={`${crimson.className} -mt-3 mb-3 text-[15px] italic text-[#5b6b76]`}>News, alerts and resources for your island community.</p>
+            <p className={`${crimson.className} -mt-3 mb-3 text-[15px] italic text-[#5b6b76]`}>News, alerts and resources for your {site.state === "Hawaii" ? "island community" : `${site.state} county`}.</p>
             <CountySearch state={site.state} counties={counties} popular={popularOf(site.state, ["Honolulu", "Hawaii", "Maui", "Kauai"]).filter((x) => counties.includes(x))} />
           </div>
           {weather.length > 0 && (
