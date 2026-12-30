@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { aState } from "@/lib/seo-text";
 
 /** "Your county": every county of the state, filterable, each linking to its news. */
 export default function CountySearch({ state, counties, popular }: { state: string; counties: string[]; popular: string[] }) {
@@ -15,7 +16,7 @@ export default function CountySearch({ state, counties, popular }: { state: stri
 
   return (
     <div>
-      <label className="sr-only" htmlFor="county-q">Search a {state} county</label>
+      <label className="sr-only" htmlFor="county-q">Search {aState(state)} county</label>
       <input
         id="county-q"
         value={q}
