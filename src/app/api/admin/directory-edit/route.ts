@@ -148,6 +148,13 @@ export async function GET(req: NextRequest) {
     const v = p.get(f);
     if (v !== null) { vals.push(v.slice(0, 300) || null); sets.push(`${f} = $${vals.length}`); }
   }
+  // city: a town typed wrong on the form (a zip code, a whole address)
+  const town = (p.get("city") || "").trim().slice(0, 120);
+  if (town) {
+    const { slugOf } = await import("@/lib/topic-page");
+    vals.push(town); sets.push(`city = $${vals.length}`);
+    vals.push(slugOf(town)); sets.push(`city_slug = $${vals.length}`);
+  }
   // a new page address (e.g. after a rename): lowercase words, not used by another listing on the site
   const newSlug = p.get("slug");
   if (newSlug !== null) {
@@ -194,7 +201,7 @@ export async function GET(req: NextRequest) {
   const { rows } = await pool.query(`UPDATE businesses SET ${sets.join(", ")}, updated_at = now() WHERE id = $1 RETURNING id, name, slug, city, website, phone`, vals);
   // the owner's request still waiting for approval gets the same correction, or approving it would bring the old text back
   const fix: Record<string, string> = {};
-  for (const f of ["name", "category", "address", "zip", "phone", "website", "hours", "description", "facebook", "instagram", "photo_url"]) { const v = p.get(f); if (v) fix[f] = v.slice(0, f === "description" ? 2000 : 300); }
+  for (const f of ["name", "category", "city", "address", "zip", "phone", "website", "hours", "description", "facebook", "instagram", "photo_url"]) { const v = p.get(f); if (v) fix[f] = v.slice(0, f === "description" ? 2000 : 300); }
   const { rows: waiting } = Object.keys(fix).length
     ? await pool.query(`UPDATE business_claims SET data = data || $2::jsonb WHERE business_id = $1 AND status = 'pending' RETURNING id, created_at`, [id, JSON.stringify(fix)]) : { rows: [] };
   return NextResponse.json({ updated: rows[0] || null, waiting });
