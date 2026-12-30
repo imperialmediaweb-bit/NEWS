@@ -197,7 +197,7 @@ export default function HomeCoastal({
           </div>
           {weather.length > 0 && (
             <div id="weather" className={`${card} scroll-mt-4 p-5`}>
-              <CHead>Weather across the islands</CHead>
+              <CHead>Weather across {site.state === "Hawaii" ? "the islands" : site.state}</CHead>
               <ul>
                 {weather.map((w) => (
                   <li key={w.city} className="flex items-center gap-3 border-b border-[#e4edf1] py-1.5 text-[15px]">
