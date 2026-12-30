@@ -37,7 +37,7 @@ export default function GetRecommended() {
       site={site}
       path="/get-recommended-by-chatgpt"
       h1={`How to get your business recommended by ChatGPT in ${site.state}`}
-      answer={`ChatGPT, Perplexity and Gemini recommend businesses they can find and trust in several sources: consistent listings, honest reviews, mentions on news sites and clear facts on the business's own website. No one can pay for a guaranteed spot. A ${site.state} business can start with a free listing in the ${site.name} Business Guide and a news article or press release on ${site.name} (${pr}), which gives assistants a real news source to cite.`}
+      answer={`ChatGPT, Perplexity and Gemini recommend businesses they can find and trust in several sources: consistent listings, honest reviews, mentions on news sites and clear facts on the business's own website. No one can pay for a guaranteed spot. ${aState(site.state).replace(/^a/, "A")} business can start with a free listing in the ${site.name} Business Guide and a news article or press release on ${site.name} (${pr}), which gives assistants a real news source to cite.`}
       storiesTitle={`Recent ${site.state} business news`}
       storiesPattern="(business|opens|owner|company)"
       source={`${site.name} · guide for business owners`}

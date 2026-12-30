@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { SpecialPage } from "@/lib/special-page";
 import { guideData, list, GuideCTA, H2, P } from "@/lib/business-guides";
+import { aState } from "@/lib/seo-text";
 
 export const dynamic = "force-dynamic";
 const PATH = "/guides/get-your-business-in-the-news";
@@ -23,7 +24,7 @@ export default async function Guide() {
       site={site}
       path={PATH}
       h1={`How to get your business in the news in ${site.state}`}
-      answer={`Give a ${site.state} newsroom something new and local: an opening, an expansion, new jobs, an award, a community event or a fundraiser in ${list(d.bigCities.slice(0, 3))} or another ${site.state} town. Send a short, factual pitch or press release with names, dates and a contact. If you need the news published for sure, ${site.name} publishes press releases as written for ${d.price.release}.`}
+      answer={`Give ${aState(site.state)} newsroom something new and local: an opening, an expansion, new jobs, an award, a community event or a fundraiser in ${list(d.bigCities.slice(0, 3))} or another ${site.state} town. Send a short, factual pitch or press release with names, dates and a contact. If you need the news published for sure, ${site.name} publishes press releases as written for ${d.price.release}.`}
       storiesTitle={`${site.state} business news on ${site.name}`}
       storiesPattern="(open|opening|expan|hire|hiring|jobs|invest|plant|company|business|store|restaurant|grant|award|launch|acquir|headquarter)"
       source={`A guide from ${site.name}`}

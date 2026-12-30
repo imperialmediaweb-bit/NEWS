@@ -7,6 +7,7 @@ import { categoryCounts } from "@/lib/directory";
 import { PRODUCTS } from "@/lib/paid";
 import { SpecialPage } from "@/lib/special-page";
 import PaidForm from "@/components/PaidForm";
+import { aState } from "@/lib/seo-text";
 
 /**
  * Town pages for the other things people ask search engines and AI assistants
@@ -117,7 +118,7 @@ export async function CityServicePage({ kind, slug }: { kind: Kind; slug: string
       faqs={[
         [`How much does it cost to advertise in ${city} local news?`, `${p} for a sponsored story on ${site.name}, one-time; ${feat} adds 7 days on the homepage. No contract, no monthly fee.`],
         [`What is a sponsored story?`, `An article about your business in news style: an opening, a new service, an event, a milestone. It is labelled "Sponsored" so readers know it is paid, and it links to your website.`],
-        [`Is it good for Google and AI search?`, `It stays online permanently on a ${site.state} news site, is in the site's sitemap and is announced to search engines, so people searching for ${city} businesses can find it. The link is marked rel="sponsored", as Google requires for paid links.`],
+        [`Is it good for Google and AI search?`, `It stays online permanently on ${aState(site.state)} news site, is in the site's sitemap and is announced to search engines, so people searching for ${city} businesses can find it. The link is marked rel="sponsored", as Google requires for paid links.`],
         [`What can't be advertised?`, `Cannabis, vaping, drugs or supplements, crypto offers, payday loans, adult content and weapons. Casinos and 18+ venues have a separate price.`],
         [`Is there a free option?`, `Yes: a free listing in the ${site.state} business guide${listed > 0 ? `, where ${listed} ${city} businesses are already listed` : ""}.`],
       ]}

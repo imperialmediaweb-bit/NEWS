@@ -6,6 +6,7 @@ import { findImage, searchPexels } from "@/lib/pipeline/images";
 import { storeImage } from "@/lib/pipeline/image-store";
 import { citiesOf } from "@/lib/local-data";
 import { PRODUCTS } from "@/lib/paid";
+import { aState } from "@/lib/seo-text";
 
 /**
  * "Guides" section on every paper: one article a day about what people search
@@ -39,7 +40,7 @@ export const TOPICS: Topic[] = [
   T("pr-event", "release", (s, t) => `How to Promote an Event in ${t}, ${s.stateAbbr} With a Press Release`, "event releases: what, when, where, tickets, contact; when to send", "event crowd stage"),
   T("pr-template", "release", (s) => `Press Release Template for ${s.state} Businesses (Copy and Paste)`, "a copy-paste template with dateline in the state, explained line by line", "typewriter"),
   T("pr-new-hire", "release", (s) => `How to Announce a New Hire or Promotion in ${s.state}`, "personnel announcements: what to include, photo, quote, where to publish", "office handshake"),
-  T("ad-cost", "advertise", (s) => `How Much Does It Cost to Advertise in a ${s.state} Newspaper?`, "types of local news advertising and what affects price; affordable options", "newspaper advertising"),
+  T("ad-cost", "advertise", (s) => `How Much Does It Cost to Advertise in ${aState(s.state)} Newspaper?`, "types of local news advertising and what affects price; affordable options", "newspaper advertising"),
   T("ad-cheap", "advertise", (s, t) => `Cheap Ways to Advertise a Small Business in ${t}, ${s.stateAbbr}`, "free and low-cost options, then paid local news options", "small shop storefront"),
   T("ad-restaurant", "advertise", (s) => `How to Advertise a Restaurant in ${s.state}`, "openings, menus, events, local news stories, directory listing", "restaurant interior"),
   T("ad-sponsored", "advertise", (s) => `What Is Sponsored Content? A Guide for ${s.state} Businesses`, "sponsored stories explained, labelling rules, when they work", "reading news tablet"),

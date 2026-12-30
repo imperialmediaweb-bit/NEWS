@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
     // clientEdit can also set the photo the sender supplied, with its credit
     if (body.clientEdit === true && typeof body.featuredImage === "string" && /^https:\/\//.test(body.featuredImage))
       await pool.query(`UPDATE articles SET featured_image = $2, image_credit = $3 WHERE id = $1`, [f[0].id, body.featuredImage, String(body.imageCredit || "").slice(0, 200) || null]);
-    if (fixed !== f[0].content || /\*\*|(^|\s)#{1,4}\s/.test(f[0].summary || "")) await pool.query(`UPDATE articles SET content = $2, summary = $3 WHERE id = $1`, [f[0].id, fixed, mdSummary(own.replace(/<\/p>/g, "\n"), f[0].title)]);
+    if (fixed !== f[0].content || /\*\*|(^|\s)#{1,4}\s/.test(f[0].summary || "")) await pool.query(`UPDATE articles SET content = $2, summary = $3 WHERE id = $1`, [f[0].id, fixed, body.keepSummary === true ? f[0].summary : mdSummary(own.replace(/<\/p>/g, "\n"), f[0].title)]);
     return NextResponse.json({ ok: true, changed: fixed !== f[0].content });
   }
   if (!correction || String(correction).trim().length < 10) {

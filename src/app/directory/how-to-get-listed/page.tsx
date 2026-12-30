@@ -5,6 +5,7 @@ import { mockupOf } from "@/config/design-cfg";
 import { catalog, priceLabel } from "@/lib/catalog";
 import Footer from "@/components/Footer";
 import { generateContent } from "@/data/generate-content";
+import { aState } from "@/lib/seo-text";
 
 /**
  * "How do I get my business listed in the {State} business guide?" in plain questions and
@@ -15,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const site = siteFromHeaders();
   return {
     title: `How to get your business listed in the ${site.state} Business Guide (free) | ${site.name}`,
-    description: `Add or claim a ${site.state} business in the ${site.name} Business Guide for free in about two minutes: what you need, how it is checked, and what you get.`,
+    description: `Add or claim ${aState(site.state)} business in the ${site.name} Business Guide for free in about two minutes: what you need, how it is checked, and what you get.`,
     alternates: { canonical: `https://${site.domain}/directory/how-to-get-listed` },
   };
 }

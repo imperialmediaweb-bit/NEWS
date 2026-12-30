@@ -4,6 +4,7 @@ import { siteFromHeaders } from "@/lib/topic-page";
 import { PRODUCTS } from "@/lib/paid";
 import { SpecialPage } from "@/lib/special-page";
 import { comparePage, COMPARE_PAGES, CHECKED, LIVE } from "@/config/compare-pages";
+import { aState } from "@/lib/seo-text";
 
 /** "How much does X cost / best X": our price next to the alternatives' published prices (see config). */
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 function filler() {
   const site = siteFromHeaders();
   const obit = (PRODUCTS.obituary.cents / 100).toFixed(0);
-  const f = (s: string) => s.replace(/\{S\}/g, site.state).replace(/\{P\}/g, site.name).replace(/\$\{OBIT\}/g, `$${obit}`);
+  const f = (s: string) => s.replace(/\ba \{S\}/g, aState(site.state)).replace(/\{S\}/g, site.state).replace(/\{P\}/g, site.name).replace(/\$\{OBIT\}/g, `$${obit}`);
   return { site, f };
 }
 
