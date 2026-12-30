@@ -5,7 +5,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Checker from "./Checker";
 import Game from "./Game";
-import Coupons, { Today, Wish, type Card } from "./Coupons";
+import Coupons, { Today, Wish } from "./Coupons";
 import { generateContent } from "@/data/generate-content";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { mockupOf } from "@/config/design-cfg";
@@ -13,15 +13,13 @@ import { TZ } from "@/config/timezones";
 import { dealsFor, usd } from "@/lib/deals";
 import { questions } from "@/lib/deals/game";
 import { getGasPrices } from "@/lib/local-data";
-import { WISH, rideLink, stateOffers, wishes } from "@/lib/cj";
-import { bizHref, liveDeals } from "@/lib/directory";
-import { catBySlug } from "@/lib/directory-categories";
+import { WISH, wishes } from "@/lib/cj";
+import { liveCards } from "@/lib/deals/cards";
 import { PRODUCTS } from "@/lib/paid";
 
 /** /worth-it, on every paper: which offer costs less, five questions a day, live coupons with readers' votes. */
 export const dynamic = "force-dynamic";
 const TITLE = "Is This Deal Worth It? Discount Calculator and Coupons";
-const day = (d: string | Date) => new Date(d).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "America/New_York" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = siteFromHeaders(), url = `https://${site.domain}/worth-it`;
@@ -38,16 +36,11 @@ const TABLE: Array<[string, string, string]> = [
 export default async function WorthIt() {
   const site = siteFromHeaders(), d = dealsFor(site.slug), m = mockupOf(site.slug), url = `https://${site.domain}/worth-it`;
   const date = new Date().toLocaleDateString("en-CA", { timeZone: TZ[site.state] || "America/New_York" });
-  const [gas, codes, local, votes, ride] = await Promise.all([
-    getGasPrices(site.state).catch(() => null), stateOffers({ site: site.slug, state: site.state, city: d?.codes.city || "" }).catch(() => []),
-    liveDeals(site.slug, { limit: 60 }).catch(() => []), wishes(site.slug).catch(() => ({} as Record<string, number>)), rideLink(site.slug, site.state).catch(() => null),
+  const [gas, { cards, ride, paid }, votes] = await Promise.all([
+    getGasPrices(site.state).catch(() => null), liveCards(site), wishes(site.slug).catch(() => ({} as Record<string, number>)),
   ]);
   const reg = gas?.grades.find((g) => /regular/i.test(g.grade))?.price || null, price = reg ? Math.round(reg * 100) / 100 : null;
   const qs = questions({ site: site.slug, state: site.state, date, gas: gas?.isRegion ? null : price, deals: d });
-  const cards: Card[] = [
-    ...codes.flatMap(([group, x]) => x.map((o) => ({ id: o.id, group, seller: o.advertiser, title: o.title, code: o.code, href: o.url, rel: "sponsored nofollow noopener", ends: o.ends_at ? day(o.ends_at) : null, votes: { worked: o.worked, failed: o.failed, last: o.last_ok ? day(o.last_ok) : null } }))),
-    ...local.map((o) => ({ id: `b${o.id}`, group: (catBySlug(o.category)?.group as string) || "Local businesses", seller: `${o.biz_name}, ${o.city}`, title: o.title, code: o.code || null, href: bizHref({ slug: o.biz_slug }), rel: "", ends: day(o.expires_at), votes: null })),
-  ];
   const today = cards.length ? cards[Math.floor(Date.parse(date) / 86400000) % cards.length] : null;
   const faqs: Array<[string, string]> = [
     ["Is buy 2, get 1 free better than 30% off?", "Yes, when you need three. One free item in three is 33.3% off. If you need only two, 30% off is better, because you pay for two items either way."],
@@ -70,7 +63,7 @@ export default async function WorthIt() {
           <div>
             <h1>Is this deal worth it?</h1>
             <p>Buy 2, get 1 free beats 30% off when you need three. Type your two offers and see which one costs less.</p>
-            {(codes.length > 0 || ride) && <small>Some links are affiliate links: {site.name} may earn a commission if you buy through them, at no extra cost to you.</small>}
+            {paid && <small>Some links are affiliate links: {site.name} may earn a commission if you buy through them, at no extra cost to you.</small>}
           </div>
           <Checker />
         </div></section>

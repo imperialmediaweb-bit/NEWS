@@ -140,6 +140,7 @@ export default function Footer({ site }: FooterProps) {
           <a href="/quiz" className="font-bold hover:underline">Weekly Quiz</a>
           <a href="/live" className="font-bold hover:underline">● Live</a>
           <a href="/directory" className="font-bold hover:underline">Business Directory</a>
+          <a href="/coupons" className="font-bold hover:underline">Coupons &amp; Fake Coupon Check</a>
           <a href="/worth-it" className="font-bold hover:underline">Is This Deal Worth It?</a>
           {dealsFor(site.slug) && <a href="/deals" className="font-bold hover:underline">{site.state} Deals &amp; Coupons</a>}
           {publishedGuides(site.slug).map((g) => <a key={g.href} href={g.href} className="font-bold hover:underline">{g.name} City Guide</a>)}

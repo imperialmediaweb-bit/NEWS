@@ -40,7 +40,7 @@ export function tabVars(site: SiteConfig) {
   } as React.CSSProperties;
 }
 
-export const TNAV: Array<[string, string]> = [["Local", "/local-news"], ["Politics", "/politics"], ["Business", "/business"], ["Sports", "/sports"], ["Weather", "/#weather"], ["Opinion", "/opinion"], ["Life", "/life"]];
+export const TNAV: Array<[string, string]> = [["Local", "/local-news"], ["Politics", "/politics"], ["Business", "/business"], ["Sports", "/sports"], ["Weather", "/#weather"], ["Opinion", "/opinion"], ["Life", "/life"], ["Deals", "/coupons"]];
 
 const Search = ({ s = 24 }: { s?: number }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" aria-hidden><circle cx="10.5" cy="10.5" r="7" /><path d="M16 16l6 6" strokeLinecap="round" /></svg>
@@ -89,7 +89,7 @@ export function TabHeader({ site, MobileMenu, active }: { site: SiteConfig; Mobi
   const logo = `/logos/${site.slug}.svg`;
   const t = tabOf(site);
   const guide = publishedGuides(site.slug)[0], deals = !!dealsFor(site.slug);
-  const nav: Array<[string, string]> = [...TNAV, ...(guide ? [["City Guide", guide.href] as [string, string]] : []), ...(deals ? [["Deals", "/deals"] as [string, string]] : [])];
+  const nav: Array<[string, string]> = [...TNAV.filter(([l]) => !deals || l !== "Deals"), ...(guide ? [["City Guide", guide.href] as [string, string]] : []), ...(deals ? [["Deals", "/deals"], ["Coupons", "/coupons"]] as Array<[string, string]> : [])];
   return (
     <header className="border-b-4 border-[var(--tb-ink)] bg-white">
       <div className="flex items-center justify-between px-2 py-1 md:hidden">

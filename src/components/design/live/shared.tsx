@@ -60,7 +60,7 @@ export function SectionTitle({ children, href: link }: { children: React.ReactNo
   );
 }
 
-export const NAV: Array<[string, string]> = [["Local", "/local-news"], ["Politics", "/politics"], ["Business", "/business"], ["Sports", "/sports"], ["Weather", "#weather"], ["Opinion", "/opinion"], ["Life", "/life"]];
+export const NAV: Array<[string, string]> = [["Local", "/local-news"], ["Politics", "/politics"], ["Business", "/business"], ["Sports", "/sports"], ["Weather", "#weather"], ["Opinion", "/opinion"], ["Life", "/life"], ["Deals", "/coupons"]];
 
 export function liveVars(site: SiteConfig) {
   const mk = mockupOf(site.slug);

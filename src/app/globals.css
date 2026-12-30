@@ -506,3 +506,12 @@ article figure img, .pc-article figure img {
 .first-cap > p:first-of-type:has(> strong:first-child)::first-letter, .first-cap > p:first-of-type:has(> em:first-child)::first-letter {
   float: none; font-size: inherit; line-height: inherit; font-weight: inherit; margin: 0; padding: 0; color: inherit;
 }
+
+/* the main menu got an eighth item (Deals): on tablets and small laptops it shrinks so nothing is cut off */
+@media (min-width: 768px) and (max-width: 1200px) {
+  header nav ul:has(> li > a[href^="/coupons"]) { gap: clamp(7px, 1.5vw, 20px) !important; font-size: clamp(13.5px, 1.6vw, 18px) !important; }
+  header nav ul:has(> li > a[href^="/coupons"]) > li { white-space: nowrap; }
+  header nav ul:has(> li > a[href^="/coupons"]) > li > span[aria-hidden] { margin-inline: 0 clamp(7px, 1.2vw, 16px) !important; }
+  header div:has(> nav > ul > li > a[href^="/coupons"]) > a:first-child img { width: auto; height: auto; max-width: min(24vw, 300px) !important; }
+  header div:has(> div > nav > ul > li > a[href^="/coupons"]) > a:first-child img { height: auto; max-width: min(20vw, 240px) !important; }
+}

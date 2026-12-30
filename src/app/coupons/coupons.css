@@ -1,0 +1,21 @@
+.cp-check label{display:block;border:0;min-height:0;font-weight:700;font-size:18px;cursor:default}
+.cp-check textarea{display:block;width:100%;margin-top:8px;padding:12px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:#14272c;font:inherit;resize:vertical}
+.cp-check form{padding:22px 22px 18px}
+.fd .cp-check .wi-btn{margin-top:12px}
+.cp-try{min-height:44px;padding:0 8px;border:0;background:none;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.cp-check .fd-out ul{margin:10px 0 0;padding-left:20px;list-style:disc;font-size:16px}
+.cp-check .fd-out li{margin:4px 0}
+.cp-check .fd-out a{display:inline;margin:0}
+.cp-check .cp-known,.cp-check .cp-strong{background:#9c2a18;color:#fff}
+.cp-check .cp-none{background:var(--mist)}
+.cp-year,.cp-fakes{list-style:none;margin:18px 0 0;padding:0;border-top:3px solid var(--ink)}
+.cp-year li{display:grid;grid-template-columns:190px minmax(0,1fr) 230px;gap:6px 28px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.cp-year strong{font:700 31px/1.05 "Barlow Condensed",Oswald,sans-serif;color:var(--ink)}
+.cp-year p,.cp-fakes p{margin:3px 0 0;max-width:66ch}
+.cp-year li>a{font-weight:700;padding:8px 0}
+.cp-fakes li{display:grid;grid-template-columns:230px minmax(0,1fr);gap:4px 28px;padding:16px 0;border-bottom:1px solid var(--line)}
+.cp-fakes .no{text-decoration:line-through;text-decoration-color:#9c2a18;text-decoration-thickness:2px;font-weight:700}
+.cp-calc{display:grid;grid-template-columns:1fr 1.05fr;gap:44px;align-items:center}
+.cp-calc .fd-calc{border:1.5px solid var(--line)}
+.cp-steps{margin:16px 0 0;padding-left:22px;list-style:decimal;max-width:70ch}.cp-steps li{margin:8px 0}
+@media(max-width:820px){.cp-year li,.cp-fakes li,.cp-calc{grid-template-columns:minmax(0,1fr)}.cp-calc{gap:20px}}

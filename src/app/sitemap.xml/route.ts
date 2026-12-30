@@ -75,7 +75,7 @@ export async function GET(request: NextRequest) {
     { url: `${baseUrl}/guides/how-to-write-a-press-release`, lastModified: now, changeFrequency: "weekly", priority: 0.6 },
     { url: `${baseUrl}/guides/advertise-small-business`, lastModified: now, changeFrequency: "weekly", priority: 0.6 },
     { url: `${baseUrl}/directory`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
-    ...(dealsFor(site.slug) ? [{ url: `${baseUrl}/deals`, lastModified: now, changeFrequency: "daily" as const, priority: 0.9 }, { url: `${baseUrl}/worth-it`, lastModified: now, changeFrequency: "daily" as const, priority: 0.7 }] : []),
+    ...(dealsFor(site.slug) ? [{ url: `${baseUrl}/deals`, lastModified: now, changeFrequency: "daily" as const, priority: 0.9 }, { url: `${baseUrl}/coupons`, lastModified: now, changeFrequency: "daily" as const, priority: 0.8 }, { url: `${baseUrl}/worth-it`, lastModified: now, changeFrequency: "daily" as const, priority: 0.7 }] : []),
     ...publishedGuides(site.slug).map((g) => ({ url: `${baseUrl}${g.href}`, lastModified: now, changeFrequency: "daily" as const, priority: 0.9 })),
     ...publishedTopics(site.slug).map((t) => ({ url: `${baseUrl}${t.href}`, lastModified: now, changeFrequency: "daily" as const, priority: 0.9 })),
     { url: `${baseUrl}/alerts`, lastModified: now, changeFrequency: "hourly", priority: 0.8 },
