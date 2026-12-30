@@ -1,0 +1,17 @@
+.pc { max-width: 760px; padding-top: 56px; padding-bottom: 72px; }
+.fd .pc h1 { color: inherit; font-size: clamp(34px, 6vw, 52px); }
+.pc-form { margin-top: 28px; }
+.pc-form label { display: block; margin-bottom: 8px; font-weight: 700; }
+.pc-form div { display: flex; flex-wrap: wrap; gap: 10px; }
+.fd .pc-form input { flex: 1 1 240px; min-width: 0; height: 52px; padding: 0 16px; border: 1px solid #8a9499; border-radius: 8px; background: #fff; color: #0f1e22; font-size: 17px; }
+.pc-list { margin: 24px 0 0; padding: 0; list-style: none; border-top: 1px solid rgba(15, 30, 34, .18); }
+.pc-list a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 16px 4px; border-bottom: 1px solid rgba(15, 30, 34, .18); color: inherit; text-decoration: none; }
+.pc-list b { font-size: 18px; }
+.pc-list span { opacity: .8; }
+.pc-list em { margin-left: auto; font-style: normal; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.pc-list a:hover em { text-decoration-thickness: 2px; }
+.pc-none, .pc-add { margin-top: 24px; font-size: 17px; }
+.pc-add a { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.fd .pc-form button { height: 52px; padding: 0 26px; border: 0; border-radius: 8px; background: var(--ink); color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; }
+.fd .pc-form button:hover { filter: brightness(1.25); }
+@media (max-width: 480px) { .fd .pc-form button { flex: 1 1 100%; } }

@@ -21,14 +21,21 @@ const Mark = ({ slug }: { slug: string }) => {
   );
 };
 
+/**
+ * Right after a release a rarely visited page can come from the stored copy, which asks for style files that are gone.
+ * The script waits for the styles in the head, so here they have either loaded or failed: failed (an empty sheet) = open the fresh page, once.
+ */
+const FRESH = `(function(){var l=document.querySelectorAll('link[rel="stylesheet"][href*="/_next/static/css/"]');for(var i=0;i<l.length;i++)if((!l[i].sheet||!l[i].sheet.cssRules.length)&&!/[?&]fresh=/.test(location.search)){location.replace(location.pathname+(location.search?location.search+"&":"?")+"fresh="+Date.now()+location.hash);return}})()`;
+
 /** The coupon pages' own header, in the paper's colours (the paper's header is not shown there): their own name and logo, a link back to the paper, their own menu. */
-export default function DealsNav({ site, on }: { site: SiteConfig; on: "coupons" | "deals" | "worth-it" }) {
+export default function DealsNav({ site, on }: { site: SiteConfig; on: "coupons" | "deals" | "worth-it" | "post" }) {
   const items: Array<[string, string]> = [
     ["Live coupons", "/coupons#live"], ["Real or fake?", "/coupons#play"], ["All-year discounts", "/coupons#year"],
     ...(dealsFor(site.slug) ? [["Park tickets", "/deals"] as [string, string]] : []), ["Local coupons", "/coupons#local"], ["Is it worth it?", "/worth-it"],
   ];
   return (
     <header className="dn" style={dealsTheme(site)}>
+      <script dangerouslySetInnerHTML={{ __html: FRESH }} />
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
       <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,800&family=Barlow:wght@500;700&display=swap" rel="stylesheet" />
       <div className="dn-top">
