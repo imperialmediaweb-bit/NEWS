@@ -6,7 +6,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Checker from "../worth-it/Checker";
 import Coupons, { Today, Wish } from "../worth-it/Coupons";
-import { FakeCheck, YearRound } from "./Tools";
+import { FakeCheck, RealOrFake, YearRound } from "./Tools";
 import { generateContent } from "@/data/generate-content";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { mockupOf } from "@/config/design-cfg";
@@ -59,7 +59,7 @@ export default async function CouponsPage() {
           </div>
           <FakeCheck />
         </div></section>
-        <nav className="fd-w fd-jump" aria-label="On this page"><a href="#live">Coupons live now</a><a href="#year">Discounts all year</a><a href="#fakes">Confirmed fakes</a><a href="#compare">Compare two offers</a></nav>
+        <nav className="fd-w fd-jump" aria-label="On this page"><a href="#live">Coupons live now</a><a href="#play">Real or fake?</a><a href="#year">Discounts all year</a><a href="#fakes">Confirmed fakes</a><a href="#compare">Compare two offers</a></nav>
 
         <section id="live" className="fd-w">
           <h2>Coupons live now</h2>
@@ -67,6 +67,12 @@ export default async function CouponsPage() {
             : <p className="fd-none"><b>No store coupon is running today.</b> We show only codes the store gave us, so this list can be empty. The discounts below work all year.</p>}
           {ride && <p className="fd-own"><b>Need a ride to the airport?</b> Carmel runs cars and minivans in New York, New Jersey, Connecticut and Pennsylvania. <a href={ride} rel="sponsored nofollow noopener" target="_blank" data-track="partner_offer">See Carmel’s prices</a> (affiliate link)</p>}
           {d && <p className="fd-own"><b>Buying tickets?</b> <a href="/deals">{d.title}</a> compares gate, online and pass prices.</p>}
+        </section>
+
+        <section id="play" className="fd-w">
+          <h2>Real or fake? Five offers to judge</h2>
+          <p className="fd-sub">The real ones are on the company’s own page. The fake ones were called fake by the company or a fact-checker. A different set every day.</p>
+          <RealOrFake date={date} />
         </section>
 
         <section id="year" className="fd-w">

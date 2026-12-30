@@ -76,7 +76,7 @@ export function TabTopBar({ site, capital }: { site: SiteConfig; capital?: CityW
           </a>
         )}
         <span className="ml-auto flex items-center gap-4">
-          <a href="/#alerts" className="rounded-sm bg-[var(--tb-acc)] px-3 py-0.5 font-bold hover:brightness-110">Get alerts</a>
+          <a href="/#alerts" className="rounded-sm bg-[color-mix(in_srgb,var(--tb-acc)_76%,#000)] px-3 py-0.5 font-bold hover:brightness-110">Get alerts</a>
           <a href="/contact" className="hidden text-white/85 hover:text-white sm:inline">Contact</a>
         </span>
       </div>
