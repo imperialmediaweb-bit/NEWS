@@ -9,18 +9,31 @@ type Offer = { title: string; code: string | null; href: string; rel: string } |
 
 /** The partner's own object: press it, it opens, and today's offer comes out. The offer is also plain text on the page. */
 export function Reveal({ slug, name, open, alt, offer, shop, rel }: { slug: string; name: string; open: string; alt: [string, string]; offer: Offer; shop: string; rel: string }) {
-  const [on, setOn] = useState(false), [ready, setReady] = useState(false), [copied, setCopied] = useState(false), ref = useRef<HTMLDivElement>(null);
+  const [on, setOn] = useState(false), [shake, setShake] = useState(false), [ready, setReady] = useState(false), [copied, setCopied] = useState(false), ref = useRef<HTMLDivElement>(null);
   const src = (s: string) => ({ src: `/deals/p/${slug}-${s}.webp`, srcSet: `/deals/p/${slug}-${s}-m.webp 560w, /deals/p/${slug}-${s}.webp 900w`, sizes: "(max-width: 960px) 92vw, 540px" });
-  const go = () => { setReady(true); setOn(true); };
+  const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const go = () => {
+    setReady(true);
+    if (still()) return setOn(true);
+    setShake(true); navigator.vibrate?.([18, 50, 18, 50, 36]);
+    setTimeout(() => { setShake(false); setOn(true); }, 620);
+  };
+  const tilt = (e: React.PointerEvent) => {
+    const el = ref.current; if (!el || e.pointerType !== "mouse" || still()) return;
+    const b = el.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - 0.5, y = (e.clientY - b.top) / b.height - 0.5;
+    el.style.setProperty("--rx", `${-y * 9}deg`); el.style.setProperty("--ry", `${x * 11}deg`);
+  };
+  const flat = () => { ref.current?.style.setProperty("--rx", "0deg"); ref.current?.style.setProperty("--ry", "0deg"); };
   useEffect(() => { if (on) burst(ref.current); }, [on]);
   const copy = () => navigator.clipboard?.writeText(offer?.code || "").then(() => { setCopied(true); setTimeout(() => setCopied(false), 2500); }).catch(() => {});
   return (
-    <div ref={ref} className={`pp-stage${on ? " on" : ""}`} onPointerEnter={() => setReady(true)}>
+    <div ref={ref} className={`pp-stage${on ? " on" : ""}${shake ? " shake" : ""}`} onPointerEnter={() => setReady(true)} onPointerMove={tilt} onPointerLeave={flat}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img {...src("a")} alt={alt[0]} width={900} height={900} fetchPriority="high" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {ready && <img className="b" {...src("b")} alt={on ? alt[1] : ""} width={900} height={900} />}
-      {!on && <button type="button" className="pp-open" onClick={go}><span>{open}</span></button>}
+      <i className="pp-light" aria-hidden />
+      {!on && <button type="button" className="pp-open" onClick={go} disabled={shake}><span>{open}</span></button>}
       <div className="pp-ticket" aria-live="polite">{on && <>
         <b>{offer ? offer.title : `No ${name} code today`}</b>
         {offer?.code ? <button type="button" className="code" onClick={copy}><code>{offer.code}</code><span>{copied ? "Copied" : "Copy"}</span></button> : <span>{offer ? "No code needed" : "See the ways to save below"}</span>}

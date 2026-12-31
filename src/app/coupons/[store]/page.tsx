@@ -38,7 +38,7 @@ export default async function StorePage({ params }: Props) {
     liveCards(site).catch(() => null), partnerStores(site.slug, `page-${p.slug}`).catch(() => []),
     p.tool === "fare" ? rideLink(site.slug, site.state, "page-carmel").catch(() => null) : null, partnerLink(p.site, site.slug, `page-${p.slug}`),
   ]);
-  const cards = (live?.cards || []).filter((c) => p.match.test(c.seller) && c.href), top = cards.find((c) => c.code) || cards[0] || null;
+  const cards = (live?.cards || []).filter((c) => p.match.test(c.seller) && c.href), top = cards.find((c) => c.code) || cards.find((c) => /\d|\bfree\b/i.test(c.title)) || null;
   const mine = stores.find((s) => p.match.test(s.name))?.href || ride, shop = mine || plain.href, rel = mine ? "sponsored nofollow noopener" : plain.rel, paid = rel.startsWith("sponsored") || cards.some((c) => c.rel.startsWith("sponsored"));
   const cities = p.tool === "pass" ? citiesOf(site.slug) : [], nat = site.slug === "florida-express", url = `https://${site.domain}/coupons/${p.slug}`;
   const pc = Number(top?.code ? top.title.match(/(\d{1,2}) ?%/)?.[1] || 0 : 0), money = (n: number) => (n ? usd(n) : "Free");

@@ -39,5 +39,14 @@
 .pp-go{margin:22px 0 0;display:flex;align-items:center;gap:14px}.fd .pp-go a{padding:14px 28px;border-radius:8px;background:var(--acc);color:var(--onacc);font-weight:700;font-size:19px;text-decoration:none}
 @media(max-width:960px){.pp-hero>.fd-w{display:flex;flex-direction:column;align-items:stretch;gap:0}.pp-hero>.fd-w>div:first-child{display:contents}.pp-hero .pp-now,.pp-hero small{order:3}.pp-hero .pp-stage{margin:22px auto 0}.pp-two,.pp-pass{grid-template-columns:minmax(0,1fr);gap:28px}.pp-stage{max-width:560px;width:100%}}
 @media(max-width:560px){.fd-hero.pp-hero{padding:22px 0 34px}.fd-hero .pp-answer{font-size:18px}.pp-ticket b{font-size:20px}.pp .cp-receipt{padding-left:18px;padding-right:18px}}
-@media(prefers-reduced-motion:reduce){.pp-stage .b,.on .pp-ticket,.pp-open span{transition:none}}
+.pp-stage{transform:perspective(1100px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out}
+.pp-light{position:absolute;inset:-20%;opacity:0;pointer-events:none;background:radial-gradient(circle at 50% 52%,#fffbe6 0,#ffd97acc 24%,#ffc94700 60%)}
+.pp-stage.shake img{animation:pp-shake .62s ease-in-out}
+.pp-stage.shake .pp-light{animation:pp-glow .62s ease-in both}
+.pp-stage.on .pp-light{animation:pp-flash 1s ease-out both}
+.pp-stage.shake .pp-open span{transform:scale(.9);opacity:.7}
+@keyframes pp-shake{0%,100%{transform:scale(1.02)}15%{transform:scale(1.03) translateX(-7px) rotate(-.9deg)}35%{transform:scale(1.04) translateX(8px) rotate(1.1deg)}55%{transform:scale(1.05) translateX(-8px) rotate(-1.2deg)}78%{transform:scale(1.06) translateX(6px) rotate(.9deg)}}
+@keyframes pp-glow{0%{opacity:0;transform:scale(.3)}100%{opacity:.6;transform:scale(.6)}}
+@keyframes pp-flash{0%{opacity:.95;transform:scale(.6)}35%{opacity:.9;transform:scale(1.15)}100%{opacity:0;transform:scale(1.5)}}
+@media(prefers-reduced-motion:reduce){.pp-stage,.pp-light{animation:none!important;transform:none}.pp-stage .b,.on .pp-ticket,.pp-open span{transition:none}}
 @media(max-width:700px){.pp .pp-flat thead{position:static;clip-path:none;height:auto;display:table-header-group}.pp .pp-flat tr{display:table-row}.pp .pp-flat th,.pp .pp-flat td{display:table-cell;padding:11px 10px 11px 0;border-bottom:1px solid var(--line)}.pp .pp-flat tbody th{font-size:17px;width:44%}.pp .pp-flat td::before{content:none}}
