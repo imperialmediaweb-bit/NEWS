@@ -151,7 +151,10 @@ function longQuote(html: string): string | null {
  * (place, section, date) and a pull quote copied word for word from a quote in
  * the text, placed after the third paragraph.
  */
-function readingExtras(html: string, article: Record<string, unknown>, place: string | null): string {
+function readingExtras(whole: string, article: Record<string, unknown>, place: string | null): string {
+  // "What we know so far" goes above the contents list, and is not counted as story text
+  const wk = whole.match(/<section class="wk"[\s\S]*?<\/section>\n?/)?.[0] || "";
+  const html = wk ? whole.replace(wk, "") : whole;
   const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const when = article.published_at ? new Date(String(article.published_at)).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "";
   const section = String(article.category || "").replace(/-/g, " ");
@@ -188,7 +191,7 @@ function readingExtras(html: string, article: Record<string, unknown>, place: st
     const parts = out.split("</p>");
     if (parts.length > 4) { parts[3] += `</p>${numbers}<p hidden`; out = parts.join("</p>").replace("<p hidden</p>", ""); }
   }
-  return glance + toc + out;
+  return glance + wk + toc + out;
 }
 
 function isoDate(v: unknown): string {
@@ -441,7 +444,7 @@ export default async function ArticlePage({
     contentLocation: { "@type": "Place", name: [placeIn(displayTitle, site.state), site.state].filter(Boolean).join(", ") },
     // ISO 8601, as Google News / Top Stories require (published_at can arrive as a Date's toString())
     datePublished: isoDate(article?.published_at),
-    dateModified: isoDate(article?.published_at),
+    dateModified: isoDate((article as { situation_updated_at?: string } | null)?.situation_updated_at || article?.published_at),
     // paid content (press releases, sponsored stories, obituaries) is not by the newsroom:
     // its author is the organisation that paid, never a "staff reporter"
     author: /^(Press Release|Sponsored Content|Obituary)$/i.test(authorName) ? {

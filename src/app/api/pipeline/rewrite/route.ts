@@ -13,6 +13,7 @@ import { sites } from "@/config/sites";
 import { usedPhotos } from "@/lib/pipeline/used-photos";
 import { MIN_STORY_WORDS, isOpinionSource, skipsWeakStories, storyWords } from "@/lib/pipeline/weak-story";
 import { sourceLine } from "@/lib/seo-text";
+import { refreshSituations } from "@/lib/pipeline/situation-refresh";
 
 /**
  * Minimum characters of real source material before an article is worth
@@ -357,11 +358,14 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  const renewed = await refreshSituations().catch((e) => { console.error("[situation]", e); return 0; });
+
   await logRunEnd(runId, processed, failed, Date.now() - startTime);
 
   return NextResponse.json({
     processed,
     failed,
+    renewed,
     results,
     ...(rejections.length > 0 && { rejections }),
     durationMs: Date.now() - startTime,

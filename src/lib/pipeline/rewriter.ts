@@ -1,3 +1,4 @@
+import { SITUATION_FIELD, isSituation, situationBox, situationProblems } from "./situation";
 import { stateBodyTitle } from "@/lib/pipeline/state-bodies";
 import pool from "@/lib/db";
 
@@ -12,6 +13,8 @@ export interface RewriteResult {
   aboutState?: boolean;
   /** The source is an opinion piece (asked only when the caller wants to know) */
   isOpinion?: boolean;
+  /** Raw answers for the "What we know so far" box, when the story is that kind */
+  situation?: unknown;
 }
 
 /** Sections a story can be filed under; they match the site menu. */
@@ -240,6 +243,8 @@ export async function rewriteFromSource(
   /** What the fact check found wrong in the previous draft */
   mistakes: string[] = []
 ): Promise<RewriteResult> {
+  // only stories that can carry the "What we know so far" box pay for the question
+  const askSituation = isSituation(sourceText.slice(0, 1500));
   const prompt = `You are a reporter at ${siteName}, a local news site serving ${city}, ${state}.
 
 ${second
@@ -312,14 +317,24 @@ Write it again without them. Copy names and quotations letter for letter; when u
   "suggestedImageQuery": "2-4 words describing a generic scene, never a specific person",
   "section": "one of politics | business | sports | life | local-news",
   "aboutState": true,${askOpinion ? `
-  "isOpinion": false,` : ""}
+  "isOpinion": false,` : ""}${askSituation ? `
+  ${SITUATION_FIELD},` : ""}
   "keyFacts": ["3 short bullet facts a reader needs: what happened, where, when / what is next. Only from the source."],
   "faqs": [{"q": "a question a ${state} reader would search about this story", "a": "a 1-2 sentence answer taken only from the source"}]
 }
 "faqs": 3 questions when the source answers 3 (otherwise 2), the way people type them into Google; only ones the source answers.`;
 
   const out = restoreSourceSpellings(await callWithFallback(prompt), sourceText);
-  return { ...out, title: stateBodyTitle(out.title, state, sourceText) };
+  const title = stateBodyTitle(out.title, state, sourceText);
+  // the box replaces "Key facts"; anything in it that is not in the source, and the story keeps "Key facts"
+  let content = out.content;
+  if (askSituation && isSituation(title)) {
+    const box = restoreSourceSpellings({ title: "", summary: "", content: situationBox(out.situation, state), suggestedImageQuery: "" }, sourceText).content;
+    const wrong = box ? situationProblems(box, sourceText, [siteName, state, city, publisher]) : [];
+    if (wrong.length) console.warn(`[situation] box left out: ${wrong.join("; ")}`);
+    else if (box) content = box + content.replace(/^<aside class="key-facts">[\s\S]*?<\/aside>\n?/, "");
+  }
+  return { ...out, title, content };
 }
 
 /**
@@ -705,6 +720,7 @@ function parseRewriteResponse(text: string): RewriteResult {
     section: typeof json.section === "string" ? json.section.trim().toLowerCase() : undefined,
     aboutState: typeof json.aboutState === "boolean" ? json.aboutState : undefined,
     isOpinion: json.isOpinion === true,
+    situation: json.situation ?? undefined,
   };
 }
 
@@ -754,6 +770,22 @@ async function callWithFallback(prompt: string): Promise<RewriteResult> {
   }
 
   throw new Error(`All LLM providers failed: ${errors.join(" | ")}`);
+}
+
+/** Fresh answers for the box of a story already published, from what its source says now. */
+export async function askSituationAgain(title: string, state: string, sourceText: string): Promise<unknown> {
+  const out = await callWithFallback(`You update the "What we know so far" box of a local news story in ${state}. Story headline: ${title}
+
+Use only the source text below. Invent nothing, copy names, figures and dates exactly, and give the latest state of things the source reports.
+
+SOURCE:
+${sourceText.slice(0, 12000)}
+
+Return ONLY valid JSON, no markdown fences:
+{
+  ${SITUATION_FIELD}
+}`);
+  return out.situation;
 }
 
 // ─── Public API ───

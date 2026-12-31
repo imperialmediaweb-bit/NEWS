@@ -102,7 +102,7 @@ const FIELD_OF: Record<string, string[]> = {
   "home-services": ["plumbers", "electricians", "hvac", "roofers", "contractors", "home-inspectors", "landscapers", "locksmiths", "pest-control", "cleaning-services", "painters", "movers", "junk-removal", "self-storage", "metal-buildings", "solar-installers", "fence-companies", "pool-services", "appliance-repair", "garage-doors", "flooring-stores", "tree-services", "glass-windows"],
   "medical-practices": ["dentists", "doctors", "chiropractors", "optometrists", "physical-therapy", "pharmacies", "urgent-care", "therapists"],
   "auto-dealers": ["car-dealers", "auto-repair", "tire-shops", "car-washes", "auto-body", "towing", "car-rental", "bike-shops"],
-  "law-firms": ["lawyers"],
+  "law-firms": ["lawyers", "process-servers"],
   "financial-services": ["accountants", "insurance-agents", "financial-advisors", "banks"],
   "real-estate": ["real-estate-agents"],
   "hotels-tourism": ["hotels", "bed-and-breakfasts", "travel-transportation"],

@@ -16,7 +16,7 @@ export function signSize(name: string) {
 
 /** One drawn storefront: the trade's own shop, the real name on its sign, lights off when closed. */
 export default function Shopfront({ site, cat, name, open, neon = false, size = "s", eager = false }: { site: string; cat: string; name: string; open?: boolean | null; neon?: boolean; size?: "s" | "m" | "l"; eager?: boolean }) {
-  const art = SIGNS[cat] ? cat : "contractors", [x, y, w, h] = SIGNS[art] || [10, 11, 80, 14];
+  const art = SIGNS[cat] ? cat : cat === "process-servers" ? "notaries" : "contractors", [x, y, w, h] = SIGNS[art] || [10, 11, 80, 14];
   // phones take the 720 px file (49 KB instead of 191 KB): sharp enough at that width, and the page opens sooner
   const sizes = size === "l" ? "(max-width: 700px) 55vw, 100vw" : size === "m" ? "(max-width: 700px) 100vw, 560px" : "270px";
   return (

@@ -13,7 +13,7 @@ export const skipsWeakStories = (siteSlug: string) => !GOOGLE_FOCUS.has(siteSlug
 
 /** Words the reader gets, without the "Key facts" box that only repeats them. */
 export function storyWords(html: string): number {
-  const text = html.replace(/<aside class="key-facts">[\s\S]*?<\/aside>/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ");
+  const text = html.replace(/<aside class="key-facts">[\s\S]*?<\/aside>|<section class="wk"[\s\S]*?<\/section>/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ");
   return text.split(/\s+/).filter((w) => /[a-z0-9]/i.test(w)).length;
 }
 
