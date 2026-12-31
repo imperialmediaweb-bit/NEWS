@@ -1,5 +1,6 @@
 /**
- * Stories about another state that slipped onto a paper (owner's decision, 31.12.2026).
+ * Stories about another state that slipped onto a paper (owner's decision, 31.12.2026)
+ * and sign-up bonuses of betting firms that ran as news.
  * They stay online and open to everybody else; only Google is asked to leave them out.
  * "paper slug/story slug". Take a line out to undo.
  */
@@ -39,4 +40,14 @@ export const GOOGLE_HIDDEN = new Set([
   "washington-express/washington-wizards-vs-boston-celtics-available-to-stream-free-on-fubo-today",
   "west-virginia-express/bowling-green-pedestrian-killed-at-morgantown-road-intersection",
   "west-virginia-express/bowling-green-pedestrian-russell-jackson-dies-after-crash",
+  "utah-express/utah-meets-miami-in-cfp-quarterfinal-kalshi-promo-offers-55-bonus",
+  "arizona-express/army-virginia-tech-and-arizona-duke-bowl-games-on-monday",
+  "virginia-express/richmond-polymarket-launches-25-sign-up-bonus-for-kentucky-vs-virginia-college-basketball-game",
+  "alabama-express/alabama-bettors-can-claim-150-draftkings-bonus-bets-for-nba-and-college-games",
+  "alabama-express/alabama-bettors-can-claim-up-to-1-500-in-betmgm-bonus-bets-for-wednesday-games",
+  "north-carolina-express/chapel-hill-to-host-arkansas-vs-north-carolina-in-sec-acc-challenge-tuesday",
+  "florida-express/florida-college-basketball-game-featured-in-kalshi-55-promo-code-offer",
+  "indiana-express/indianapolis-polymarket-25-bonus-for-indiana-vs-byu-playoff",
+  "new-york-express/ny-bettors-get-70-polymarket-bonus-for-buccaneers-vs-falcons",
+  "michigan-express/detroit-red-wings-and-michigan-wolverines-featured-in-polymarket-25-bonus-promo",
 ]);
