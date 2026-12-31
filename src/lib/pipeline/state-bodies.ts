@@ -14,7 +14,7 @@ const placesOf = (state: string) => new Set([...(PLACES[state] || []), ...cities
 
 export function stateBodyTitle(title: string, state: string, source: string): string {
   const m = new RegExp(`^((?:[A-Z][\\w.'’-]*\\s){1,4}?)(${BODY})(?=[\\s,:'’]|$)`).exec(title);
-  if (!m) return title;
+  if (!m || /^\W*(?:s\s+)?(?:Cup|Ball)\b/.test(title.slice(m[0].length))) return title;
   const place = m[1].trim(), body = m[2], src = source.toLowerCase().replace(/\s+/g, " ");
   if (!placesOf(state).has(place.toLowerCase()) || src.includes(`${place} ${body}`.toLowerCase())) return title;
   const rest = title.slice(m[0].length), named = (who: string) => (FULL[body] || [body]).some((b) => src.includes(`${who} ${b}`.toLowerCase()));
