@@ -1,4 +1,5 @@
 "use client";
+import { copyText } from "@/components/deals/CopyCode";
 import { useEffect, useRef, useState } from "react";
 import { burst } from "@/components/deals/Motion";
 import type { City, Tool } from "@/lib/deals/partners";
@@ -25,7 +26,7 @@ export function Reveal({ slug, name, open, alt, offer, shop, rel }: { slug: stri
   };
   const flat = () => { ref.current?.style.setProperty("--rx", "0deg"); ref.current?.style.setProperty("--ry", "0deg"); };
   useEffect(() => { if (on) burst(ref.current); }, [on]);
-  const copy = () => navigator.clipboard?.writeText(offer?.code || "").then(() => { setCopied(true); setTimeout(() => setCopied(false), 2500); }).catch(() => {});
+  const copy = () => { copyText(offer?.code || ""); setCopied(true); setTimeout(() => setCopied(false), 60000); };
   return (
     <div ref={ref} className={`pp-stage${on ? " on" : ""}${shake ? " shake" : ""}`} onPointerEnter={() => setReady(true)} onPointerMove={tilt} onPointerLeave={flat}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -36,8 +37,8 @@ export function Reveal({ slug, name, open, alt, offer, shop, rel }: { slug: stri
       {!on && <button type="button" className="pp-open" onClick={go} disabled={shake}><span>{open}</span></button>}
       <div className="pp-ticket" aria-live="polite">{on && <>
         <b>{offer ? offer.title : `No ${name} code today`}</b>
-        {offer?.code ? <button type="button" className="code" onClick={copy}><code>{offer.code}</code><span>{copied ? "Copied" : "Copy"}</span></button> : <span>{offer ? "No code needed" : "See the ways to save below"}</span>}
-        <a href={offer?.href || shop} rel={offer?.rel || rel} target="_blank" data-track="partner_offer">Go to {name}</a>
+        {offer?.code ? <a className="code" href={offer.href || shop} rel={offer.rel || rel} target="_blank" data-track="partner_offer" onClick={copy}><code>{offer.code}</code><span>{copied ? "Copied" : "Copy and open"}</span></a> : <span>{offer ? "No code needed" : "See the ways to save below"}</span>}
+        <a href={offer?.href || shop} rel={offer?.rel || rel} target="_blank" data-track="partner_offer" onClick={() => offer?.code && copy()}>Go to {name}</a>
       </>}</div>
     </div>
   );

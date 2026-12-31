@@ -1,5 +1,6 @@
 "use client";
 
+import { copyText } from "@/components/deals/CopyCode";
 import { useEffect, useRef, useState } from "react";
 import type { OfferCard } from "@/lib/offer-card";
 
@@ -55,7 +56,7 @@ function Ticket({ o }: { o: OfferCard }) {
   const key = `po-${o.id}`, code = o.pack && open ? unpack(o.pack) : "";
   useEffect(() => { setNow(Date.now()); if (o.pack && store.get(key) === o.pack) setOpen(true); if (o.hidden && store.get(`${key}-s`) === o.hidden.amount) setSeen(true); setVote(store.get(`${key}-v`)); }, [key, o.pack, o.hidden]);
 
-  const copy = () => { if (o.pack) navigator.clipboard?.writeText(unpack(o.pack)).then(() => setCopied(true), () => setCopied(false)); };
+  const copy = () => { if (o.pack) { copyText(unpack(o.pack)); setCopied(true); } };
   // the link itself opens the seller; this only uncovers the code. The seller's tab covers ours, so the foil waits until the reader is back.
   function uncover() {
     if (!o.pack) return;
@@ -89,7 +90,7 @@ function Ticket({ o }: { o: OfferCard }) {
             </a>
           ) : (
             <div aria-live="polite">
-              <div className="po-code" data-flash={flash || undefined}><b>{code}</b><button type="button" onClick={copy}>{copied ? "Copied" : "Copy"}</button></div>
+              <a className="po-code" href={o.url} target="_blank" rel={REL} data-track="partner_offer" onClick={copy} data-flash={flash || undefined}><b>{code}</b><span>{copied ? "Copied" : "Copy and open"}</span></a>
               <p className="po-meta">{copied ? "Copied. Paste" : "Paste"} it at checkout at <a href={o.url} target="_blank" rel={REL} data-track="partner_offer">{o.seller}</a>.</p>
               <p className="po-vote">{vote ? "Thanks, that helps the next reader." : <>Did it work? <button type="button" onClick={() => say(true)}>Yes</button> <button type="button" onClick={() => say(false)}>No</button></>}</p>
             </div>

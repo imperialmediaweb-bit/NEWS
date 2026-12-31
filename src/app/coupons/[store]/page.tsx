@@ -1,3 +1,4 @@
+import CopyCode from "@/components/deals/CopyCode";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import "../../deals/deals.css";
@@ -59,7 +60,7 @@ export default async function StorePage({ params }: Props) {
             <p className="pp-crumb"><a href="/coupons">All coupons</a> / {p.name}</p>
             <h1>{p.h1}</h1>
             <p className="pp-answer">{p.answer}</p>
-            <div className="pp-now"><p>{top?.code ? <><b>Code today:</b> <code>{top.code}</code> {top.title}{top.ends && `, ends ${top.ends}`}</> : top ? <><b>Offer today:</b> {top.title}{top.ends && `, ends ${top.ends}`}. No code needed.</> : p.none}</p></div>
+            <div className="pp-now"><p>{top?.code ? <><b>Code today:</b> <CopyCode code={top.code} href={top.href} rel={top.rel} inline /> {top.title}{top.ends && `, ends ${top.ends}`}</> : top ? <><b>Offer today:</b> {top.title}{top.ends && `, ends ${top.ends}`}. No code needed.</> : p.none}</p></div>
             <small>Store rules checked {p.checked}. Codes update several times a day.{paid && ` Affiliate links: ${site.name} may earn a commission if you buy, at no extra cost to you.`}</small>
           </div>
           <Reveal slug={p.slug} name={p.name} open={p.open} alt={p.alt} offer={top && { title: top.title, code: top.code, href: top.href, rel: top.rel }} shop={shop} rel={rel} />

@@ -1,3 +1,4 @@
+import CopyCode from "@/components/deals/CopyCode";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import "./deals.css";
@@ -120,7 +121,7 @@ export default async function DealsPage() {
             <p className="fd-sub">Codes and offers our partners are running today, by type. An offer disappears when it ends.</p>
             {codes.map(([g, x]) => <div key={g} className="fd-group"><h3>{g}</h3><ul>{x.map((o) => (
               <li key={o.id}><div><b>{o.advertiser}</b><p>{o.title}</p>{o.ends_at && <small>Ends {day(o.ends_at)}</small>}<Votes id={o.id} worked={o.worked} failed={o.failed} last={o.last_ok ? day(o.last_ok) : null} /></div>
-                <div className="fd-go">{o.code && <code>{o.code}</code>}<a href={o.url} target="_blank" rel="sponsored nofollow noopener" data-track="partner_offer">Use this offer</a></div></li>
+                <div className="fd-go">{o.code && <CopyCode code={o.code} href={o.url} rel="sponsored nofollow noopener" />}<a href={o.url} target="_blank" rel="sponsored nofollow noopener" data-track="partner_offer">Use this offer</a></div></li>
             ))}</ul></div>)}
           </> : <p className="fd-none"><b>No partner has a code running today.</b> We ask them every 6 hours. A code appears here only while it is live, so you never try an expired one from this page.</p>}
         </section>
@@ -129,7 +130,7 @@ export default async function DealsPage() {
           <h2>Coupons from {site.state} businesses</h2>
           {localBy.length ? localBy.map(([g, x]) => <div key={g} className="fd-group"><h3>{g}</h3><ul>{x.map((o) => (
             <li key={o.id}><div><b>{o.title}</b><p><a href={bizHref({ slug: o.biz_slug })}>{o.biz_name}</a>, {o.city}</p>{o.details && <p>{o.details}</p>}<small>Ends {day(o.expires_at)}</small></div>
-              <div className="fd-go">{o.code && <code>{o.code}</code>}<a href={`/directory/coupon/${o.id}`}>Open the coupon</a></div></li>
+              <div className="fd-go">{o.code && <CopyCode code={o.code} />}<a href={`/directory/coupon/${o.id}`}>Open the coupon</a></div></li>
           ))}</ul></div>) : <p className="fd-none"><b>No local business has a coupon running today.</b> New ones appear here as soon as owners post them in our <a href="/directory">business directory</a>.</p>}
           <p className="fd-own"><b>Own a business?</b> Your first coupon, with a code from us, is free. A second one, or one with your own code, is {price} for up to 30 days. <a href="/directory/deal">Post a coupon</a></p>
         </section>
