@@ -19,7 +19,7 @@ import JoinForm from "@/components/directory/JoinForm";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const site = siteFromHeaders();
-  return { title: `Add or Claim Your Business on ${site.name}`, description: `Free listing in the ${site.state} business directory, or Business Spotlight: top of the list for 12 months plus a profile article.`, alternates: { canonical: `https://${site.domain}/directory/join` } };
+  return { title: `Add Your Business to the ${site.state} Business Directory, Free`, description: `Add or claim a ${site.state} business in two minutes. Free, no card needed. Our staff checks each listing before it goes live, usually the same day.`, alternates: { canonical: `https://${site.domain}/directory/join` } };
 }
 
 export default async function JoinDirectory({ searchParams }: { searchParams: { paid?: string; cancelled?: string; b?: string; name?: string; website?: string; city?: string; pack?: string } }) {
@@ -31,6 +31,12 @@ export default async function JoinDirectory({ searchParams }: { searchParams: { 
   const initial = b ? { slug: b.slug, name: b.name, category: b.category, city: b.city, address: b.address || "", zip: b.zip || "", phone: b.phone || "", website: b.website || "", hours: b.hours || "", description: b.description || "", facebook: b.facebook || "", instagram: b.instagram || "" } : null;
   // pre-filled new listing (link from a customer email: name, website, city)
   const pre = !b && searchParams.name ? { slug: "", name: String(searchParams.name).slice(0, 120), category: "", city: String(searchParams.city || "").slice(0, 80), address: "", zip: "", phone: "", website: String(searchParams.website || "").slice(0, 200), hours: "", description: "", facebook: "", instagram: "" } : null;
+  const faqs: Array<[string, string]> = [
+    [`How do I list my business in ${site.state} for free?`, `Type your business name and town at the top of this page. We look for your listing and fill in what we find. Check the details, choose the free listing and send it. No card is needed.`],
+    ["How long until my listing is live?", `Usually the same day. Our staff first checks that the business is real and in ${site.state}, by its website, address or phone.`],
+    ["What if my business is already here?", `Type its name above or open its page and click "Claim this listing". We confirm by email that it is yours. Then you can change the details, add photos and answer reviews.`],
+    ["What do I need to have ready?", "The business name, town, phone or website, and your opening hours. A logo or photo helps, and you can add it later."],
+  ];
   const usd = (c: number) => `$${(c / 100).toFixed(0)}`;
   return (
     <>
@@ -65,6 +71,14 @@ export default async function JoinDirectory({ searchParams }: { searchParams: { 
                 <a href="/sponsored-posts" className="underline">Publish an advertorial</a>
               </p>
             </aside>
+          )}
+          {!pack && !b && !searchParams.paid && (
+            <section className="mt-8 rounded-3xl bg-white p-6 ring-1 ring-black/5 md:p-8">
+              <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }).replace(/</g, "\\u003c") }} />
+              <h2 className="pf-display text-[24px] font-black">Listing your business: quick answers</h2>
+              <dl className="mt-4 grid gap-x-10 gap-y-6 md:grid-cols-2">{faqs.map(([q, a]) => <div key={q}><dt className="text-[17px] font-bold">{q}</dt><dd className="mt-1 text-[16px] leading-relaxed text-gray-700">{a}</dd></div>)}</dl>
+              <p className="mt-6 text-[16px]"><a href="/directory/how-to-get-listed" className="font-bold underline">Everything about listings and claims</a></p>
+            </section>
           )}
           {!pack && <SubscribeStrip kind="owner" accent={aiMock(site.slug)?.acc || "#b91c1c"} />}
           <div className="mt-8"><AiReadyStrip acc={aiMock(site.slug)?.acc || "#b91c1c"} ink={aiMock(site.slug)?.ink || "#14213d"} siteName={site.name} /></div>

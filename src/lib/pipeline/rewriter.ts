@@ -1,3 +1,4 @@
+import { stateBodyTitle } from "@/lib/pipeline/state-bodies";
 import pool from "@/lib/db";
 
 export interface RewriteResult {
@@ -263,6 +264,7 @@ WRITING:
 - Your own sentences and your own structure. Do not copy phrasing from the source, except inside quotation marks where you are quoting someone.
 - A plain, accurate headline describing what happened. No superlatives the facts do not support.
 - Put the place in the headline when the source names it: the city, town or county where it happened (e.g. "Lubbock police arrest..." rather than "Police arrest..."). Use only a place the source gives.
+- A body of the whole state keeps the state's name, never a city's: "${state} Supreme Court", "${state} attorney general", "${state} State Police", "${state} DNR". "[City] Supreme Court" or "[City] Governor" does not exist. The same for national bodies: "U.S. Supreme Court".
 - Write the headline the way people search for the news: lead with the place and the main name (team, agency, company, person) and the plain fact. Where the source supports it, a reader-question form is fine ("What we know about...", "Why ... closed", "When ... reopens"), but never ask a question the article does not answer.
 - The first paragraph answers who, what, where and when in one or two sentences, with the place and the day as the source states them, so a reader (or a search engine) gets the news from it alone.
 - Dates of upcoming events: write the full date when the source gives it ("Friday, Dec. 18"). Never turn a day into "this weekend", "next week", "tomorrow" or "tonight" unless the source uses exactly those words; if the source gives only a weekday, keep only the weekday and do not guess which week. Readers come days after the story is written, so a wrong "this weekend" sends them a week early.
@@ -316,7 +318,8 @@ Write it again without them. Copy names and quotations letter for letter; when u
 }
 "faqs": 3 questions when the source answers 3 (otherwise 2), the way people type them into Google; only ones the source answers.`;
 
-  return restoreSourceSpellings(await callWithFallback(prompt), sourceText);
+  const out = restoreSourceSpellings(await callWithFallback(prompt), sourceText);
+  return { ...out, title: stateBodyTitle(out.title, state, sourceText) };
 }
 
 /**
