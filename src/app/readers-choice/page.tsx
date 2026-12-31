@@ -1,3 +1,4 @@
+import TownFinder from "./TownFinder";
 import type { Metadata } from "next";
 import { siteFromHeaders } from "@/lib/topic-page";
 import { mockupOf } from "@/config/design-cfg";
@@ -23,13 +24,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RcHub() {
   const site = siteFromHeaders();
   await rcSchema();
-  const { rows: towns } = await pool.query<{ city_slug: string; city: string; races: number; votes: number }>(
-    `SELECT t.city_slug, t.city, COUNT(*)::int races, COALESCE(SUM(t.v), 0)::int votes FROM (
+  const { rows: towns } = await pool.query<{ city_slug: string; city: string; races: number; votes: number; category: string }>(
+    `SELECT t.city_slug, MIN(t.city) city, MIN(t.category) category, COUNT(*)::int races, COALESCE(SUM(t.v), 0)::int votes FROM (
        SELECT b.city_slug, MIN(b.city) city, b.category,
               (SELECT COUNT(*) FROM rc_votes v WHERE v.year = $2 AND v.verified AND v.site_slug = $1 AND v.city_slug = b.city_slug AND v.category = b.category) v
-         FROM businesses b WHERE b.site_slug = $1 AND b.status = 'active'
+         FROM businesses b WHERE b.site_slug = $1 AND b.status = 'active' AND b.parent_id IS NULL AND b.city_slug <> ''
         GROUP BY b.city_slug, b.category HAVING COUNT(*) >= ${RC_MIN_LISTED}) t
-     GROUP BY t.city_slug, t.city HAVING COUNT(*) >= 3 ORDER BY votes DESC, races DESC LIMIT 120`, [site.slug, RC_YEAR]).catch(() => ({ rows: [] as { city_slug: string; city: string; races: number; votes: number }[] }));
+     GROUP BY t.city_slug ORDER BY votes DESC, races DESC LIMIT 1500`, [site.slug, RC_YEAR]).catch(() => ({ rows: [] as { city_slug: string; city: string; races: number; votes: number; category: string }[] }));
   const m = mockupOf(site.slug);
   const ink = m?.ink || "#14213d", acc = m?.acc || site.accent || "#b91c1c";
   const phase = rcPhase();
@@ -50,11 +51,8 @@ export default async function RcHub() {
       <div className="bg-[#f6f5f1]">
         <main className="mx-auto max-w-[1000px] px-4 py-9">
           <h2 className="text-[22px] font-black">Choose your town</h2>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {towns.map((t) => (
-              <a key={t.city_slug} href={rcPath(t.city_slug)} className="rounded-full border border-gray-300 bg-white px-4 py-2 text-[15px] font-bold hover:border-gray-900">{t.city} <span className="text-gray-500">· {t.races} categories</span></a>
-            ))}
-          </div>
+          {/* a town with a single contest opens straight on its ballot */}
+          <TownFinder towns={towns.map((t) => ({ city: t.city, races: t.races, href: rcPath(t.city_slug, t.races === 1 ? t.category : undefined) }))} />
           <section className="mt-10 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
             <h2 className="text-[20px] font-black">Questions</h2>
             <div className="mt-2 divide-y">
