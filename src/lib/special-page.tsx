@@ -41,7 +41,7 @@ const FONTS: Record<string, [string, string]> = {
  */
 export type Faq = [string, string];
 
-export async function SpecialPage({ site, path, h1, answer, children, storiesTitle, storiesPattern, faqs: faqs0, source, offer }: {
+export async function SpecialPage({ site, path, h1, answer, children, storiesTitle, storiesPattern, faqs: faqs0, source, offer, checked }: {
   site: SiteConfig;
   path: string;
   h1: string;
@@ -51,6 +51,8 @@ export async function SpecialPage({ site, path, h1, answer, children, storiesTit
   storiesPattern: string;
   faqs: Faq[];
   source: string;
+  /** for a page of facts instead of live data: the day they were checked */
+  checked?: string;
   /** optional: the service sold on the page, as schema.org Service + Offer */
   offer?: { name: string; cents: number; audience: string };
 }) {
@@ -64,7 +66,7 @@ export async function SpecialPage({ site, path, h1, answer, children, storiesTit
   const updated = new Date().toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: tz, timeZoneName: "short" });
   const url = `https://${site.domain}${path}`;
   const ld = [
-    { "@context": "https://schema.org", "@type": "WebPage", name: h1, url, dateModified: new Date().toISOString(), description: answer, publisher: { "@type": "NewsMediaOrganization", name: site.name, url: `https://${site.domain}` } },
+    { "@context": "https://schema.org", "@type": "WebPage", name: h1, url, dateModified: checked ? new Date(`${checked} 12:00 UTC`).toISOString() : new Date().toISOString(), description: answer, publisher: { "@type": "NewsMediaOrganization", name: site.name, url: `https://${site.domain}` } },
     ...(offer ? [{ "@context": "https://schema.org", "@type": "Service", name: offer.name, serviceType: "Press release distribution", areaServed: { "@type": "State", name: site.state }, audience: { "@type": "BusinessAudience", name: offer.audience }, provider: { "@type": "NewsMediaOrganization", name: site.name, url: `https://${site.domain}` }, offers: { "@type": "Offer", price: (offer.cents / 100).toFixed(2), priceCurrency: "USD", url, availability: "https://schema.org/InStock" } }] : []),
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
   ];
@@ -94,8 +96,8 @@ export async function SpecialPage({ site, path, h1, answer, children, storiesTit
             <p className="flex items-center gap-3 text-[12px] font-bold uppercase tracking-[.24em] text-white/80"><span className="h-[3px] w-10" style={{ background: acc }} />{site.name} · {site.state} guide</p>
             <h1 className={`${displayFont} mt-4 max-w-[860px] text-[38px] font-black leading-[1.02] md:text-[62px]`}><SplitWords text={h1} /></h1>
             <p className="mt-4 flex flex-wrap items-center gap-3 text-[13.5px] text-white/80">
-              <span className="inline-flex items-center gap-2 border border-white/25 px-3 py-1 font-bold uppercase tracking-wider"><span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34d399] opacity-75" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#34d399]" /></span>Live</span>
-              <span>Updated {updated}</span><span className="opacity-70">· {source}</span>
+              {!checked && <span className="inline-flex items-center gap-2 border border-white/25 px-3 py-1 font-bold uppercase tracking-wider"><span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34d399] opacity-75" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#34d399]" /></span>Live</span>}
+              <span>{checked ? `Facts checked ${checked}` : `Updated ${updated}`}</span><span className="opacity-70">· {source}</span>
             </p>
           </div>
         </section>

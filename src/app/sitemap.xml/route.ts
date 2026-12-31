@@ -1,3 +1,4 @@
+import { BUSINESS_GUIDES } from "@/config/business-guides";
 import { partnersOf } from "@/lib/deals/partners";
 import { siteStories } from "@/lib/related-stories";
 import { serviceTownsOf } from "@/config/service-towns";
@@ -174,6 +175,7 @@ export async function GET(request: NextRequest) {
   for (const ab of ["IA", "NE", "KS", "IL", "IN", "MN", "ND", "SD", "MO", "OH"]) (special[ab] ||= []).push("/crop-report");
   for (const ab of ["MT", "WY", "UT", "AZ", "CO", "CA", "WA"]) (special[ab] ||= []).push("/national-park-roads");
   for (const ab of ["AZ", "NV", "TX", "CA", "NM", "FL"]) (special[ab] ||= []).push("/heat-index");
+  if (BUSINESS_GUIDES[site.stateAbbr]) (special[site.stateAbbr] ||= []).push("/business-license");
   const specialPages: SitemapEntry[] = (special[site.stateAbbr] || []).map((p) => ({ url: `${baseUrl}${p}`, lastModified: now, changeFrequency: "daily" as const, priority: 0.8 }));
 
   let entries: SitemapEntry[] = staticPages.concat(topicPages, specialPages);

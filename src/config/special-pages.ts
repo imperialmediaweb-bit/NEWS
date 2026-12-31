@@ -173,6 +173,9 @@ export const SPECIAL_PAGES: Record<string, string[]> = {
   ],
   "mardi-gras": [
     "LA"
+  ],
+  "business-license": [
+    "GA"
   ]
 };
 
