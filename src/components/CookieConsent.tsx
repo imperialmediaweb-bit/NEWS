@@ -33,6 +33,7 @@ export default function CookieConsent() {
 
   return (
     <div
+      className="ck-bar"
       style={{
         position: "fixed",
         bottom: 0,
@@ -56,9 +57,18 @@ export default function CookieConsent() {
           from { transform: translateY(100%); opacity: 0; }
           to { transform: translateY(0); opacity: 1; }
         }
+        .ck-short { display: none; }
+        @media (max-width: 640px) {
+          .ck-bar { padding: 9px 14px calc(9px + env(safe-area-inset-bottom)) !important; gap: 8px !important; }
+          .ck-bar .ck-long { display: none; }
+          .ck-bar .ck-short { display: block; flex: 1 1 100% !important; font-size: 13px !important; line-height: 1.35 !important; }
+          .ck-short a { color: #fff; text-decoration: underline; }
+          .ck-bar .ck-btns { width: 100%; }
+          .ck-btns button { flex: 1; height: 40px; padding: 0 !important; }
+        }
       `}</style>
 
-      <p style={{ color: "#ccc", fontSize: "14px", margin: 0, flex: "1 1 300px", lineHeight: 1.5 }}>
+      <p className="ck-long" style={{ color: "#ccc", fontSize: "14px", margin: 0, flex: "1 1 300px", lineHeight: 1.5 }}>
         We use cookies and similar technologies to improve your experience, analyze traffic, and personalize content.
         By clicking &quot;Accept All&quot;, you consent to our use of cookies.
         Read our{" "}
@@ -77,8 +87,11 @@ export default function CookieConsent() {
         </a>
         .
       </p>
+      <p className="ck-short" style={{ color: "#ddd", margin: 0 }}>
+        We use cookies to improve the site, measure traffic and personalize content. <a href="/privacy">Privacy</a>, <a href="/terms">Terms</a>
+      </p>
 
-      <div style={{ display: "flex", gap: "10px", flexShrink: 0 }}>
+      <div className="ck-btns" style={{ display: "flex", gap: "10px", flexShrink: 0 }}>
         <button
           onClick={decline}
           style={{
