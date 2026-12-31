@@ -47,6 +47,8 @@ export async function generateMetadata({
   const categoryLabel = params.category
     .replace(/-/g, " ")
     .replace(/\b\w/g, (c: string) => c.toUpperCase());
+  // "Local News", not "Local News News"; the guides are not news
+  const heading = params.category === "guides" ? `${site.state} Guides: How-Tos for Residents and Local Businesses` : /news$/i.test(categoryLabel) ? `${site.state} ${categoryLabel}` : `${categoryLabel} News`;
   const page = parsePage(searchParams.page);
   // Each paginated page is its own canonical — pointing page 2+ back at page 1
   // tells Google the deeper pages are duplicates and it stops following them,
@@ -57,19 +59,19 @@ export async function generateMetadata({
       : `https://${site.domain}/${params.category}`;
 
   return {
-    title: page > 1 ? `${categoryLabel} News — Page ${page}` : `${categoryLabel} News`,
+    title: page > 1 ? `${heading}, Page ${page}` : heading,
     description: `Latest ${categoryLabel.toLowerCase()} news from ${site.city}, ${site.state}. Breaking stories, analysis and more from ${site.name}.`,
     keywords: [categoryLabel, site.city, site.state, site.name, "news", "breaking news"],
     openGraph: {
       type: "website",
-      title: `${categoryLabel} News | ${site.name}`,
+      title: `${heading} | ${site.name}`,
       description: `Latest ${categoryLabel.toLowerCase()} news from ${site.city}, ${site.state}.`,
       url,
       siteName: site.name,
     },
     twitter: {
       card: "summary",
-      title: `${categoryLabel} News | ${site.name}`,
+      title: `${heading} | ${site.name}`,
       description: `Latest ${categoryLabel.toLowerCase()} news from ${site.city}, ${site.state}.`,
     },
     alternates: {

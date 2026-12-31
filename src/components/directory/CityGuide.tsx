@@ -36,7 +36,7 @@ export function CityHero({ city, state, total, ranked, verified, ink, acc, crumb
           <p className="mt-6 inline-flex items-center gap-2 rounded-full bg-black/30 px-3 py-1 text-[12px] font-bold uppercase tracking-[.18em] ring-1 ring-white/25 backdrop-blur">
             <span className="h-1.5 w-1.5 rounded-full" style={{ background: acc }} /> Updated {month} {year}
           </p>
-          <h1 className="mt-4 pf-display text-[42px] font-black leading-[1.0] tracking-tight drop-shadow md:text-[72px]">{city}<br />Business Guide {year}</h1>
+          <h1 className="mt-4 pf-display text-[42px] font-black leading-[1.0] tracking-tight drop-shadow md:text-[72px]">{city}{" "}<br />Business Guide {year}</h1>
           <p className="mt-4 max-w-[560px] text-[17px] leading-relaxed text-white/85 md:text-[19px]">The best local businesses in {city}, {state}, ranked the open way. Nobody can pay to move up.</p>
           <div className="mt-7 flex flex-wrap gap-x-8 gap-y-3">
             {[[total.toLocaleString("en-US"), "businesses"], [String(ranked), "fields ranked"], [String(verified), verified === 1 ? "verified owner" : "verified owners"]].map(([n, l]) => (

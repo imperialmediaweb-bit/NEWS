@@ -48,7 +48,7 @@ export async function generateMetadata({ params }: { params: { city: string } })
   const d = await load(params.city);
   if (!d) return { robots: { index: false } };
   return {
-    title: `${d.cityName} Business Guide ${new Date().getFullYear()}: Top-Rated Local Businesses | ${d.site.name}`,
+    title: `${d.cityName} Business Guide ${new Date().getFullYear()}: Top-Rated Local Businesses`,
     description: `${d.total} local businesses in ${d.cityName}, ${d.site.state}: restaurants, plumbers, dentists, auto repair, salons and more, with phone numbers, hours and reviews.`,
     alternates: { canonical: `https://${d.site.domain}/directory/${params.city}` },
     robots: d.total >= 5 ? undefined : { index: false, follow: true },

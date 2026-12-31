@@ -66,10 +66,12 @@ function injectInternalLinks(
   const step = Math.max(1, Math.floor(insertableCount / maxLinks));
 
   let linkIndex = 0;
+  let boxes = 0; // open <aside>/<section>: a link never lands inside "Key facts" or the Q&A
   const result: string[] = [];
 
   for (let i = 0; i < paragraphs.length; i++) {
     result.push(paragraphs[i]);
+    boxes += (paragraphs[i].match(/<(?:aside|section)\b/gi) || []).length - (paragraphs[i].match(/<\/(?:aside|section)>/gi) || []).length;
     if (i < paragraphs.length - 1) {
       result.push("</p>");
     }
@@ -79,7 +81,8 @@ function injectInternalLinks(
       i > 0 &&
       i < paragraphs.length - 1 &&
       linkIndex < linksToInsert.length &&
-      (i - 1) % step === 0
+      boxes === 0 &&
+      i - 1 >= linkIndex * step
     ) {
       const link = linksToInsert[linkIndex];
       const href = `https://${domain}/${link.category}/${link.slug}`;

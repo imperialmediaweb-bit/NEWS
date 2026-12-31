@@ -89,6 +89,12 @@ export default async function DirectoryHub({ searchParams }: { searchParams: { q
   const groupId = (g: string) => g.toLowerCase().replace(/[^a-z]+/g, "-");
   const blocks = DIR_GROUPS.map((g) => ({ g, cats: DIR_CATEGORIES.filter((c) => c.group === g && (counts[c.slug] || 0) > 0) })).filter((x) => x.cats.length);
   const FACE: Record<string, string> = { "Food & Drink": "restaurants", "Home Services": "hardware-stores", Health: "dentists", Auto: "auto-repair", "Beauty & Fitness": "barbers", "Professional Services": "lawyers", Shopping: "bookstores", "Travel & Fun": "hotels", Pets: "pet-stores" };
+  const faqs: Array<[string, string]> = [
+    [`How do I find a business in ${site.state}?`, `Search by name or trade, or pick your town. The directory lists ${total.toLocaleString("en-US")} businesses in ${site.state}${c0?.city ? `, the most in ${c0.city}` : ""}. Each page shows the phone, hours and reader reviews we have.`],
+    ["How are businesses ranked?", "By the Express Score: verified reader reviews, a complete profile and owner verification. Nobody can pay for a better score. Paid spots at the top of a list carry a Featured badge."],
+    ["Does it cost anything to use or to be listed?", "No. Searching is free, and so is a listing with hours, phone, map and reviews. Paid options are extra and optional."],
+    ["How do I add or claim my business?", "Open the Add my business page, type the name and town, check the details and send. Our staff checks each business before it goes live, usually the same day."],
+  ];
   const accD = `color-mix(in srgb, ${acc} 78%, #000)`;
   return (
     <>
@@ -249,6 +255,14 @@ export default async function DirectoryHub({ searchParams }: { searchParams: { q
               ))}
             </div>
             <p className="mt-4 text-[14.5px]">Also: {catalog(site.name).filter((o) => o.group === "news").map((o, k) => <span key={o.id}>{k ? " · " : ""}<a href={o.href} className="font-bold underline">{o.name} ({priceLabel(o)})</a></span>)} · <a href="/directory/for-owners" className="font-black underline" style={{ color: acc }}>See everything we offer ›</a></p>
+          </section>
+        )}
+        {!q && (
+          <section className="mb-10">
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map(([a, b]) => ({ "@type": "Question", name: a, acceptedAnswer: { "@type": "Answer", text: b } })) }).replace(/</g, "\\u003c") }} />
+            <H2>{`About the ${site.state} business directory`}</H2>
+            <dl className="mt-5 grid gap-x-10 gap-y-6 rounded-3xl bg-white p-6 ring-1 ring-black/5 md:grid-cols-2 md:p-8">{faqs.map(([a, b]) => <div key={a}><dt className="text-[17px] font-bold">{a}</dt><dd className="mt-1 text-[16px] leading-relaxed text-gray-700">{b}</dd></div>)}</dl>
+            <p className="mt-4 text-[16px]"><a href="/directory/how-to-get-listed" className="font-bold underline">Everything about listings and claims</a></p>
           </section>
         )}
         <OsmCredit />
