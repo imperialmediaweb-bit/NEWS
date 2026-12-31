@@ -468,6 +468,6 @@ export function middleware(req: NextRequest) {
 export const config = {
   matcher: [
     // Match all paths except static files and Next.js internals
-    "/((?!_next/static|_next/image|main-street-art/|main-street/|favicon.ico|robots.txt|sitemap).*)",
+    "/((?!_next/static|_next/image|main-street-art/|main-street/|pic/|fonts/|favicon.ico|robots.txt|sitemap).*)",
   ],
 };

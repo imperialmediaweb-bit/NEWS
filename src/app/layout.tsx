@@ -167,9 +167,6 @@ export default function RootLayout({
         <link rel="preconnect" href="https://images.pexels.com" />
         <link rel="dns-prefetch" href="https://images.unsplash.com" />
         <link rel="dns-prefetch" href="https://pixabay.com" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Oswald:wght@400;600;700&display=swap" rel="stylesheet" />
         {/* Google AdSense — one publisher ID across all 49 sites. Off for now
             (user, 22.11.2026: "deocamdată fără AdSense", for speed); set
             ADSENSE_ON=1 in Railway to bring it back without a code change. */}

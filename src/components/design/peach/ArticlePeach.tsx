@@ -5,7 +5,7 @@ import { NAV as PNAV_ALL } from "../live/shared";
 import type { HomeArticle } from "@/lib/homepage-data";
 import type { CityWeather, DayForecast } from "@/lib/local-data";
 import type { LiveArticle, LiveRelated } from "../live/ArticleLive";
-import { TZ, href, hour, WxIcon } from "../live/shared";
+import { TZ, href, hour, WxIcon, srcSetOf } from "../live/shared";
 import ShareBar from "../live/ShareBar";
 import ReadingProgress from "../live/ReadingProgress";
 import MobileMenu from "../live/MobileMenu";
@@ -98,7 +98,7 @@ export default function ArticlePeach({
       <section className={`relative overflow-hidden bg-[var(--pc-ink)] text-white ${img && !paidPiece ? "pc-parallax min-h-[560px] md:min-h-[680px]" : ""}`}>
         {img && !paidPiece && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={img} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={img} srcSet={srcSetOf(img)} sizes="(max-width: 1024px) 100vw, 1100px" fetchPriority="high" alt="" className="absolute inset-0 h-full w-full object-cover" />
         )}
         {!paidPiece && <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(30,12,8,.25),rgba(30,12,8,.35)_35%,rgba(30,12,8,.92)_80%),linear-gradient(90deg,rgba(30,12,8,.6),transparent_70%)]" />}
         <div className={`${W} relative flex min-h-[inherit] flex-col justify-end pb-10 pt-24 md:pb-14`}>
@@ -120,7 +120,7 @@ export default function ArticlePeach({
       {img && paidPiece && (
         <figure className={`${W} pt-6`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={img} alt={article.title} className="mx-auto max-h-[640px] w-auto max-w-full rounded-xl object-contain shadow-[0_20px_50px_-25px_rgba(0,0,0,.45)]" />
+          <img src={img} srcSet={srcSetOf(img)} sizes="(max-width: 1024px) 100vw, 1100px" fetchPriority="high" alt={article.title} className="mx-auto max-h-[640px] w-auto max-w-full rounded-xl object-contain shadow-[0_20px_50px_-25px_rgba(0,0,0,.45)]" />
         </figure>
       )}
       {img && !paidPiece && (
@@ -143,7 +143,7 @@ export default function ArticlePeach({
             <a href={href(upNext)} className="pc-card pc-spot group mx-auto mt-8 flex max-w-[720px] items-center gap-5 overflow-hidden rounded-md bg-[linear-gradient(135deg,#f7dccf,#fbeee6)] p-4">
               <span className="pc-zoom h-24 w-32 shrink-0 overflow-hidden rounded-sm">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {upNext.img && <img src={upNext.img} alt={upNext.title} className="h-full w-full object-cover" loading="lazy" />}
+                {upNext.img && <img src={upNext.img} srcSet={srcSetOf(upNext.img)} sizes="(max-width: 640px) 92vw, 600px" alt={upNext.title} className="h-full w-full object-cover" loading="lazy" />}
               </span>
               <span>
                 <span className="text-[12px] font-extrabold uppercase tracking-[.08em] text-[var(--pc-acc)]">Up next</span>
@@ -226,7 +226,7 @@ export default function ArticlePeach({
                   {a.img && (
                     <span className="pc-zoom absolute inset-0">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={a.img} alt={a.title} className="h-full w-full object-cover" loading="lazy" />
+                      <img src={a.img} srcSet={srcSetOf(a.img)} sizes="(max-width: 640px) 92vw, 420px" alt={a.title} className="h-full w-full object-cover" loading="lazy" />
                     </span>
                   )}
                   <span className="absolute inset-0 bg-[linear-gradient(180deg,transparent_35%,rgba(30,12,8,.92))]" />

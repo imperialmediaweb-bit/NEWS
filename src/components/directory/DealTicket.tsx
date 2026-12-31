@@ -1,3 +1,4 @@
+import { pic } from "@/lib/pic";
 import CopyCode from "@/components/deals/CopyCode";
 import { dealArt } from "@/config/deal-art";
 import "./deal-ticket.css";
@@ -19,7 +20,7 @@ export default function DealTicket({ d, biz, logo, city, category, siteSlug, sit
       <div className="dt-main">
         <div className="dt-biz">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {logo && <img src={logo} alt="" loading="lazy" />}
+          {logo && <img src={pic(logo, 160)} alt="" loading="lazy" />}
           <p><b>{biz}</b><span>{city}</span></p>
         </div>
         <h3 className="dt-title">{price ? <><strong>{price[1]}</strong> {/off$/i.test(price[1]) ? price[2] : price[2].charAt(0).toUpperCase() + price[2].slice(1)}</> : d.title}</h3>

@@ -5,5 +5,5 @@ const ART: Array<[RegExp, string]> = [
 
 export function dealArt(text: string, siteSlug: string, category: string): string {
   const hit = ART.find(([re]) => re.test(text));
-  return hit ? `/coupon-art/${hit[1]}.webp` : `/main-street-art/${siteSlug}/${category}-1536.webp?v=1`;
+  return hit ? `/coupon-art/${hit[1]}.webp` : `/main-street-art/${siteSlug}/${category}-720.webp?v=2`;
 }

@@ -59,6 +59,7 @@ export default async function DealsPage() {
       <DealsNav site={site} on="deals" />
       <main className="fd noskim" style={dealsTheme(site)}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
+        {d.hero && <><link rel="preload" as="image" href={`${d.hero}-m.webp`} media="(max-width:820px)" fetchPriority="high" /><link rel="preload" as="image" href={`${d.hero}.webp`} media="(min-width:821px)" fetchPriority="high" /></>}
         <section className={`fd-hero ${d.hero ? "pic" : ""}`} style={d.hero ? ({ "--pic": `url(${d.hero}.webp)`, "--picm": `url(${d.hero}-m.webp)` } as React.CSSProperties) : undefined}><div className="fd-w">
           <div>
             <h1><Rise text={d.title} /></h1>

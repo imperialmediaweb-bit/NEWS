@@ -5,7 +5,7 @@ import { NAV as PNAV_ALL } from "../live/shared";
 import type { HomeArticle } from "@/lib/homepage-data";
 import type { CityWeather, DayForecast } from "@/lib/local-data";
 import type { LiveArticle, LiveRelated } from "../live/ArticleLive";
-import { TZ, href, hour, WxIcon } from "../live/shared";
+import { TZ, href, hour, WxIcon, srcSetOf } from "../live/shared";
 import ShareBar from "../live/ShareBar";
 import ReadingProgress from "../live/ReadingProgress";
 import MobileMenu from "../live/MobileMenu";
@@ -92,7 +92,7 @@ export default function ArticleDark({ site, article, categorySlug, related, late
         <figure className={`${W} mt-8`}>
           <div className="pc-clip pc-in aspect-[2.39/1] overflow-hidden border border-[var(--dk-cu)]/60 p-1.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={article.featured_image} alt={article.title} className="h-full w-full object-cover" />
+            <img src={article.featured_image} srcSet={srcSetOf(article.featured_image)} sizes="(max-width: 1024px) 100vw, 1100px" fetchPriority="high" alt={article.title} className="h-full w-full object-cover" />
           </div>
           {isStock(article.featured_image) && <figcaption className="mt-2 text-[12px] italic text-white/45">Illustrative photo from a free stock library; it does not show the people or places in this story.</figcaption>}
         </figure>
@@ -154,7 +154,7 @@ export default function ArticleDark({ site, article, categorySlug, related, late
               <a key={a.slug} href={link(a)} className="pc-card group block">
                 <span className="pc-zoom block aspect-[3/2] overflow-hidden bg-[#2a2220]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {a.img && <img src={a.img} alt={a.title} className="h-full w-full object-cover" loading="lazy" />}
+                  {a.img && <img src={a.img} srcSet={srcSetOf(a.img)} sizes="(max-width: 640px) 92vw, 420px" alt={a.title} className="h-full w-full object-cover" loading="lazy" />}
                 </span>
                 <span className={`${spectral.className} mt-2 block text-[20px] leading-snug group-hover:text-[var(--dk-acc)]`}>{a.title}</span>
               </a>

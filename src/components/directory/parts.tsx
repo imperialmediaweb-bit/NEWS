@@ -1,3 +1,4 @@
+import { pic } from "@/lib/pic";
 import type { Business } from "@/lib/directory";
 import { expressScore } from "@/lib/express-score";
 import { badgesFor } from "@/lib/badge-list";
@@ -34,10 +35,10 @@ export function BizCard({ b, acc, showCity = false, tz, compare = false }: { com
         {spot && <span className="absolute -left-1.5 top-2 z-10 -rotate-6 px-2.5 py-1 text-[12px] font-black text-white shadow" style={{ background: `color-mix(in srgb, ${acc} 78%, #000)` }}>Featured</span>}
         {b.photo_url ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={b.photo_url} alt="" loading="lazy" className="aspect-[3/2] w-full object-cover" />
+          <img src={pic(b.photo_url, 480)} alt="" loading="lazy" className="aspect-[3/2] w-full object-cover" />
         ) : <Shopfront site={b.site_slug} cat={b.category} name={b.name} open={st ? st.open : null} />}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {logo && !b.photo_url && <img src={logo} alt="" loading="lazy" className="absolute -bottom-2 left-2 h-11 w-11 rounded-full bg-white object-contain p-1 shadow ring-1 ring-black/10" />}
+        {logo && !b.photo_url && <img src={pic(logo, 160)} alt="" loading="lazy" className="absolute -bottom-2 left-2 h-11 w-11 rounded-full bg-white object-contain p-1 shadow ring-1 ring-black/10" />}
       </a>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">

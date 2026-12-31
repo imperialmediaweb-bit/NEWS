@@ -40,8 +40,6 @@ export default function DealsNav({ site, on }: { site: SiteConfig; on: "coupons"
   return (
     <header className="dn" style={dealsTheme(site)}>
       <script dangerouslySetInnerHTML={{ __html: FRESH }} />
-      {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-      <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,800&family=Barlow:wght@500;700&display=swap" rel="stylesheet" />
       <div className="dn-top">
         <a href="/coupons" className="dn-logo">
           <Mark slug={site.slug} />

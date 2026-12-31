@@ -1,3 +1,5 @@
+import { pic, picSet } from "@/lib/pic";
+import { sized } from "@/components/design/live/shared";
 import DirectoryNav from "@/components/directory/DirectoryNav";
 import DirBannerView from "@/components/directory/DirBannerView";
 import { mdStrip } from "@/lib/markdown-lite";
@@ -232,7 +234,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
               <div>
                 <div className="flex items-center gap-4">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {logo && <img src={logo} alt={`${b.name} logo`} className="h-16 w-16 shrink-0 rounded-full bg-white object-contain p-1.5 ring-1 ring-black/10 md:h-20 md:w-20" />}
+                  {logo && <img src={pic(logo, 160)} alt={`${b.name} logo`} className="h-16 w-16 shrink-0 rounded-full bg-white object-contain p-1.5 ring-1 ring-black/10 md:h-20 md:w-20" />}
                   <h1 className="pf-display text-[38px] font-black leading-[1.02] md:text-[60px]" style={{ color: ink }}>{b.name}</h1>
                 </div>
                 <p className="mt-3 text-[18px] text-gray-800">{cat?.name || "Local business"} in {b.address ? "" : "and around "}{b.city}, {site.stateAbbr}{spot ? <b style={{ color: accD }}> ★ Featured</b> : null}{b.parent_id ? <b> (Sponsored listing)</b> : null}</p>
@@ -255,7 +257,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
               {b.photo_url && (
                 <figure className="relative border-[10px] border-white shadow-[0_14px_40px_-14px_rgba(0,0,0,.5)] ring-1 ring-black/10">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={b.photo_url} alt={b.name} className="aspect-[4/3] w-full object-cover" />
+                  <img src={pic(b.photo_url, 900)} srcSet={picSet(b.photo_url)} sizes="(max-width: 1023px) 100vw, 480px" fetchPriority="high" alt={b.name} className="aspect-[4/3] w-full object-cover" />
                 </figure>
               )}
             </div>
@@ -351,7 +353,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
               {story && (
                 <a href={`/${story.category}/${story.slug}`} className="group mt-8 grid overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-black/5 sm:grid-cols-[220px_1fr]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {story.featured_image && <img src={story.featured_image} alt={story.title} className="h-44 w-full object-cover sm:h-full" loading="lazy" />}
+                  {story.featured_image && <img src={sized(story.featured_image, 600)} alt={story.title} className="h-44 w-full object-cover sm:h-full" loading="lazy" />}
                   <div className="p-5">
                     <p className="text-[14px] font-bold" style={{ color: acc }}>Interview with the owner</p>
                     <h3 className="pf-display mt-1 text-[22px] font-black leading-snug">{story.title}</h3>
@@ -398,7 +400,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
                     {prof.owner && (
                       <figure className="grid gap-6 sm:grid-cols-[180px_1fr]">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        {prof.owner.photo || logo ? <img src={prof.owner.photo || logo!} alt={prof.owner.name} className={`aspect-[4/5] w-full max-w-[220px] rounded-xl shadow-lg ${prof.owner.photo ? "object-cover" : "bg-white object-contain p-3 ring-1 ring-black/10"}`} loading="lazy" /> : <span className="grid aspect-[4/5] w-full max-w-[220px] place-items-center rounded-xl text-[56px] font-black text-white" style={{ background: ink }}>{prof.owner.name.slice(0, 1)}</span>}
+                        {prof.owner.photo || logo ? <img src={pic(prof.owner.photo || logo!, 480)} alt={prof.owner.name} className={`aspect-[4/5] w-full max-w-[220px] rounded-xl shadow-lg ${prof.owner.photo ? "object-cover" : "bg-white object-contain p-3 ring-1 ring-black/10"}`} loading="lazy" /> : <span className="grid aspect-[4/5] w-full max-w-[220px] place-items-center rounded-xl text-[56px] font-black text-white" style={{ background: ink }}>{prof.owner.name.slice(0, 1)}</span>}
                         <div>
                           {prof.owner.quote && <blockquote className="pf-display text-[24px] font-black italic leading-snug md:text-[28px]" style={{ color: ink }}><span className="mr-1 text-[44px] leading-none" style={{ color: acc }}>“</span>{prof.owner.quote}”</blockquote>}
                           <figcaption className={prof.owner.quote ? "mt-5" : ""}><p className="text-[18px] font-black">{prof.owner.name}</p>{prof.owner.role && <p className="text-[14.5px] text-gray-600">{prof.owner.role}</p>}</figcaption>
@@ -410,7 +412,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
                       <ul className="grid grid-cols-2 content-start gap-x-6 gap-y-8 sm:grid-cols-3">{prof.team.map((t) => (
                         <li key={t.name} className="group text-center">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          {t.photo ? <img src={t.photo} alt={t.name} className="mx-auto h-24 w-24 rounded-full object-cover shadow-md" loading="lazy" /> : <span className="mx-auto grid h-24 w-24 place-items-center rounded-full text-[26px] font-black text-white shadow-md" style={{ background: acc }}>{t.name.slice(0, 1)}</span>}
+                          {t.photo ? <img src={pic(t.photo, 480)} alt={t.name} className="mx-auto h-24 w-24 rounded-full object-cover shadow-md" loading="lazy" /> : <span className="mx-auto grid h-24 w-24 place-items-center rounded-full text-[26px] font-black text-white shadow-md" style={{ background: acc }}>{t.name.slice(0, 1)}</span>}
                           <p className="mt-3 text-[15.5px] font-black leading-tight">{t.name}</p>
                           {t.role && <p className="text-[13px] leading-tight text-gray-600">{t.role}</p>}
                           {t.years ? <p className="mt-0.5 text-[12.5px] text-gray-500">{t.years} year{t.years === 1 ? "" : "s"} with the team</p> : null}
@@ -547,7 +549,7 @@ export default async function BusinessPage({ params, searchParams }: { params: {
               <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {cphotos.map((p) => (
                   <figure key={p.id} className="overflow-hidden rounded-2xl bg-gray-100 ring-1 ring-black/5">
-                    <img src={p.url} alt={p.caption || `Photo of ${b.name}`} loading="lazy" className="aspect-square w-full object-cover" />
+                    <img src={pic(p.url, 480)} alt={p.caption || `Photo of ${b.name}`} loading="lazy" className="aspect-square w-full object-cover" />
                     <figcaption className="px-3 py-2 text-[13px] text-gray-600">{p.caption ? `${p.caption} · ` : ""}by {p.author}</figcaption>
                   </figure>
                 ))}

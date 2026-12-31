@@ -3,7 +3,7 @@ import signs from "@/config/main-street-signs.json";
 import { mockupOf } from "@/config/design-cfg";
 
 /** URL of a Main Street drawing in the paper's colours. */
-export const artUrl = (site: string, name: string, w: 360 | 720 | 1536 = 720) => `/main-street-art/${site}/${name}-${w}.webp?v=1`;
+export const artUrl = (site: string, name: string, w: 360 | 720 | 1536 = 720) => `/main-street-art/${site}/${name}-${w}.webp?v=2`;
 /** The street at dusk under a page heading, darkened with the paper's colour. */
 export const streetBg = (site: string, ink: string) => mockupOf(site) ? `linear-gradient(${ink}e0, ${ink}a6), url(${artUrl(site, "hero", 1536)}) center 62% / cover ${ink}` : ink;
 

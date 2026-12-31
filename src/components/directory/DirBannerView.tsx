@@ -1,3 +1,4 @@
+import { pic as small } from "@/lib/pic";
 import { pickBanner } from "@/lib/dir-banner";
 import { catBySlug } from "@/lib/directory-categories";
 
@@ -11,7 +12,7 @@ export default async function DirBannerView({ site, city, excludeId, excludeCate
   const line = b.line || `${cat?.name ? cat.one.replace(/^./, (c) => c.toUpperCase()) : "Local business"} in ${b.city}`;
   const pic = img
     // eslint-disable-next-line @next/next/no-img-element
-    ? <img src={img} alt="" className={`${variant === "side" ? "h-14 w-14" : "h-16 w-16"} shrink-0 rounded-xl bg-white object-${b.logo_url ? "contain p-1" : "cover"} ring-1 ring-black/10`} />
+    ? <img src={small(img, 160)} alt="" className={`${variant === "side" ? "h-14 w-14" : "h-16 w-16"} shrink-0 rounded-xl bg-white object-${b.logo_url ? "contain p-1" : "cover"} ring-1 ring-black/10`} />
     : <span className="pf-display grid h-14 w-14 shrink-0 place-items-center rounded-xl text-[22px] font-black text-white" style={{ background: acc }}>{b.name.charAt(0)}</span>;
   return (
     <a href={`/directory/listing/${b.slug}?utm_source=dir_banner`} data-track="dir_banner" rel="sponsored"

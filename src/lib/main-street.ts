@@ -45,12 +45,12 @@ export function repaint(px: Buffer, w: number, h: number, ch: number, ink: strin
 const CACHE = path.join(os.tmpdir(), "main-street");
 export async function paintedArt(site: string, name: string, width: number): Promise<Buffer | null> {
   const m = mockupOf(site); if (!m) return null;
-  const file = path.join(CACHE, `${site}-${name}-${width}.webp`);
+  const file = path.join(CACHE, `${site}-${name}-${width}-q68.webp`);
   const hit = await readFile(file).catch(() => null); if (hit) return hit;
   const src = await readFile(path.join(process.cwd(), "public/main-street", `${name}.webp`)).catch(() => null); if (!src) return null;
   const { data, info } = await sharp(src).resize({ width, withoutEnlargement: true }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   repaint(data, info.width, info.height, info.channels, m.ink, m.acc, !/^(hero|town|vacant)/.test(name));
-  const out = await sharp(data, { raw: { width: info.width, height: info.height, channels: 3 } }).webp({ quality: 80 }).toBuffer();
+  const out = await sharp(data, { raw: { width: info.width, height: info.height, channels: 3 } }).webp({ quality: 68, effort: 5 }).toBuffer();
   await mkdir(CACHE, { recursive: true }).then(() => writeFile(file, out)).catch(() => {});
   return out;
 }

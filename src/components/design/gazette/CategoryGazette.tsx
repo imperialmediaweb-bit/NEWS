@@ -86,10 +86,10 @@ export default function CategoryGazette({
   const stateLatest = take(latestState, 8);
   const about = (ABOUT[slug] || (() => `The latest ${label.toLowerCase()} from across ${site.state}.`))(site.state);
   const W = "mx-auto max-w-[1360px] px-4";
-  const Img = ({ a, sizes = "(max-width: 640px) 92vw, 420px" }: { a: HomeArticle; sizes?: string }) =>
+  const Img = ({ a, sizes = "(max-width: 640px) 92vw, 420px", first }: { a: HomeArticle; sizes?: string; first?: boolean }) =>
     a.img ? (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={a.img} srcSet={srcSetOf(a.img)} sizes={sizes} alt={a.title} className="h-full w-full object-cover" loading="lazy" decoding="async" />
+      <img src={a.img} srcSet={srcSetOf(a.img)} sizes={sizes} alt={a.title} className="h-full w-full object-cover" loading={first ? "eager" : "lazy"} fetchPriority={first ? "high" : undefined} decoding="async" />
     ) : (
       <div className="h-full w-full bg-gradient-to-br from-[var(--gz-ink)] to-[var(--gz-acc)]" />
     );
@@ -114,7 +114,7 @@ export default function CategoryGazette({
         {lead && (
           <section className="mt-8 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
             <a href={href(lead)} className="group relative block min-h-[380px] overflow-hidden bg-[#111] md:min-h-[480px]">
-              <span className="pc-zoom absolute inset-0"><Img a={lead} sizes="100vw" /></span>
+              <span className="pc-zoom absolute inset-0"><Img a={lead} sizes="100vw" first /></span>
               <span className="absolute inset-x-0 bottom-0 p-4 md:p-6">
                 <span className={`${merri.className} inline bg-[var(--gz-acc)] box-decoration-clone px-2 text-[32px] font-black leading-[1.15] text-white md:text-[46px]`}>{lead.title}</span>
                 <span className="mt-3 block text-[13px] text-white drop-shadow">{lead.author ? `By ${lead.author} · ` : ""}{ago(lead)}</span>
