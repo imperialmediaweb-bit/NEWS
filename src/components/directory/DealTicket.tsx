@@ -9,7 +9,7 @@ export default function DealTicket({ d, biz, logo, city, category, siteSlug, sit
   d: Deal; biz: string; logo: string | null; city: string; category: string; siteSlug: string; siteName: string; acc: string; ink: string;
 }) {
   const until = new Date(d.expires_at).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
-  const price = d.title.match(/^\s*(\$\d[\d,.]*|\d{1,3}% off)\s+(.+)$/i);
+  const price = d.title.match(/^\s*(\$\d[\d,.]*(?:\s+off)?|\d{1,3}% off)\s+(.+)$/i);
   return (
     <article className="dt" style={{ ["--acc" as string]: acc, ["--ink" as string]: ink }}>
       <div className="dt-art">
@@ -22,7 +22,7 @@ export default function DealTicket({ d, biz, logo, city, category, siteSlug, sit
           {logo && <img src={logo} alt="" loading="lazy" />}
           <p><b>{biz}</b><span>{city}</span></p>
         </div>
-        <h3 className="dt-title">{price ? <><strong>{price[1]}</strong> {price[2].charAt(0).toUpperCase() + price[2].slice(1)}</> : d.title}</h3>
+        <h3 className="dt-title">{price ? <><strong>{price[1]}</strong> {/off$/i.test(price[1]) ? price[2] : price[2].charAt(0).toUpperCase() + price[2].slice(1)}</> : d.title}</h3>
         {d.details && <p className="dt-details">{d.details}</p>}
         <p className="dt-paper">
           <span>Generated in the Directory by</span>
