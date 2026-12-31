@@ -233,12 +233,12 @@ export async function tourLink(site: string, state: string, city: string, citySl
 }
 
 /** The partner stores of a paper that CJ lists as joined, in the order of src/config/stores.ts. */
-export async function partnerStores(site: string) {
+export async function partnerStores(site: string, slot = "store") {
   const rule = affiliateRule(site, "");
   if (!rule.on || !rule.pid) return [];
   await schema();
   const { rows } = await pool.query(`SELECT advertiser, url FROM cj_offers WHERE pid = $1 AND program = 'store' AND seen_at > now() - interval '4 days' ORDER BY id`, [rule.pid]);
-  return STORES.flatMap((s) => { const r = rows.find((x) => storeOf(x.advertiser) === s); return r ? [{ name: s.name, group: s.group, what: s.what, href: withSid(r.url, site, "deals", "store") }] : []; });
+  return STORES.flatMap((s) => { const r = rows.find((x) => storeOf(x.advertiser) === s); return r ? [{ name: s.name, group: s.group, what: s.what, href: withSid(r.url, site, "deals", slot) }] : []; });
 }
 
 /** What CJ sends for one paper, title by title, to read before it shows. Nothing is saved. */
@@ -262,12 +262,12 @@ export async function lookPid(pid: string, who: string) {
 }
 
 /** Carmel's plain link, only on the papers of the states it serves. */
-export async function rideLink(site: string, state: string): Promise<string | null> {
+export async function rideLink(site: string, state: string, slot = "ride"): Promise<string | null> {
   const rule = affiliateRule(site, "");
   if (!rule.on || !rule.pid || !CARMEL_STATES.includes(state)) return null;
   await schema();
   const { rows } = await pool.query(`SELECT url FROM cj_offers WHERE pid = $1 AND kind = 'link' AND advertiser ~* 'carmel ?limo' AND (ends_at IS NULL OR ends_at > now()) AND seen_at > now() - interval '4 days' ORDER BY id LIMIT 1`, [rule.pid]);
-  return rows[0] ? withSid(rows[0].url, site, "deals", "ride") : null;
+  return rows[0] ? withSid(rows[0].url, site, "deals", slot) : null;
 }
 
 type CouponRow = { advertiser: string; title: string; code: string | null; url: string; ends_at: string | Date | null };

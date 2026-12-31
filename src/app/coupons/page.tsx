@@ -17,6 +17,7 @@ import { SRC, stateFacts } from "@/lib/deals/state-facts";
 import { searchArticles } from "@/lib/search";
 import { dealsFor, usd } from "@/lib/deals";
 import { liveCards } from "@/lib/deals/cards";
+import { partnersOf } from "@/lib/deals/partners";
 import { FAKES } from "@/lib/deals/fake";
 import { CHECKED, FREE_DAYS } from "@/lib/deals/yearround";
 import { WISH, wishes } from "@/lib/cj";
@@ -51,6 +52,7 @@ export default async function CouponsPage() {
   const [{ cards: every, ride, stores, paid }, votes, news] = await Promise.all([liveCards(site), wishes(site.slug).catch(() => ({} as Record<string, number>)), stories(site).catch(() => [])]);
   const cards = every.filter((c) => !c.city), local = every.filter((c) => c.city), faqs = [...(f?.faqs || []), ...FAQS];
   const today = cards.length ? cards[Math.floor(Date.parse(date) / 86400000) % cards.length] : null, free = FREE_DAYS.filter((x) => x >= date);
+  const guides = partnersOf(site.slug, site.state);
   const data = [
     { "@context": "https://schema.org", "@type": "WebApplication", name: "Fake coupon check", url, applicationCategory: "FinanceApplication", operatingSystem: "Any", offers: { "@type": "Offer", price: 0, priceCurrency: "USD" }, publisher: { "@type": "NewsMediaOrganization", name: site.name, url: `https://${site.domain}` } },
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
@@ -83,6 +85,12 @@ export default async function CouponsPage() {
           <h2>Partner stores</h2>
           <p className="fd-sub">These stores accepted {site.name} as a partner. The links are affiliate links: we may earn a commission, and you pay the same price. A code shows above when a store sends us one.</p>
           <ul className="cp-stores">{stores.map((x) => <li key={x.name}><a href={x.href} target="_blank" rel="sponsored nofollow noopener" data-track="partner_offer">{x.name}</a><p>{x.what}</p><small>{x.group}</small></li>)}</ul>
+        </section>}
+
+        {guides.length > 0 && <section id="guides" className="fd-w">
+          <h2>How each store’s coupons really work</h2>
+          <p className="fd-sub">The code running now, why codes get refused, shipping and returns. Read on each store’s own pages.</p>
+          <ul className="cp-stores">{guides.map((x) => <li key={x.slug}><a href={`/coupons/${x.slug}`}>{x.name}</a><p>{x.toolTitle}</p></li>)}</ul>
         </section>}
 
         <section id="local" className="fd-w">
