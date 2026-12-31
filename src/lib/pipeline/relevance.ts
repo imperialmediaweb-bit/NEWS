@@ -72,6 +72,26 @@ export const PLACES: Record<string, string[]> = {
   Wyoming: ["cheyenne", "casper", "laramie", "gillette", "rock springs", "sheridan", "jackson hole", "cody", "riverton"],
 };
 
+/** The capital, not the state: its teams, airport and river, or "D.C." in the headline. */
+const DC_TITLE = /\bD\.\s?C\.|\bWashington,? DC\b|\b(Wizards|Commanders|Mystics|Hoyas|Dulles|Potomac|WMATA|Metrobus)\b|\bWashington (Nationals|Capitals)\b|\bGeorgetown (University|vs?\b)|\bvs?\.? Georgetown\b/;
+const DC_TEXT = /\bWashington (Wizards|Commanders|Mystics|Nationals|Capitals)\b/;
+/** Signs that a story really is about Washington state. */
+const WA_STATE = /\bWash\.|\bWashington(?: State|'s|\u2019s)? (state|attorney general|governor|legislature|lawmakers|residents|voters|ferries)\b|\b(Puget Sound|Pacific Northwest|Seahawks|Mariners|Kraken|Huskies|Cougars|Gonzaga|WSU|King County|Pierce County|Snohomish|Tri-Cities|Ferguson|Cantwell|Patty Murray|Jayapal|DelBene|Newhouse|Baumgartner|Gluesenkamp|Schrier|Strickland)\b/i;
+/** A sign-up bonus or promo code of a betting firm, sent out as if it were a story. */
+const BET_FIRM = /\b(polymarket|kalshi|draftkings|fanduel|betmgm|caesars|bet365|fanatics|novig|prizepicks|underdog|sportsbooks?|prediction markets?)\b/i;
+const BET_OFFER = /\b(promo|bonus|referral) codes?\b|\bpromo offers?\b|\bbonus bets?\b|\$\d+(?:[\w -]{0,20})? bonus\b/i;
+
+/** Why a story must not run on this paper although it names the state, or null. Applies to news only, never to paid pages. */
+export function notForPaper(title: string, text: string, state: string): string | null {
+  const lede = `${title} ${text.slice(0, 1200)}`;
+  if (BET_FIRM.test(lede) && BET_OFFER.test(title + " " + text.slice(0, 500))) return "Betting promotion, not news";
+  if (state === "Washington" && (DC_TITLE.test(title) || DC_TEXT.test(lede))) {
+    const low = lede.toLowerCase();
+    if (!WA_STATE.test(lede) && !PLACES.Washington.some((p) => low.includes(p))) return "Washington, D.C., not Washington state";
+  }
+  return null;
+}
+
 export interface RelevanceResult {
   relevant: boolean;
   /** What matched, for the rejection message. */
@@ -95,6 +115,9 @@ export function isRelevantToState(
   // The lede carries the local angle when there is one; the tail of a long
   // article is often boilerplate mentioning other states.
   const haystack = `${title} ${body.slice(0, 4000)}`.toLowerCase();
+
+  const wrong = notForPaper(title, body, state);
+  if (wrong) return { relevant: false, reason: wrong };
 
   const stateName = state.toLowerCase();
   if (haystack.includes(stateName)) {

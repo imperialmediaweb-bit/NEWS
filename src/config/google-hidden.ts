@@ -1,0 +1,42 @@
+/**
+ * Stories about another state that slipped onto a paper (owner's decision, 31.12.2026).
+ * They stay online and open to everybody else; only Google is asked to leave them out.
+ * "paper slug/story slug". Take a line out to undo.
+ */
+export const GOOGLE_HIDDEN = new Set([
+  "delaware-express/cambridge-shooting-leaves-one-dead-another-injured",
+  "florida-express/minnesota-sees-record-95-of-immigration-cases-ordered-to-leave-in-october",
+  "florida-express/san-antonio-joins-nba-christmas-slate-with-star-matchups",
+  "hawaii-express/detroit-lions-beat-giants-to-set-up-nfc-north-showdown",
+  "hawaii-express/seattle-seahawks-defeat-dallas-cowboys-36-10-at-lumen-field",
+  "illinois-express/new-york-sen-chuck-schumer-will-not-seek-reelection-in-2028",
+  "kansas-express/indianapolis-bengals-chase-brown-out-vs-colts",
+  "kansas-express/minnesota-detention-facility-sees-doj-double-down-on-mandatory-immigration-detention",
+  "maryland-express/chuck-schumer-won-t-seek-reelection-to-u-s-senate-in-2028",
+  "maryland-express/new-york-progressive-faces-major-choice-after-schumer-s-announces-retirement",
+  "maryland-express/washington-supreme-court-rejects-emergency-appeal-for-religious-exemption-to-maine-school-vaccine-requirements",
+  "maryland-express/west-palm-beach-federal-court-jared-kushner-sues-simon-schuster-and-journalist-over-book",
+  "montana-express/don-mclean-died-at-81-in-rancho-mirage-california",
+  "montana-express/los-angeles-singer-liyah-bey-releases-new-single-dancing-while-it-burns",
+  "nevada-express/senate-democratic-leader-chuck-schumer-will-not-seek-reelection-in-2028",
+  "new-york-express/los-angeles-polymarket-offers-25-bonus-for-timberwolves-vs-clippers-game",
+  "vermont-express/new-york-comic-book-icon-frank-miller-dies-at-69",
+  "washington-express/brooklyn-anthony-davis-hits-20-000-points-in-wizards-loss",
+  "washington-express/denver-nuggets-vs-la-clippers-preview-dec-21-2026",
+  "washington-express/seattle-wizards-vs-raptors-odds-and-nba-prediction-market-info",
+  "washington-express/shaw-d-c-restaurant-ambar-to-close-permanently-after-metrobus-crash",
+  "washington-express/washington-commanders-fall-22-21-to-atlanta-falcons",
+  "washington-express/washington-commanders-lose-27-20-to-titans-fall-to-5-6-1",
+  "washington-express/washington-commanders-vs-vikings-on-week-16-saturday-night",
+  "washington-express/washington-d-c-college-basketball-north-carolina-vs-georgetown-dec-12",
+  "washington-express/washington-d-c-organ-procurement-organizations-among-10-set-for-decertification",
+  "washington-express/washington-d-c-supreme-court-hears-split-arguments-on-ar-15-bans",
+  "washington-express/washington-dc-knicks-won-t-confirm-white-house-visit-ahead-of-dec-18-wizards-game",
+  "washington-express/washington-dulles-airport-christmas-eve-terror-thwarted",
+  "washington-express/washington-dulles-to-dubai-emirates-will-use-boeing-777-300er-not-a380-this-winter",
+  "washington-express/washington-judge-blocks-trump-administration-from-closing-east-potomac-park",
+  "washington-express/washington-wizards-game-without-jakob-poeltl",
+  "washington-express/washington-wizards-vs-boston-celtics-available-to-stream-free-on-fubo-today",
+  "west-virginia-express/bowling-green-pedestrian-killed-at-morgantown-road-intersection",
+  "west-virginia-express/bowling-green-pedestrian-russell-jackson-dies-after-crash",
+]);

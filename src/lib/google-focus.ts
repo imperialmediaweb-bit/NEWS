@@ -1,6 +1,7 @@
 import pool from "@/lib/db";
 import { getSiteId } from "@/lib/site-id";
 import { sites } from "@/config/sites";
+import { GOOGLE_HIDDEN } from "@/config/google-hidden";
 import { PLACES } from "@/lib/pipeline/relevance";
 
 /**
@@ -52,6 +53,7 @@ const OLD_SQL = `a.wp_original_id IS NOT NULL AND trim(coalesce(a.source_url, ''
 
 /** Should Google (only Google) leave this story out? When in doubt, no. */
 export async function hiddenFromGoogle(siteSlug: string, article: Record<string, unknown> | null): Promise<boolean> {
+  if (article && GOOGLE_HIDDEN.has(`${siteSlug}/${article.slug}`)) return true;
   if (!article || !GOOGLE_FOCUS.has(siteSlug) || !isOldImport(article)) return false;
   try {
     const { rows } = await pool.query("SELECT slug FROM google_keep WHERE site_slug = $1 AND slug = ANY($2::text[])", [siteSlug, [READY, String(article.slug)]]);

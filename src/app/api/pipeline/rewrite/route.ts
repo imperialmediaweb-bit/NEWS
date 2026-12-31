@@ -11,6 +11,7 @@ import { findSecondSource } from "@/lib/pipeline/second-source";
 import { logRunStart, logRunEnd, isPipelineEnabled } from "@/lib/pipeline/scheduler";
 import { sites } from "@/config/sites";
 import { usedPhotos } from "@/lib/pipeline/used-photos";
+import { notForPaper } from "@/lib/pipeline/relevance";
 import { MIN_STORY_WORDS, isOpinionSource, skipsWeakStories, storyWords } from "@/lib/pipeline/weak-story";
 import { sourceLine } from "@/lib/seo-text";
 import { refreshSituations } from "@/lib/pipeline/situation-refresh";
@@ -235,6 +236,12 @@ export async function POST(req: NextRequest) {
         rejections.push({ state: item.state, reason });
         await pool.query("UPDATE feed_items SET status = 'failed', error_message = $2 WHERE id = $1", [item.id, reason]);
       };
+      // the capital's news on the paper of Washington state, betting bonuses: on all papers, also what was queued before the rule
+      const wrongPaper = notForPaper(item.title || "", material, siteEntry.state);
+      if (wrongPaper) {
+        await refuse(wrongPaper);
+        continue;
+      }
       if (strict && (isOpinionSource(sourceLink, item.title || "") || isOpinionSource(item.source_url, ""))) {
         await refuse("Opinion piece from another outlet, not news");
         continue;

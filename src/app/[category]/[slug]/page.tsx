@@ -370,7 +370,7 @@ export async function generateMetadata({
   const url = `https://${site.domain}/${params.category}/${params.slug}`;
 
   return {
-    // old imported stories without a source: out of Google only, everybody else keeps them (lib/google-focus.ts)
+    // old imported stories without a source and stories about another state: out of Google only, everybody else keeps them (lib/google-focus.ts)
     ...(hideFromGoogle && { robots: { index: true, follow: true, "max-image-preview": "large" as const, "max-snippet": -1, "max-video-preview": -1, googleBot: { index: false, follow: true } } }),
     title: long ? { absolute: title } : title,
     description,
