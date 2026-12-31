@@ -1,3 +1,4 @@
+import { sized } from "@/lib/pic-size";
 import pool from "@/lib/db";
 
 type Ex = { title: string; slug: string; category: string; domain: string; state: string; image: string | null; business: string | null; at: string };
@@ -22,7 +23,7 @@ export default async function PublishedWithUs({ title = "Published with us", pat
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((x) => (
           <a key={x.domain + x.slug} href={`https://${x.domain}/${x.category}/${x.slug}`} className="block overflow-hidden rounded-2xl bg-white ring-1 ring-black/10 hover:ring-black/30">
-            {x.image && <img src={x.image} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover" />}
+            {x.image && <img src={sized(x.image, 600)} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover" />}
             <span className="block p-4">
               <span className="text-[12px] font-black uppercase tracking-[.14em] text-gray-500">{x.category === "press-release" ? "Press release" : "Sponsored"} · {x.state}</span>
               <b className="mt-1 block font-serif text-[17px] leading-snug">{x.title}</b>

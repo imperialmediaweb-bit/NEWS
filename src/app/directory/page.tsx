@@ -1,3 +1,4 @@
+import { kept } from "@/lib/kept";
 import DirectoryNav from "@/components/directory/DirectoryNav";
 import DirBannerView from "@/components/directory/DirBannerView";
 import type { Metadata } from "next";
@@ -33,7 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function DirectoryHub({ searchParams }: { searchParams: { q?: string; where?: string } }) {
   const site = siteFromHeaders();
   await dirSchema();
-  const [counts, cities, featured] = await Promise.all([categoryCounts(site.slug), topCities(site.slug, 36), listBusinesses(site.slug, { limit: 6 })]);
+  const [counts, cities, featured] = await kept(`dir-top:${site.slug}`, () => Promise.all([categoryCounts(site.slug), topCities(site.slug, 36), listBusinesses(site.slug, { limit: 6 })]));
   let q = (searchParams.q || "").trim().slice(0, 80), where = (searchParams.where || "").trim().slice(0, 60);
   // plain-language search, no AI: "plumber in austin near me" -> plumber + town Austin
   if (q) {
@@ -60,26 +61,26 @@ export default async function DirectoryHub({ searchParams }: { searchParams: { q
   const ink = m?.ink || "#14213d", acc = m?.acc || site.accent || "#b91c1c";
   const tz = TZ[site.state] || "America/New_York";
   // businesses added by their owners in the last 30 days
-  const { rows: fresh } = q ? { rows: [] } : await pool.query<{ name: string; slug: string; city: string; category: string }>(
-    `SELECT name, slug, city, category FROM businesses WHERE site_slug = $1 AND status = 'active' AND source = 'owner' AND created_at > now() - interval '30 days' ORDER BY created_at DESC LIMIT 8`, [site.slug]).catch(() => ({ rows: [] }));
+  const { rows: fresh } = q ? { rows: [] } : await kept(`dir-fresh:${site.slug}`, () => pool.query<{ name: string; slug: string; city: string; category: string }>(
+    `SELECT name, slug, city, category FROM businesses WHERE site_slug = $1 AND status = 'active' AND source = 'owner' AND created_at > now() - interval '30 days' ORDER BY created_at DESC LIMIT 8`, [site.slug])).catch(() => ({ rows: [] }));
   const [{ rows: trending }, { rows: topRated }] = q ? [{ rows: [] }, { rows: [] }] as never : await Promise.all([
     // most-viewed listings this week (real visits)
-    pool.query(`SELECT b.*, count(*)::int AS views FROM page_views pv JOIN sites s ON s.id = pv.site_id
+    kept(`dir-trend:${site.slug}`, () => pool.query(`SELECT b.*, count(*)::int AS views FROM page_views pv JOIN sites s ON s.id = pv.site_id
        JOIN businesses b ON b.site_slug = s.slug AND pv.path = '/directory/listing/' || b.slug
       WHERE s.slug = $1 AND pv.created_at > now() - interval '7 days' AND b.status = 'active'
-      GROUP BY b.id ORDER BY views DESC LIMIT 6`, [site.slug]).catch(() => ({ rows: [] })),
+      GROUP BY b.id ORDER BY views DESC LIMIT 6`, [site.slug])).catch(() => ({ rows: [] })),
     // best average from reviews written in the last 30 days
-    pool.query(`SELECT b.*, round(avg(r.rating)::numeric, 1) AS recent_avg, count(*)::int AS recent_n FROM business_reviews r JOIN businesses b ON b.id = r.business_id
+    kept(`dir-rated:${site.slug}`, () => pool.query(`SELECT b.*, round(avg(r.rating)::numeric, 1) AS recent_avg, count(*)::int AS recent_n FROM business_reviews r JOIN businesses b ON b.id = r.business_id
       WHERE b.site_slug = $1 AND b.status = 'active' AND NOT r.hidden AND r.verified AND r.created_at > now() - interval '30 days'
-      GROUP BY b.id ORDER BY avg(r.rating) DESC, count(*) DESC LIMIT 6`, [site.slug]).catch(() => ({ rows: [] })),
+      GROUP BY b.id ORDER BY avg(r.rating) DESC, count(*) DESC LIMIT 6`, [site.slug])).catch(() => ({ rows: [] })),
   ]);
   const c0 = cities[0];
   const H2 = ({ children }: { children: React.ReactNode }) => <h2 className="pf-display flex items-center gap-3 text-[26px] font-black md:text-[30px]" style={{ color: ink }}><span className="hidden" style={{ background: acc }} />{children}</h2>;
   // eight shops for "Open right now": lit windows are open this minute, dark ones are closed
   const [deals, { rows: hourly }] = q ? [[], { rows: [] as Business[] }] : await Promise.all([
-    liveDeals(site.slug, { limit: 4 }).catch(() => []),
-    pool.query<Business>(`SELECT * FROM businesses WHERE site_slug = $1 AND status = 'active' AND length(hours) > 6
-      ORDER BY (tier <> 'free') DESC, claimed DESC, md5(slug || to_char(now(), 'YYYYMMDDHH24')) LIMIT 90`, [site.slug]).catch(() => ({ rows: [] as Business[] })),
+    kept(`dir-deals:${site.slug}`, () => liveDeals(site.slug, { limit: 4 })).catch(() => []),
+    kept(`dir-hour:${site.slug}`, () => pool.query<Business>(`SELECT * FROM businesses WHERE site_slug = $1 AND status = 'active' AND length(hours) > 6
+      ORDER BY (tier <> 'free') DESC, claimed DESC, md5(slug || to_char(now(), 'YYYYMMDDHH24')) LIMIT 90`, [site.slug])).catch(() => ({ rows: [] as Business[] })),
   ]);
   const seen = new Set<string>();
   const lit = hourly.flatMap((b) => { const w = parseHours(b.hours); return w ? [{ b, st: openNow(w, tz) }] : []; });

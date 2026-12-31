@@ -167,7 +167,7 @@ export default function ArticleCoastal({
               <a key={a.slug} href={link(a)} className="pc-card group block">
                 <span className="pc-zoom block aspect-[3/2] overflow-hidden bg-[#eee]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {a.img && <img src={a.img} srcSet={srcSetOf(a.img)} sizes="(max-width: 640px) 92vw, 420px" alt={a.title} className="h-full w-full object-cover" loading="lazy" />}
+                  {a.img && <img src={a.img} srcSet={srcSetOf(a.img)} sizes="(max-width: 640px) 70vw, 420px" alt={a.title} className="h-full w-full object-cover" loading="lazy" />}
                 </span>
                 <span className={`${crimson.className} mt-3 block text-[22px] font-semibold leading-snug group-hover:text-[var(--co-acc)]`}>{ok(a.title)}</span>
                 {a.summary && <span className="mt-1 block line-clamp-2 text-[15px] text-[#666]">{ok(a.summary)}</span>}

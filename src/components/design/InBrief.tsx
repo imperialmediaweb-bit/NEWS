@@ -1,5 +1,6 @@
 "use client";
 
+import { sized } from "@/lib/pic-size";
 import { useEffect, useRef, useState } from "react";
 import { subscribePush } from "@/lib/push-client";
 
@@ -117,7 +118,7 @@ export default function InBrief({ items, siteName, state, domain, ink, acc }: { 
         {items.map((it, i) => (
           <article key={it.href} data-i={i} className="ib-item">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={it.image} alt="" loading={i < 2 ? "eager" : "lazy"} className={`ib-img${active === i ? " ib-zoom" : ""}`} />
+            <img src={sized(it.image, 900)} alt="" loading={i < 2 ? "eager" : "lazy"} className={`ib-img${active === i ? " ib-zoom" : ""}`} />
             <div className="ib-shade" />
             <div className="ib-react" role="group" aria-label="Reactions">
               {EMOJI.map((e) => (

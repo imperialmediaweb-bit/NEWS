@@ -85,7 +85,7 @@ export default function CategoryCoastal({
   const rest = take(stories, 12);
   const stateLatest = take(latestState, 8);
   const W = "mx-auto max-w-[1320px] px-4";
-  const Img = ({ a, sizes = "(max-width: 640px) 92vw, 420px", first }: { a: HomeArticle; sizes?: string; first?: boolean }) =>
+  const Img = ({ a, sizes = "(max-width: 640px) 70vw, 420px", first }: { a: HomeArticle; sizes?: string; first?: boolean }) =>
     a.img ? (
       // eslint-disable-next-line @next/next/no-img-element
       <img src={a.img} srcSet={srcSetOf(a.img)} sizes={sizes} alt={a.title} className="h-full w-full object-cover" loading={first ? "eager" : "lazy"} fetchPriority={first ? "high" : undefined} decoding="async" />
@@ -111,7 +111,7 @@ export default function CategoryCoastal({
       <main className={W}>
         {lead && (
           <a href={href(lead)} className="group grid items-center gap-8 lg:grid-cols-[1.4fr_1fr]">
-            <span className="pc-clip pc-in pc-zoom block aspect-[3/2] overflow-hidden"><Img a={lead} sizes="100vw" first /></span>
+            <span className="pc-clip pc-in pc-zoom block aspect-[3/2] overflow-hidden"><Img a={lead} sizes="(max-width: 640px) 70vw, 100vw" first /></span>
             <span>
               <Label>Top story</Label>
               <span className={`${crimson.className} block text-[34px] font-semibold leading-[1.08] group-hover:text-[var(--co-acc)] md:text-[46px]`}>{ok(lead.title)}</span>

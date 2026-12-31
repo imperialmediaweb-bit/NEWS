@@ -1,3 +1,4 @@
+import { sized } from "@/lib/pic-size";
 import type { Metadata } from "next";
 import pool from "@/lib/db";
 import { siteFromHeaders } from "@/lib/topic-page";
@@ -82,7 +83,7 @@ export default async function LivePage() {
                 </div>
                 {e.image && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={e.image} alt="" loading={i < 3 ? "eager" : "lazy"} className="hidden h-24 w-36 shrink-0 object-cover sm:block" />
+                  <img src={sized(e.image, 400)} alt="" loading={i < 3 ? "eager" : "lazy"} className="hidden h-24 w-36 shrink-0 object-cover sm:block" />
                 )}
               </a>
             </li>

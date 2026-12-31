@@ -73,7 +73,7 @@ export default function CategoryDark({ site, slug, label, stories, latestState, 
   const stateLatest = take(latestState, 8);
   const W = "mx-auto max-w-[1340px] px-4";
   const light = { ["--lv-ink" as string]: d.deep, ["--lv-acc" as string]: d.acc } as React.CSSProperties;
-  const Img = ({ a, sizes = "(max-width: 640px) 92vw, 420px", first }: { a: HomeArticle; sizes?: string; first?: boolean }) =>
+  const Img = ({ a, sizes = "(max-width: 640px) 70vw, 420px", first }: { a: HomeArticle; sizes?: string; first?: boolean }) =>
     a.img ? (
       // eslint-disable-next-line @next/next/no-img-element
       <img src={a.img} srcSet={srcSetOf(a.img)} sizes={sizes} alt={a.title} className="h-full w-full object-cover" loading={first ? "eager" : "lazy"} fetchPriority={first ? "high" : undefined} decoding="async" />

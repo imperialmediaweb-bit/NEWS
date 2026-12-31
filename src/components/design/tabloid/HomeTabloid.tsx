@@ -33,7 +33,7 @@ const SPORTS_FL = /\b(game|coach|football|basketball|baseball|soccer|playoff|sea
 const SAFETY = /\b(police|sheriff|deput|arrest|charged|indicted|court|judge|crash|fire|shooting|killed|death|investigat|trooper|jail|prison|fdle)\b/i;
 const SCHOOL = /\b(school|student|teacher|college|universit|campus|education|graduat|school board)\b/i;
 
-const Img = ({ a, className = "", sizes = "(max-width: 640px) 92vw, 420px" }: { a: HomeArticle; className?: string; sizes?: string }) =>
+const Img = ({ a, className = "", sizes = "(max-width: 640px) 70vw, 420px" }: { a: HomeArticle; className?: string; sizes?: string }) =>
   a.img ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={a.img} srcSet={srcSetOf(a.img)} sizes={sizes} alt={a.title} className={`h-full w-full object-cover ${className}`} loading="lazy" decoding="async" />

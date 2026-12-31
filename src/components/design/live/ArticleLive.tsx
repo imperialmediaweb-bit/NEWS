@@ -177,7 +177,7 @@ export default function ArticleLive({
       {article.featured_image && (
         <figure className="mx-auto mt-6 max-w-[1240px] md:px-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={article.featured_image} srcSet={srcSetOf(article.featured_image)} sizes="(max-width: 1024px) 100vw, 1100px" fetchPriority="high" alt={article.title} className="aspect-[16/9] w-full object-cover md:aspect-[21/9]" />
+          <img src={article.featured_image} srcSet={srcSetOf(article.featured_image)} sizes="(max-width: 640px) 70vw, (max-width: 1024px) 100vw, 1100px" fetchPriority="high" alt={article.title} className="aspect-[16/9] w-full object-cover md:aspect-[21/9]" />
           {isStockImage(article.featured_image) && (
             <figcaption className="mx-4 mt-2 border-l-2 border-[#cfd4e0] pl-3 text-[13px] italic text-[#5a6275] md:mx-0">
               Illustrative photo. This image is a stock photograph and does not depict the actual people, places or events described in this article.
@@ -201,7 +201,7 @@ export default function ArticleLive({
               <a href={`/${(more[0].category || "news").toLowerCase().replace(/\s+/g, "-")}/${more[0].slug}`} className="group mt-8 grid overflow-hidden bg-[var(--lv-ink)] text-white sm:grid-cols-[1fr_1.1fr]">
                 {more[0].img && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={more[0].img} srcSet={srcSetOf(more[0].img)} sizes="(max-width: 640px) 92vw, 600px" alt="" className="aspect-[16/10] h-full w-full object-cover" loading="lazy" />
+                  <img src={more[0].img} srcSet={srcSetOf(more[0].img)} sizes="(max-width: 640px) 70vw, 600px" alt="" className="aspect-[16/10] h-full w-full object-cover" loading="lazy" />
                 )}
                 <span className="flex flex-col justify-center p-5">
                   <span className="text-[12px] font-extrabold uppercase tracking-[0.18em] text-white/70">Up next</span>
@@ -287,7 +287,7 @@ export default function ArticleLive({
               <a key={a.slug} href={`/${(a.category || "news").toLowerCase().replace(/\s+/g, "-")}/${a.slug}`} className="group block">
                 {a.img && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={a.img} srcSet={srcSetOf(a.img)} sizes="(max-width: 640px) 92vw, 420px" alt={a.title} className="aspect-[16/9] w-full object-cover" loading="lazy" />
+                  <img src={a.img} srcSet={srcSetOf(a.img)} sizes="(max-width: 640px) 70vw, 420px" alt={a.title} className="aspect-[16/9] w-full object-cover" loading="lazy" />
                 )}
                 <p className="mt-2 text-[12px] font-extrabold uppercase text-[var(--lv-acc)]">{a.category.replace(/-/g, " ")}</p>
                 <h3 className={`${serif.className} text-[19px] font-bold leading-snug group-hover:text-[var(--lv-acc)]`}>{a.title}</h3>

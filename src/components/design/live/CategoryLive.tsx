@@ -100,7 +100,7 @@ export default function CategoryLive({
       <section className="relative overflow-hidden bg-[var(--lv-ink)] text-white">
         {lead && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={lead.img} srcSet={srcSetOf(lead.img)} sizes="(max-width: 767px) 100vw, 50vw" fetchPriority="high" alt="" className="absolute inset-y-0 right-0 hidden h-full w-1/2 object-cover opacity-60 md:block" />
+          <img src={lead.img} srcSet={srcSetOf(lead.img)} sizes="(max-width: 640px) 70vw, (max-width: 767px) 100vw, 50vw" fetchPriority="high" alt="" className="absolute inset-y-0 right-0 hidden h-full w-1/2 object-cover opacity-60 md:block" />
         )}
         <div className="absolute inset-0 bg-gradient-to-r from-[var(--lv-ink)] via-[var(--lv-ink)] to-transparent md:via-[var(--lv-ink)]/90" />
         <div className="relative mx-auto flex max-w-[1240px] items-center gap-5 px-4 py-7 md:py-9">
@@ -119,7 +119,7 @@ export default function CategoryLive({
             <a href={href(lead)} className="group block">
               <div className="relative">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={lead.img} srcSet={srcSetOf(lead.img)} sizes="(max-width: 767px) 100vw, 50vw" fetchPriority="high" alt="" className="aspect-[16/9] w-full object-cover" />
+                <img src={lead.img} srcSet={srcSetOf(lead.img)} sizes="(max-width: 640px) 70vw, (max-width: 767px) 100vw, 50vw" fetchPriority="high" alt="" className="aspect-[16/9] w-full object-cover" />
                 <span className="absolute left-0 top-4 bg-[var(--lv-acc)] px-3 py-1 text-[13px] font-extrabold uppercase text-white">Top story</span>
               </div>
               <h2 className={`${serif.className} mt-3 text-[30px] font-extrabold leading-[1.12] group-hover:text-[var(--lv-acc)] md:text-[38px]`}>{lead.title}</h2>
@@ -150,7 +150,7 @@ export default function CategoryLive({
               {grid.map((a) => (
                 <a key={a.slug} href={href(a)} className="group block">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={a.img} srcSet={srcSetOf(a.img)} sizes="(max-width: 640px) 92vw, 420px" alt={a.title} className="aspect-[16/9] w-full object-cover" loading="lazy" />
+                  <img src={a.img} srcSet={srcSetOf(a.img)} sizes="(max-width: 640px) 70vw, 420px" alt={a.title} className="aspect-[16/9] w-full object-cover" loading="lazy" />
                   <h3 className={`${serif.className} mt-2 text-[21px] font-bold leading-snug group-hover:text-[var(--lv-acc)]`}>{a.title}</h3>
                   {a.summary && <p className="mt-1 line-clamp-2 text-[14px] text-[#4a5266]">{a.summary}</p>}
                   <p className="mt-1 text-[12px] text-[#6b7386]">By {a.author.split(",")[0]} · {ago(a)}</p>
@@ -183,7 +183,7 @@ export default function CategoryLive({
             <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr_1fr]">
               <a href={href(subStories[0])} className="group block">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={subStories[0].img} srcSet={srcSetOf(subStories[0].img)} sizes="(max-width: 640px) 92vw, 420px" alt="" className="aspect-[16/9] w-full object-cover" loading="lazy" />
+                <img src={subStories[0].img} srcSet={srcSetOf(subStories[0].img)} sizes="(max-width: 640px) 70vw, 420px" alt="" className="aspect-[16/9] w-full object-cover" loading="lazy" />
               </a>
               <div>
                 <a href={href(subStories[0])} className={`${serif.className} text-[26px] font-extrabold leading-tight hover:text-[var(--lv-acc)]`}>{subStories[0].title}</a>

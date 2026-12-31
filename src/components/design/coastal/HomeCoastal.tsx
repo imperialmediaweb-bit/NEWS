@@ -33,7 +33,7 @@ const SCHOOL = /\b(school|student|teacher|college|universit|campus|education|gra
 
 const LEVEL: Record<string, string> = { NORMAL: "#2e7d4f", ADVISORY: "#d4a017", WATCH: "#e67e22", WARNING: "#c0392b" };
 
-const Img = ({ a, className = "", sizes = "(max-width: 640px) 92vw, 420px" }: { a: HomeArticle; className?: string; sizes?: string }) =>
+const Img = ({ a, className = "", sizes = "(max-width: 640px) 70vw, 420px" }: { a: HomeArticle; className?: string; sizes?: string }) =>
   a.img ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={a.img} srcSet={srcSetOf(a.img)} sizes={sizes} alt={a.title} className={`h-full w-full object-cover ${className}`} loading="lazy" decoding="async" />

@@ -1,5 +1,6 @@
 "use client";
 
+import { sized } from "@/lib/pic-size";
 import { useState } from "react";
 
 export type QuizQ = { headline: string; answer: string; choices: string[]; href: string; image: string | null };
@@ -18,7 +19,7 @@ export default function NewsQuiz({ questions, state, siteName, domain, ink, acc 
           <section key={i} className="overflow-hidden bg-white shadow-[0_14px_40px_-24px_rgba(0,0,0,.5)]" style={{ borderTop: `5px solid ${acc}` }}>
             {q.image && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={q.image} alt="" className="h-44 w-full object-cover md:h-56" loading={i < 2 ? "eager" : "lazy"} />
+              <img src={sized(q.image, 900)} alt="" className="h-44 w-full object-cover md:h-56" loading={i < 2 ? "eager" : "lazy"} />
             )}
             <div className="p-5 md:p-6">
               <p className="text-[12px] font-black uppercase tracking-[.18em]" style={{ color: acc }}>Question {i + 1} of {questions.length}</p>

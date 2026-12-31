@@ -1,3 +1,4 @@
+import { sized } from "@/lib/pic-size";
 import type { Metadata } from "next";
 import pool from "@/lib/db";
 import { siteFromHeaders, slugOf } from "@/lib/topic-page";
@@ -84,7 +85,7 @@ export default async function ThingsToDoPage() {
               <a key={a.slug} href={href(a)} className="group block">
                 {a.featured_image && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={a.featured_image} alt="" className="aspect-[3/2] w-full rounded object-cover" loading="lazy" />
+                  <img src={sized(a.featured_image as string, 600)} alt="" className="aspect-[3/2] w-full rounded object-cover" loading="lazy" />
                 )}
                 <span className="mt-2 block text-[17px] font-bold leading-snug group-hover:underline">{a.title}</span>
                 {a.summary && <span className="mt-1 block line-clamp-2 text-[14px] text-gray-600">{a.summary}</span>}

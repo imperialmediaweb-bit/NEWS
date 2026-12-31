@@ -1,3 +1,4 @@
+import { sized } from "@/lib/pic-size";
 import CopyCode from "@/components/deals/CopyCode";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -80,7 +81,7 @@ export default async function DealsPage() {
             <ol className="fd-list">{tickets.map((t) => (
               <li key={t.id} id={t.id} className={`fd-deal ${t.areas.map((a) => `a${a}`).join(" ")}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={t.img} alt={t.alt} width={600} height={400} loading="lazy" />
+                <img src={sized(t.img, 900)} alt={t.alt} width={600} height={400} loading="lazy" />
                 <div className="fd-b">
                   <h3>{t.name}</h3>
                   <p className="fd-area">{list(t.areas.map((a) => d.areas[a]))}</p>

@@ -1,5 +1,6 @@
 "use client";
 
+import { sized } from "@/lib/pic-size";
 import { useEffect, useRef, useState } from "react";
 
 type Story = { title: string; slug: string; category: string; image: string; published_at: string };
@@ -57,7 +58,7 @@ export default function StoryCards({ ink, acc, state }: { ink: string; acc: stri
         <button type="button" onClick={() => setI(0)} className="fixed bottom-[calc(16px+env(safe-area-inset-bottom,0px))] left-4 z-40 flex items-center gap-2 py-1.5 pl-1.5 pr-4 text-[13px] font-bold text-white shadow-lg md:hidden" style={{ background: ink }} aria-label={`Open today's ${state} stories`}>
           <span className="relative block h-9 w-9 overflow-hidden" style={{ boxShadow: `0 0 0 2px ${acc}` }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={stories[0].image} alt="" className="h-full w-full object-cover" />
+            <img src={sized(stories[0].image, 400)} loading="lazy" alt="" className="h-full w-full object-cover" />
           </span>
           Today&apos;s stories <span className="opacity-70">{stories.length}</span>
         </button>

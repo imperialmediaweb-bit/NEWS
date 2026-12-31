@@ -86,7 +86,7 @@ export default function CategoryGazette({
   const stateLatest = take(latestState, 8);
   const about = (ABOUT[slug] || (() => `The latest ${label.toLowerCase()} from across ${site.state}.`))(site.state);
   const W = "mx-auto max-w-[1360px] px-4";
-  const Img = ({ a, sizes = "(max-width: 640px) 92vw, 420px", first }: { a: HomeArticle; sizes?: string; first?: boolean }) =>
+  const Img = ({ a, sizes = "(max-width: 640px) 70vw, 420px", first }: { a: HomeArticle; sizes?: string; first?: boolean }) =>
     a.img ? (
       // eslint-disable-next-line @next/next/no-img-element
       <img src={a.img} srcSet={srcSetOf(a.img)} sizes={sizes} alt={a.title} className="h-full w-full object-cover" loading={first ? "eager" : "lazy"} fetchPriority={first ? "high" : undefined} decoding="async" />

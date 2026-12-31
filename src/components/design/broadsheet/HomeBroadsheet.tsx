@@ -45,7 +45,7 @@ const Bullet = ({ r, size = 26 }: { r: string; size?: number }) => (
   <span className="inline-flex shrink-0 items-center justify-center rounded-full font-bold" style={{ width: size, height: size, fontSize: r.length > 1 ? size * 0.36 : size * 0.58, background: LINE[r]?.[0] || "#333", color: LINE[r]?.[1] || "#fff", fontFamily: "Helvetica, Arial, sans-serif" }}>{r}</span>
 );
 
-const Img = ({ a, className = "", sizes = "(max-width: 640px) 92vw, 420px" }: { a: HomeArticle; className?: string; sizes?: string }) =>
+const Img = ({ a, className = "", sizes = "(max-width: 640px) 70vw, 420px" }: { a: HomeArticle; className?: string; sizes?: string }) =>
   a.img ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={a.img} srcSet={srcSetOf(a.img)} sizes={sizes} alt={a.title} className={`h-full w-full object-cover ${className}`} loading="lazy" decoding="async" />

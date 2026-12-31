@@ -36,7 +36,7 @@ const SAFETY = /\b(police|sheriff|deput|arrest|charged|indicted|court|judge|cras
 const SCHOOL = /\b(school|student|teacher|college|universit|campus|education|graduat|district)\b/i;
 const DROUGHT: Array<[keyof Drought, string, string]> = [["d0", "Abnormally dry", "#ffff00"], ["d1", "Moderate drought", "#fcd37f"], ["d2", "Severe drought", "#ffaa00"], ["d3", "Extreme drought", "#e60000"], ["d4", "Exceptional drought", "#730000"]];
 
-const Img = ({ a, className = "", sizes = "(max-width: 640px) 92vw, 420px" }: { a: HomeArticle; className?: string; sizes?: string }) =>
+const Img = ({ a, className = "", sizes = "(max-width: 640px) 70vw, 420px" }: { a: HomeArticle; className?: string; sizes?: string }) =>
   a.img ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={a.img} srcSet={srcSetOf(a.img)} sizes={sizes} alt={a.title} className={`h-full w-full object-cover ${className}`} loading="lazy" decoding="async" />

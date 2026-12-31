@@ -34,7 +34,7 @@ const SCHOOL = /\b(school|student|teacher|college|universit|campus|education|gra
 const uvColor = (u: number) => (u >= 11 ? "#8e44ad" : u >= 8 ? "#c0392b" : u >= 6 ? "#e67e22" : u >= 3 ? "#f1c40f" : "#27ae60");
 const uvWord = (u: number) => (u >= 11 ? "Extreme" : u >= 8 ? "Very high" : u >= 6 ? "High" : u >= 3 ? "Moderate" : "Low");
 
-const Img = ({ a, className = "", sizes = "(max-width: 640px) 92vw, 420px" }: { a: HomeArticle; className?: string; sizes?: string }) =>
+const Img = ({ a, className = "", sizes = "(max-width: 640px) 70vw, 420px" }: { a: HomeArticle; className?: string; sizes?: string }) =>
   a.img ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={a.img} srcSet={srcSetOf(a.img)} sizes={sizes} alt={a.title} className={`h-full w-full object-cover ${className}`} loading="lazy" decoding="async" />
