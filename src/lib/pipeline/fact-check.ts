@@ -1,3 +1,4 @@
+import { isOrdinaryWord, sameWordOtherForm } from "./ordinary-words";
 import type { RewriteResult } from "@/lib/pipeline/rewriter";
 
 /**
@@ -152,8 +153,8 @@ export function repairNames(r: RewriteResult, source: string): { rewrite: Rewrit
   const srcSet = new Set(srcWords.map((w) => w.toLowerCase()));
   const fixed: string[] = [];
   const fix = (text: string) => text.replace(/\b[A-Z][a-zA-Z'’-]{3,}\b/g, (w) => {
-    if (srcSet.has(w.toLowerCase()) || COMMON.has(w.toLowerCase())) return w;
-    const near = srcWords.filter((s) => sameCase(s, w) && s[0] === w[0] && lev(s.toLowerCase(), w.toLowerCase()) <= (w.length >= 7 ? 2 : 1));
+    if (srcSet.has(w.toLowerCase()) || COMMON.has(w.toLowerCase()) || isOrdinaryWord(w)) return w;
+    const near = srcWords.filter((s) => sameCase(s, w) && s[0] === w[0] && !sameWordOtherForm(s, w) && lev(s.toLowerCase(), w.toLowerCase()) <= (w.length >= 7 ? 2 : 1));
     if (near.length !== 1) return w;
     fixed.push(`${w} → ${near[0]}`);
     return near[0];

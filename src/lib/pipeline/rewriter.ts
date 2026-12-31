@@ -1,3 +1,4 @@
+import { isOrdinaryWord, sameWordOtherForm } from "./ordinary-words";
 import { SITUATION_FIELD, isSituation, situationBox, situationProblems } from "./situation";
 import { stateBodyTitle } from "@/lib/pipeline/state-bodies";
 import pool from "@/lib/db";
@@ -375,7 +376,7 @@ export function restoreSourceSpellings(result: RewriteResult, sourceText: string
   const fixes = new Map<string, string>();
   const scan = (text: string) => {
     for (const word of Array.from(new Set((text || "").replace(/<[^>]*>/g, " ").match(NAME) || []))) {
-      if (sourceNames.has(word) || fixes.has(word)) continue;
+      if (sourceNames.has(word) || fixes.has(word) || isOrdinaryWord(word)) continue;
       let best = "";
       let bestD = 3;
       for (const c of candidates) {
@@ -384,7 +385,7 @@ export function restoreSourceSpellings(result: RewriteResult, sourceText: string
         if (c[0] !== word[0] || c.toLowerCase() === word.toLowerCase()) continue;
         // "Debus's", "Americans", "Republican": an ending added to a source
         // word is grammar, not a misspelling.
-        if (word.startsWith(c) || c.startsWith(word)) continue;
+        if (sameWordOtherForm(word, c)) continue;
         const d = editDistance(word, c);
         if (d < bestD) {
           bestD = d;
