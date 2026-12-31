@@ -9,6 +9,7 @@ import { proActive, OWNED_LABEL, type Profile } from "@/lib/verified-pro";
 import { expressScore } from "@/lib/express-score";
 import pool from "@/lib/db";
 import { siteFromHeaders } from "@/lib/topic-page";
+import DealTicket from "@/components/directory/DealTicket";
 import { slugMovedTo, getBusiness, realPage, reviewsOf, listBusinesses, isSpotlight, ratingOf, bizHref, collapseChains, categoryPhoto, nearby, storiesAbout, liveDeals } from "@/lib/directory";
 import { catBySlug } from "@/lib/directory-categories";
 import { ownerStats } from "@/lib/directory-owner";
@@ -343,16 +344,8 @@ export default async function BusinessPage({ params, searchParams }: { params: {
                 {b.article_slug && <p className="mt-4"><a href={`/${b.article_slug}`} className="font-bold underline underline-offset-4" style={{ color: acc }}>Read the Business Spotlight profile</a></p>}
               </div>
               {deals.length > 0 && (
-                <div className="mt-8 grid gap-4 md:grid-cols-2">
-                  {deals.map((d) => (
-                    <div key={d.id} className="rounded-xl border-2 border-dashed bg-white p-5" style={{ borderColor: acc }}>
-                      <p className="text-[14px] font-bold" style={{ color: acc }}>Deal until {new Date(d.expires_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}</p>
-                      <p className="mt-1 text-[21px] font-black">{d.title}</p>
-                      {d.details && <p className="mt-1 text-[15px] text-gray-700">{d.details}</p>}
-                      {d.code && <p className="mt-2 inline-block rounded border-2 border-dashed px-3 py-1 font-mono text-[16px] font-bold" style={{ borderColor: acc }}>{d.code}</p>}
-                      <p className="mt-3"><a href={`/directory/coupon/${d.id}`} className="inline-block rounded-full px-4 py-2 text-[13.5px] font-black ring-1 ring-gray-300 hover:ring-gray-900">🖨 Print coupon</a></p>
-                    </div>
-                  ))}
+                <div className="mt-8 grid gap-6">
+                  {deals.map((d) => <DealTicket key={d.id} d={d} biz={b.name} logo={logo} city={b.city} category={b.category} siteSlug={site.slug} siteName={site.name} acc={acc} ink={ink} />)}
                 </div>
               )}
               {story && (
