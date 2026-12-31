@@ -54,7 +54,7 @@ export function parseLinks(xml: string): { total: number; count: number; links: 
     const code = clean(o["coupon-code"]) || null, category = clean(o.category);
     return [{
       id: clean(o["link-id"]), advertiser, category, kind: code || PROMO.test(clean(o["promotion-type"])) ? "offer" : "link",
-      title: (about.length >= 15 && about.length <= 160 ? about : name).slice(0, 200), code, url, starts, ends, program: programOf(advertiser), dest: clean(o.destination),
+      title: offerTitle(about.length >= 15 && about.length <= 160 ? about : name, code).slice(0, 200), code, url, starts, ends, program: programOf(advertiser), dest: clean(o.destination),
     }];
   });
   return { total: Number(root?.["@total-matched"]) || 0, count: found.length, links };
@@ -67,6 +67,11 @@ const plain = (l: CjLink, store = storeOf(l.advertiser)?.name || l.advertiser) =
   try { const u = new URL(l.dest); front = /^\/(affiliates\/?)?$/.test(u.pathname); own = key(u.hostname).includes(key(store).slice(0, 8)); } catch { /* no readable destination */ }
   return (own ? 8 : 0) + (front ? 4 : 0) + (/home ?page|general|evergreen|main site/i.test(l.title) ? 2 : 0) + (l.kind === "link" ? 1 : 0);
 };
+/** "code:SAVE12. 12% off." reads "12% off": the code has its own box on the coupon */
+export function offerTitle(raw: string, code: string | null) {
+  const m = code ? /^(?:use |promo |coupon )*code\s*:?\s*(\S+?)[.,:;]?\s+(\S.*)$/i.exec(raw) : null;
+  return m && m[1].toLowerCase() === code!.toLowerCase() && /\d ?%|\$ ?\d/.test(m[2]) ? m[2].replace(/^(?:for|to get)\s+/i, "").replace(/\.$/, "") : raw;
+}
 /** An offer without a code has to name what the reader gets. */
 const saves = (l: CjLink) => !!l.code || /\d ?%|\$ ?\d+ off|\boff\b|\bsave\b|\bfree\b|half price|clearance|\bsale\b/i.test(l.title);
 

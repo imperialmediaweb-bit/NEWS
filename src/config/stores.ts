@@ -26,7 +26,7 @@ export const STORES: Store[] = [
   ...g("Kids", [[/pat ?pat/i, "PatPat", "Clothes for babies, kids and families"], [/picasso ?tiles/i, "PicassoTiles", "Magnetic building tiles"]]),
   ...g("Pets", [[/just ?food ?for ?dogs/i, "JustFoodForDogs", "Fresh dog food"], [/usa ?pet ?express/i, "UsaPetExpress", "Pet supplies"], [/funny ?fuzzy/i, "FunnyFuzzy", "Dog beds and car seats"], [/blain/i, "Blain’s Farm & Fleet", "Farm, pet, home and work gear"]]),
   ...g("Food", [[/m ?& ?m/i, "M&M’s", "Personalized candy"], [/chicago steak/i, "Chicago Steak Company", "Steaks by mail"], [/grassland beef|wellness meats/i, "Grassland Beef", "Grass-fed meat by mail"], [/home ?chef/i, "Home Chef", "Meal kits"]]),
-  ...g("Cars", [[/hertz/i, "Hertz", "Car rental"], [/carla/i, "Carla Car Rental", "Car rental comparison"], [/find ?it ?parts/i, "FinditParts", "Truck and trailer parts"], [/drivers ?ed/i, "DriversEd.com", "Online driving courses"]]),
+  ...g("Cars", [[/hertz/i, "Hertz", "Car rental"], [/carla/i, "Carla Car Rental", "Car rental comparison"], [/vip ?cars/i, "VIP Cars", "Car rental comparison"], [/find ?it ?parts/i, "FinditParts", "Truck and trailer parts"], [/drivers ?ed/i, "DriversEd.com", "Online driving courses"]]),
   ...g("Travel and tickets", [
     [/priceline/i, "Priceline", "Hotels, flights and rental cars"], [/rv ?share/i, "RVshare", "RV rentals from owners"], [/cruise ?direct/i, "CruiseDirect", "Cruise bookings"], [/ripley/i, "Ripley’s", "Museums, aquariums and attractions"],
     [/ticket ?smarter/i, "TicketSmarter", "Resale tickets for concerts and sports"], [/ticket ?network/i, "TicketNetwork", "Resale tickets for concerts, sports and theater"], [/ticket ?liquidator/i, "TicketLiquidator", "Resale tickets for concerts and sports"],
