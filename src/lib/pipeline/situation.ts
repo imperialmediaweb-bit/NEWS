@@ -44,6 +44,29 @@ export function situationBox(raw: unknown, state: string, when = new Date(), upd
 
 const NUM: Record<string, string> = { a: "1", an: "1", one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10", twelve: "12" };
 
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/** A year-end list or something from weeks ago is history, not "what we know so far" (a January crash once got the box on Dec. 31). */
+export function notNow(box: string, source: string, today = new Date()): string[] {
+  if (/\b(?:most[- ]read|year in review|(?:top|biggest) (?:\w+ )?stories of|look(?:ing)? back (?:at|on) (?:the year|20\d\d))\b/i.test(source.slice(0, 3000))) return ["a look back, not a developing story"];
+  const text = box.replace(/<div class="wk-day">[\s\S]*?<\/div>/, "").replace(/<[^>]+>/g, " ");
+  for (const m of Array.from(text.matchAll(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? (\d{1,2})\b(?:,? (20\d\d))?/g))) {
+    const month = MONTHS.indexOf(m[1].toLowerCase());
+    let d = new Date(Date.UTC(m[3] ? +m[3] : today.getUTCFullYear(), month, +m[2]));
+    // no year given: "Dec. 28" read in January is last month, "Jan. 2" read in December is next week
+    if (!m[3] && d.getTime() - today.getTime() > 183 * 864e5) d = new Date(Date.UTC(today.getUTCFullYear() - 1, month, +m[2]));
+    if (!m[3] && today.getTime() - d.getTime() > 183 * 864e5) d = new Date(Date.UTC(today.getUTCFullYear() + 1, month, +m[2]));
+    if (today.getTime() - d.getTime() > 14 * 864e5) return [`old date "${m[0]}"`];
+  }
+  return [];
+}
+
+/** "Cleared", "reopened", "resumed": the box may say so only when the source does. */
+export function inventedState(box: string, source: string): string[] {
+  const src = source.toLowerCase();
+  return ["reopen", "resum", "cleared", "restored", "contained", "lifted", "evacuat", "closed"].filter((w) => new RegExp(`\\b${w}`, "i").test(box) && !src.includes(w) && !(w === "closed" && /clos(?:ure|ing|e)|shut/.test(src))).map((w) => `"${w}" is not in the source`);
+}
+
 /** What in the box is not in the source; empty when the box is sound. */
 export function situationProblems(box: string, source: string, allowed: string[]): string[] {
   const r: RewriteResult = { title: "", summary: "", content: box, suggestedImageQuery: "" };
@@ -51,7 +74,7 @@ export function situationProblems(box: string, source: string, allowed: string[]
   const spans = (t: string) => Array.from(t.replace(/<[^>]+>/g, " ").toLowerCase().matchAll(/\b(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|several|few)[\s-]+(minute|hour|day|week|month|year)s?\b/g)).map((m) => `${NUM[m[1]] ?? m[1]} ${m[2]}`);
   const known = new Set(spans(source));
   const times = spans(box).filter((d) => !known.has(d)).map((d) => `duration "${d}"`);
-  return [...times, ...factCheck(r, source, [...allowed, String(new Date().getFullYear())]), ...inventedDurations(r, source)];
+  return [...times, ...notNow(box, source), ...inventedState(box, source), ...factCheck(r, source, [...allowed, String(new Date().getFullYear())]), ...inventedDurations(r, source)];
 }
 
 export const WK = /<section class="wk"[\s\S]*?<\/section>\n?/;
