@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
   const days = Math.min(400, Math.max(1, Number(p.get("days")) || 30)), before = Math.max(0, Number(p.get("before")) || 0);
   const re = p.get("re") || DEFAULT.join("|");
   const { rows } = await pool.query(
-    `SELECT s.slug AS site, a.slug, a.category, a.title || ' ¶ ' || coalesce(a.summary, '') || ' ¶ ' || a.content AS t
+    `SELECT s.slug AS site, a.slug, a.category, a.title, a.summary, a.title || ' ¶ ' || coalesce(a.summary, '') || ' ¶ ' || a.content AS t
        FROM articles a JOIN sites s ON s.id = a.site_id
       WHERE a.published_at > now() - ($1 || ' days')::interval AND a.published_at <= now() - ($2 || ' days')::interval
         AND a.source_url LIKE 'http%' AND a.category IN ('local-news','politics','business','sports','life')
@@ -37,6 +37,6 @@ export async function GET(req: NextRequest) {
     [String(days), String(before), re],
   );
   const js = new RegExp(re.replace(/\\m|\\M/g, "\\b"), "g");
-  const found = rows.map((r) => ({ site: r.site, slug: r.slug, category: r.category, hits: Array.from((r.t as string).matchAll(js)).slice(0, 8).map((m) => r.t.slice(Math.max(0, m.index! - 45), m.index! + m[0].length + 45)) }));
+  const found = rows.map((r) => ({ site: r.site, slug: r.slug, category: r.category, title: r.title, summary: r.summary, hits: Array.from((r.t as string).matchAll(js)).slice(0, 8).map((m) => r.t.slice(Math.max(0, m.index! - 45), m.index! + m[0].length + 45)) }));
   return NextResponse.json({ stories: found.length, found });
 }
