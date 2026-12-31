@@ -359,3 +359,20 @@ export async function proxyZoneRecords(zoneId: string, domain: string, apply: bo
   }
   return { records: out };
 }
+
+/** Is the whole zone paused (Cloudflare then only answers DNS: no certificate for www, no cache), and is the www redirect rule there? resume switches a paused zone back on. */
+export async function zoneState(zoneId: string, domain: string, resume: boolean) {
+  const zone = await cf<{ paused: boolean; status: string; modified_on: string }>(`/zones/${zoneId}`);
+  if (!zone.ok) return { error: zone.error };
+  const rules = await cf<{ rules?: { expression?: string; enabled?: boolean }[] }>(`/zones/${zoneId}/rulesets/phases/http_request_dynamic_redirect/entrypoint`);
+  let resumed: unknown = false;
+  if (resume && zone.result.paused) {
+    const res = await cf<unknown>(`/zones/${zoneId}`, { method: "PATCH", body: JSON.stringify({ paused: false }) });
+    resumed = res.ok ? true : res.error;
+  }
+  return {
+    paused: zone.result.paused, status: zone.result.status, modified: zone.result.modified_on,
+    wwwRule: rules.ok ? (rules.result.rules || []).some((r) => r.enabled !== false && !!r.expression?.includes(`www.${domain}`)) : rules.error,
+    resumed,
+  };
+}
