@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { Office, Place, Setup, Step } from "@/config/business-guides";
+import type { FlatPlace, Office, Place, Setup, Step } from "@/config/business-guides";
 
 const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
+// state fees keep their cents
+const fee = (n: number) => (Number.isInteger(n) ? usd(n) : `$${n.toFixed(2)}`);
 const pick = "min-h-[46px] border-2 px-4 py-2 text-[15.5px] font-bold transition-colors";
 
 function Choice<T extends string | number | boolean>({ q, value, set, options }: { q: string; value: T; set: (v: T) => void; options: Array<[T, string]> }) {
@@ -49,7 +51,7 @@ export function Planner({ steps, state }: { steps: Step[]; state: string }) {
       </div>
       <div className="bg-white p-5 md:p-7">
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3" aria-live="polite">
-          <p><span className="block text-[40px] font-black leading-none md:text-[52px]">{usd(start)}</span><span className="mt-1 block text-[15px] text-[#4b505b]">in state fees to start{yearly ? `, then ${usd(yearly)} a year` : ""}</span></p>
+          <p><span className="block text-[40px] font-black leading-none md:text-[52px]">{fee(start)}</span><span className="mt-1 block text-[15px] text-[#4b505b]">in state fees to start{yearly ? `, then ${fee(yearly)} a year` : ""}</span></p>
           <p className="text-[15px] font-bold">{n} of {mine.length} steps done</p>
         </div>
         <div className="mt-4 h-2 overflow-hidden bg-black/10" aria-hidden><div className="h-full origin-left transition-transform duration-500 motion-reduce:transition-none" style={{ background: "var(--sp-acc)", transform: `scaleX(${mine.length ? n / mine.length : 0})` }} /></div>
@@ -62,10 +64,10 @@ export function Planner({ steps, state }: { steps: Step[]; state: string }) {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <label htmlFor={`b-${s.id}`} className={`cursor-pointer text-[17.5px] font-bold leading-snug ${ok ? "text-[#5b606b] line-through" : ""}`}>{s.name}</label>
-                    <span className="text-[15px] font-bold">{s.cost === undefined ? s.costNote : s.cost === 0 ? "Free" : `${usd(s.cost)}${s.yearly ? " a year" : ""}`}</span>
+                    <span className="text-[15px] font-bold">{s.cost === undefined ? s.costNote : s.cost === 0 ? "Free" : `${fee(s.cost)}${s.yearly ? " a year" : ""}`}</span>
                   </div>
                   <p className="mt-1 text-[15.5px] leading-relaxed text-[#3b3f48]">{s.why}</p>
-                  <a href={s.link} target="_blank" rel="noopener" className="mt-1 inline-block text-[15px] font-bold underline underline-offset-4">{s.linkName}</a>
+                  <a href={s.link} {...(s.link.startsWith("#") ? {} : { target: "_blank", rel: "noopener" })} className="mt-1 inline-block text-[15px] font-bold underline underline-offset-4">{s.linkName}</a>
                 </div>
               </li>
             );
@@ -106,13 +108,40 @@ export function LocalCost({ places }: { places: Place[] }) {
   );
 }
 
-export function OfficeFinder({ offices }: { offices: Office[] }) {
+/** A local tax set by type of business and size, straight from the office's own fee list. */
+export function FlatCost({ places }: { places: FlatPlace[] }) {
+  const [id, setId] = useState(places[0].id), [cls, setCls] = useState(places[0].classes[0].id), [people, setPeople] = useState(1), [seats, setSeats] = useState(30);
+  const p = places.find((x) => x.id === id) || places[0], c = p.classes.find((x) => x.id === cls) || p.classes[0];
+  const top = c.tiers?.[c.tiers.length - 1][0] ?? 9999, max = c.ask === "seats" ? 200 : Math.min(top, 30), n = Math.min(c.ask === "seats" ? seats : people, max);
+  const sized = !!c.each || (c.tiers?.length || 0) > 1, cost = c.each ? c.each * n : c.tiers!.find(([m]) => n <= m)![1];
+  return (
+    <div className="grid gap-8 bg-white p-5 shadow-[0_18px_50px_-24px_rgba(0,0,0,.4)] md:grid-cols-2 md:p-8">
+      <div className="space-y-6">
+        <Choice q="Where is the business?" value={p.id} set={(v) => { setId(v); setCls((places.find((x) => x.id === v) || places[0]).classes[0].id); }} options={places.map((x) => [x.id, x.name] as [string, string])} />
+        <Choice q="What kind of business?" value={c.id} set={setCls} options={p.classes.map((x) => [x.id, x.name] as [string, string])} />
+        {sized && <label className="block text-[16px] font-bold">{c.ask === "seats" ? "Seats for customers" : "People working there, you included"}: {n}
+          <input type="range" min={1} max={max} value={n} onChange={(e) => (c.ask === "seats" ? setSeats : setPeople)(+e.target.value)} className="mt-3 block h-8 w-full cursor-pointer" style={{ accentColor: "var(--sp-acc)" }} /></label>}
+      </div>
+      <div aria-live="polite">
+        <p className="text-[40px] font-black leading-none md:text-[52px]">{usd(cost)}</p>
+        <p className="mt-2 text-[15.5px] text-[#4b505b]">a year in local business tax</p>
+        {c.tiers && c.tiers.length > 1 && <table className="mt-5 w-full text-[15.5px]"><tbody>{c.tiers.map(([m, f], i) => {
+          const from = i ? c.tiers![i - 1][0] + 1 : 1, on = f === cost;
+          return <tr key={m} className={`border-b border-black/10 ${on ? "font-bold" : ""}`}><td className="py-2 pr-3">{m >= 9999 ? `${from} or more` : `${from} to ${m}`} {c.ask === "seats" ? "seats" : "people"}</td><td className="text-right">{usd(f)}</td></tr>;
+        })}</tbody></table>}
+        <p className="mt-4 text-[15px] leading-relaxed text-[#3b3f48]">{p.note} <a href={p.link} target="_blank" rel="noopener" className="font-bold underline underline-offset-4">Official fees</a></p>
+      </div>
+    </div>
+  );
+}
+
+export function OfficeFinder({ offices, hint }: { offices: Office[]; hint: string }) {
   const [q, setQ] = useState("");
   const hits = offices.filter((o) => o.name.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <div className="bg-white p-5 shadow-[0_18px_50px_-24px_rgba(0,0,0,.4)] md:p-8">
       <label className="block text-[16px] font-bold">Find your city or county
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Roswell" className="mt-2 block h-12 w-full max-w-[420px] border-2 border-black/25 px-4 text-[17px] font-normal outline-none focus:border-[var(--sp-ink)]" /></label>
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={hint} className="mt-2 block h-12 w-full max-w-[420px] border-2 border-black/25 px-4 text-[17px] font-normal outline-none focus:border-[var(--sp-ink)]" /></label>
       <ul className="mt-5 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3" aria-live="polite">
         {hits.map((o) => (
           <li key={o.name} className="border-b border-black/10 py-3">

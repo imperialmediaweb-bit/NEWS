@@ -7,10 +7,16 @@ export type When = { setup?: Setup[]; sells?: boolean; staff?: number; tradeName
 export type Step = { id: string; name: string; why: string; cost?: number; costNote?: string; when?: When; link: string; linkName: string; yearly?: boolean };
 /** A local tax that can be worked out: flat fee + base + a rate per $1,000 of yearly sales over `free` + a fee for each worker after `freeStaff`. */
 export type Place = { id: string; name: string; fee: number; base?: number; free?: number; rate: [number, number]; perStaff?: number; freeStaff?: number; note: string; link: string };
+/** A local tax set by type of business: `tiers` are [up to this many people or seats, fee]; `each` is a fee per person. */
+export type FlatPlace = { id: string; name: string; classes: Array<{ id: string; name: string; ask: "people" | "seats"; tiers?: Array<[number, number]>; each?: number }>; note: string; link: string };
 export type Office = { name: string; phone?: string; note?: string; link?: string };
 export type BusinessGuide = {
   checked: string; title: string; description: string; h1: string; answer: string;
-  licenseName: string; steps: Step[]; places: Place[]; offices: Office[]; officesSource: string;
+  licenseName: string; steps: Step[]; places?: Place[]; flat?: FlatPlace[]; offices: Office[];
+  /** the state's own words above each section */
+  lead: { cost: string; offices: string; compare: string; dates: string }; officesNote?: [string, string, string]; officeHint: string;
+  /** a table only this state needs */
+  extra?: { id: string; nav: string; h2: string; lead: string; head: string[]; rows: string[][] };
   compare: { head: string[]; rows: string[][] }; dates: string[][]; mistakes: Array<[string, string]>;
   faqs: Array<[string, string]>; sources: Array<[string, string]>;
 };
@@ -58,7 +64,14 @@ export const BUSINESS_GUIDES: Record<string, BusinessGuide> = {
       { name: "Augusta", note: "Called a business tax certificate", link: "https://augustaga.gov/203/Business-Tax-Certificate" },
       { name: "Columbus", note: "Occupation tax section", link: "https://columbusga.gov/finance/Divisions/Revenue/Business-Alcohol-Licenses" },
     ],
-    officesSource: "https://fultoncountyga.gov/inside-fulton-county/fulton-county-departments/finance/business-licenses",
+    lead: {
+      cost: "Every city and county sets its own price. These two publish theirs, so you can work out yours.",
+      offices: "Inside city limits, ask the city. Outside them, ask the county. In Fulton County, for example, almost every business is licensed by its city.",
+      compare: "Working in your own name is cheaper. An LLC costs more and limits your personal liability. A lawyer or accountant can tell you which fits your case.",
+      dates: "The first four months of the year decide most of the late fees.",
+    },
+    officesNote: ["Fulton County phone numbers come from the ", "county's own list", "https://fultoncountyga.gov/inside-fulton-county/fulton-county-departments/finance/business-licenses"],
+    officeHint: "Roswell",
     compare: {
       head: ["", "In your own name", "LLC", "Corporation"],
       rows: [
@@ -102,6 +115,135 @@ export const BUSINESS_GUIDES: Record<string, BusinessGuide> = {
       ["City of Atlanta: 2026 fees", "https://atlantaga.gov/home/showpublisheddocument/66924/638979314134400000"],
       ["Gwinnett County: business license", "https://www.gwinnettcounty.gov/government/departments/planning-development/services/business-license"],
       ["FinCEN: ownership reports", "https://www.fincen.gov/boi"],
+    ],
+  },
+  FL: {
+    checked: "December 31, 2026",
+    title: "Florida Business License 2027: State, County and City Costs",
+    description: "Florida has no general state business license. You need a local business tax receipt from your county, your city or both. Work out your steps, fees and deadlines.",
+    h1: "Florida business license: what you need and what it costs",
+    answer: "Florida has no general state business license. What most people call one is the local business tax receipt, issued by your county, your city or both. In Hillsborough County a service business with up to five workers pays $22 a year. An LLC also pays the state $125 to form and $138.75 a year. Regulated trades need a separate state license.",
+    licenseName: "local business tax receipt",
+    steps: [
+      { id: "form-llc", name: "Form the LLC on Sunbiz", why: "The state fee is $100 for the filing plus $25 for the registered agent. Sunbiz is the state's own site, so you do not need a filing company.", cost: 125, when: { setup: ["llc"] }, link: "https://dos.fl.gov/sunbiz/start-business/efile/fl-llc/", linkName: "Division of Corporations" },
+      { id: "form-corp", name: "Form the corporation on Sunbiz", why: "The state fee is $35 for the filing plus $35 for the registered agent. A certified copy is optional and costs $8.75.", cost: 70, when: { setup: ["corp"] }, link: "https://dos.fl.gov/sunbiz/start-business/efile/fl-profit-corporation/", linkName: "Division of Corporations" },
+      { id: "dba", name: "Register the fictitious name (DBA)", why: "First advertise the name once in a newspaper in your county. Then file on Sunbiz. It lasts five years and ends on December 31 of the last one. It does not stop someone else from using the same name.", cost: 50, when: { tradeName: true }, link: "https://dos.fl.gov/sunbiz/start-business/efile/fl-fictitious-name-registration/", linkName: "Division of Corporations" },
+      { id: "ein", name: "Get a federal tax number (EIN)", why: "Do this after the state approves the LLC or corporation. The IRS gives the number free, online.", cost: 0, when: { setup: ["llc", "corp"] }, link: "https://www.irs.gov/businesses/small-businesses-self-employed/get-an-employer-identification-number", linkName: "IRS" },
+      { id: "ein-self", name: "Get a federal tax number (EIN) before you hire", why: "Without employees, you can apply for the local receipt with your Social Security number. To hire, you need an EIN, and the IRS gives it free.", cost: 0, when: { setup: ["self"], staff: 1 }, link: "https://www.irs.gov/businesses/small-businesses-self-employed/get-an-employer-identification-number", linkName: "IRS" },
+      { id: "state-license", name: "Get your state license first", why: "Contractors, restaurants, salons, vacation rentals and many other trades are licensed by the state. The tax collector must see an active license before giving you the local receipt.", costNote: "Fee set by each board", when: { licensed: true }, link: "https://www2.myfloridalicense.com/", linkName: "Department of Business and Professional Regulation" },
+      { id: "sales", name: "Register for sales tax", why: "Every location must be registered before you sell. The state rate is 6%, and many counties add a surtax. You also register if you repair goods or rent out a home for short stays.", costNote: "Apply online", when: { sells: true }, link: "https://floridarevenue.com/taxes/taxesfees/Pages/sales_tax.aspx", linkName: "Department of Revenue" },
+      { id: "home", name: "Check the home business conditions", why: "State law lets you work from a home in a residential zone. Up to two workers who do not live there may work at the house, and customer parking must stay normal for the street. You still pay the local business tax.", costNote: "No special permit", when: { home: true }, link: "https://www.flsenate.gov/Laws/Statutes/2026/559.955", linkName: "Florida Statute 559.955" },
+      { id: "cu", name: "Ask for a certificate of use", why: "Cities use it to confirm that the address is zoned for your business. Orlando issues it with the city receipt. Jacksonville asks for it from new and expanding commercial businesses. Ask before you sign the lease.", costNote: "Depends on the city", when: { home: false }, link: "https://orlando.gov/Building-Development/Permits-Inspections/Other/Get-a-Permit-for-Your-Business/Get-a-Business-Tax-Receipt", linkName: "Orlando example" },
+      { id: "local", name: "Pay the local business tax", why: "This is the receipt people call a business license. If you are inside a city, start with the city. Then go to the county tax collector. Bring an ID, your state license and the fictitious name papers if you have them.", costNote: "See the local tax below", link: "#who", linkName: "City, county or both?" },
+      { id: "reemployment", name: "Register for reemployment tax", why: "This is Florida's unemployment tax. You owe it once you pay $1,500 in wages in a quarter, or have a worker in 20 different weeks of the year. New employers pay 2.7% on the first $7,000 of each worker's yearly pay.", costNote: "Up to $189 per worker a year", when: { staff: 1 }, link: "https://floridarevenue.com/taxes/taxesfees/Pages/reemployment.aspx", linkName: "Department of Revenue" },
+      { id: "comp", name: "Check workers' compensation insurance", why: "It is required from four workers, or from the first one in construction. Officers and LLC members count. Owners who qualify can file for an exemption.", costNote: "Price from your insurer", when: { staff: 1 }, link: "https://myfloridacfo.com/division/wc/employer/coverage-requirements", linkName: "Division of Workers' Compensation" },
+      { id: "annual", name: "File the annual report by May 1", why: "It confirms who runs the company. It is not a financial statement. The first one is due the year after you form the LLC. After May 1 the price becomes $538.75.", cost: 138.75, yearly: true, when: { setup: ["llc"] }, link: "https://dos.fl.gov/sunbiz/manage-business/efile/annual-report/", linkName: "Division of Corporations" },
+      { id: "annual-corp", name: "File the annual report by May 1", why: "It confirms who runs the company. It is not a financial statement. After May 1 the price becomes $550.", cost: 150, yearly: true, when: { setup: ["corp"] }, link: "https://dos.fl.gov/sunbiz/manage-business/efile/annual-report/", linkName: "Division of Corporations" },
+    ],
+    flat: [
+      { id: "hillsborough", name: "Hillsborough County (Tampa area)", classes: [
+        { id: "service", name: "Service business", ask: "people", tiers: [[5, 22], [10, 54], [15, 80], [20, 112], [9999, 150]] },
+        { id: "shop", name: "Shop", ask: "people", tiers: [[9999, 30]] },
+        { id: "food", name: "Restaurant or cafe", ask: "seats", tiers: [[30, 30], [74, 60], [149, 90], [9999, 120]] },
+        { id: "contractor", name: "Contractor", ask: "people", tiers: [[10, 18], [20, 36], [30, 54], [40, 72], [50, 90], [100, 225]] },
+        { id: "pro", name: "Licensed professional", ask: "people", each: 30 },
+      ], note: "Owners count as workers. Professionals pay for each person who practices. Inside Tampa, Plant City or Temple Terrace, the city charges its own tax on top.", link: "https://www.hillstaxfl.gov/taxes/business-tax-services/renewal-information/" },
+      { id: "stpete", name: "City of St. Petersburg", classes: [
+        { id: "staff", name: "Business taxed by staff", ask: "people", tiers: [[30, 65]] },
+        { id: "ic", name: "Independent contractor, not in construction", ask: "people", tiers: [[9999, 65]] },
+      ], note: "This is the whole local tax, because Pinellas County has none of its own. Most services are taxed by staff, and $65 covers up to 30 employees. Shops are taxed on inventory instead: $70 for the first $20,000, then $3.75 for each extra $1,000.", link: "https://www.stpete.org/business/business_assistance/business_tax_certificates.php" },
+    ],
+    lead: {
+      cost: "Each place sets its own price by type of business. Try yours in two places that publish the full list.",
+      offices: "The county tax collector issues the county receipt. The city receipt comes from city hall.",
+      compare: "The yearly report is the real difference in Florida: a business in your own name does not file one. An LLC or corporation limits your personal liability. A lawyer or accountant can tell you which fits your case.",
+      dates: "Two dates matter most: May 1 for the state and September 30 for the local receipt.",
+    },
+    officeHint: "Orlando",
+    offices: [
+      { name: "Hillsborough County", note: "Tax collector", link: "https://www.hillstaxfl.gov/taxes/business-tax-services/" },
+      { name: "Tampa", phone: "813-274-8751", note: "By appointment", link: "https://www.tampa.gov/business-tax" },
+      { name: "Miami-Dade County", note: "Apply online with BTExpress", link: "https://www.mdctaxcollector.gov/services/local-business-tax-receipt" },
+      { name: "Miami", phone: "305-416-2087", note: "City receipt", link: "https://www.miami.gov/Business-Licenses/Business-Licensing/Get-a-Business-Tax-Receipt-BTR" },
+      { name: "Broward County", phone: "954-357-4829", note: "Tax collector, Fort Lauderdale area", link: "https://browardtax.org/faqs/local-business-tax" },
+      { name: "Palm Beach County", phone: "561-355-2264", note: "Tax collector", link: "https://pbctax.gov/taxes/business-tax" },
+      { name: "Orange County", phone: "407-434-0312", note: "Tax collector, after the city receipt", link: "https://www.octaxcol.com/taxes/business-tax/" },
+      { name: "Orlando", phone: "407-246-2204", note: "City receipt", link: "https://www.orlando.gov/Building-Development/Permits-Inspections/Get-a-Permit/Permitting-Checklists/Business-Tax-Receipt-Information" },
+      { name: "Winter Park, Winter Garden, Apopka, Ocoee, Maitland, Windermere", note: "City receipt first, then Orange County", link: "https://www.octaxcol.com/taxes/business-tax/" },
+      { name: "Jacksonville and Duval County", note: "One receipt, Yates Branch, 231 E. Forsyth St.", link: "https://taxcollector.coj.net/taxes/local-business-tax" },
+      { name: "Jacksonville Beach, Atlantic Beach, Neptune Beach, Baldwin", note: "City receipt plus Duval County", link: "https://taxcollector.coj.net/taxes/local-business-tax" },
+      { name: "St. Petersburg", phone: "727-893-7241", note: "City receipt only", link: "https://www.stpete.org/business/business_assistance/business_tax_certificates.php" },
+      { name: "Pinellas County", note: "No county tax since 1995. Ask your city.", link: "https://pinellas.gov/occupational-licenses/" },
+      { name: "State professional licenses", phone: "850-487-1395", note: "Department of Business and Professional Regulation", link: "https://www2.myfloridalicense.com/" },
+      { name: "Sunbiz", phone: "850-245-6052", note: "LLCs, corporations and annual reports", link: "https://dos.fl.gov/sunbiz/" },
+    ],
+    extra: {
+      id: "who", nav: "City or county", h2: "Do I need a city receipt, a county receipt or both?",
+      lead: "Most Florida cities and counties each charge their own tax, so a business inside a city often needs two receipts. These are the rules in the largest areas.",
+      head: ["Where you work", "City receipt", "County receipt"],
+      rows: [
+        ["Miami, or another city in Miami-Dade", "Yes", "Yes"],
+        ["Tampa, Plant City, Temple Terrace", "Yes", "Yes, Hillsborough"],
+        ["Orlando and the other Orange County cities", "Yes, get it first", "Yes, Orange"],
+        ["Jacksonville", "No separate one", "Yes, Duval"],
+        ["Jacksonville Beach, Atlantic Beach, Neptune Beach, Baldwin", "Yes", "Yes, Duval"],
+        ["St. Petersburg", "Yes", "No, Pinellas has none"],
+        ["Outside any city in Hillsborough, Orange, Miami-Dade or Palm Beach", "No", "Yes"],
+      ],
+    },
+    compare: {
+      head: ["", "In your own name", "LLC", "Corporation"],
+      rows: [
+        ["State fee to start", "$0", "$125", "$70"],
+        ["State fee each year", "$0", "$138.75", "$150"],
+        ["If you file after May 1", "Nothing to file", "$538.75", "$550"],
+        ["Protects your personal property", "No", "Generally yes", "Generally yes"],
+        ["State income tax return", "No company return", "Only if taxed as a corporation", "5.5%, after a $50,000 exemption"],
+        ["Local business tax receipt", "Yes", "Yes", "Yes"],
+      ],
+    },
+    dates: [
+      ["January 1", "Annual reports open on Sunbiz. Orlando starts to reduce the city fee for businesses that open now, 10% in January and more each month."],
+      ["April 1", "Orange County charges new businesses half a year from this date."],
+      ["May 1", "Last day for the annual report. From the next day it costs $400 more."],
+      ["July 1", "Local receipts for the next year go on sale."],
+      ["Third Friday of September", "Last day for a late annual report, before the state dissolves the company."],
+      ["September 30", "Every local receipt expires. The penalty is 10% in October, then 5% more each month, up to 25%."],
+    ],
+    mistakes: [
+      ["Missing May 1", "The $400 late fee is larger than the report itself. Put the date in your calendar the day you form the company."],
+      ["Forming the LLC in late fall without a start date", "If you file between October and December but will open next year, list January 1 as the effective date. The first annual report then moves a full year later, which saves $138.75."],
+      ["Stopping at the city receipt", "In Tampa, Miami and Orlando the county wants its own receipt too."],
+      ["Believing the tax was abolished", "A 2026 bill to end local business taxes passed the House and died in the Senate on March 13, 2026. The receipts are still required."],
+      ["Opening without the receipt", "State law adds a penalty of 25% of the tax. If it stays unpaid for 150 days after the first notice, the penalty can grow by up to $250 plus court costs."],
+      ["Skipping the exemptions", "Honorably discharged veterans, their spouses, spouses of relocated service members and people with low income can be exempt from the local tax. Ask for the form before you pay."],
+    ],
+    faqs: [
+      ["Does Florida require a business license?", "There is no general state license. Most businesses need a local business tax receipt from the county, the city or both. Certain trades, such as contractors, restaurants and cosmetologists, also need a state license."],
+      ["How much does a Florida business license cost?", "Each county and city sets its own yearly price. Hillsborough County charges $22 for a service business with one to five workers and $30 for a shop. St. Petersburg charges $65 for up to 30 employees. State licenses for regulated trades cost extra."],
+      ["How do I get a business license in Florida?", "Form the company on Sunbiz if you want one, get any state license your trade needs, and check that the address is zoned for your work. Then apply to the city if you are inside one, and to the county tax collector."],
+      ["How do I look up a Florida business license?", "For a licensed trade, search the person or company on the Department of Business and Professional Regulation site, MyFloridaLicense.com. To check that a company exists and is active, search its name on Sunbiz. For a local receipt, use the county tax collector's search."],
+      ["Do I need a business license to work from home in Florida?", "You need the local business tax receipt, like any other business. State law does not let a city or county ban a home business in a residential area if it meets the conditions on workers, parking and appearance."],
+      ["Is a Florida LLC a business license?", "No. The LLC is a company registered with the state for $125. The local receipt is what allows you to operate in your city or county."],
+      ["Do veterans pay for a business license in Florida?", "An honorably discharged veteran can be exempt from the local business tax, and so can the spouse. You need to send the county or city the exemption form with proof, such as the DD-214."],
+      ["When does a Florida business license expire?", "Local receipts expire every September 30, whatever month you bought them. Renewal opens on July 1. State professional licenses have their own dates."],
+    ],
+    sources: [
+      ["Division of Corporations: LLC fees", "https://dos.fl.gov/sunbiz/forms/fees/llc-fees/"],
+      ["Division of Corporations: corporation fees", "https://dos.fl.gov/sunbiz/forms/fees/corporate-fees"],
+      ["Division of Corporations: annual report", "https://dos.fl.gov/sunbiz/manage-business/efile/annual-report/"],
+      ["Division of Corporations: fictitious names", "https://dos.fl.gov/sunbiz/start-business/efile/fl-fictitious-name-registration/"],
+      ["Florida Statutes, Chapter 205: local business taxes", "http://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0200-0299/0205/0205.html"],
+      ["Florida Statute 559.955: home businesses", "https://www.flsenate.gov/Laws/Statutes/2026/559.955"],
+      ["Florida Senate: bill to end the tax, 2026", "https://www.flsenate.gov/Session/Bill/2026/103"],
+      ["Department of Revenue: sales tax", "https://floridarevenue.com/taxes/taxesfees/Pages/sales_tax.aspx"],
+      ["Department of Revenue: corporate income tax", "https://floridarevenue.com/taxes/taxesfees/Pages/corporate.aspx"],
+      ["Department of Revenue: reemployment tax", "https://floridarevenue.com/taxes/taxesfees/Pages/reemployment.aspx"],
+      ["Workers' compensation coverage", "https://myfloridacfo.com/division/wc/employer/coverage-requirements"],
+      ["Hillsborough County: full fee list", "https://www.hillstaxfl.gov/taxes/business-tax-services/renewal-information/"],
+      ["Orange County: business tax", "https://www.octaxcol.com/taxes/business-tax/"],
+      ["Duval County: business tax", "https://taxcollector.coj.net/taxes/local-business-tax"],
+      ["Miami-Dade County: business tax", "https://www.mdctaxcollector.gov/services/local-business-tax-receipt"],
     ],
   },
 };

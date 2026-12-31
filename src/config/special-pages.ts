@@ -175,7 +175,8 @@ export const SPECIAL_PAGES: Record<string, string[]> = {
     "LA"
   ],
   "business-license": [
-    "GA"
+    "GA",
+    "FL"
   ]
 };
 
