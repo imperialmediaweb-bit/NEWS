@@ -536,10 +536,13 @@ export async function postArticleToFacebookPage(opts: {
 const FB_ROLLOUT_ORDER = [
   "florida-express", "texas-express", "new-york-express", "washington-express",
   "arizona-express", "colorado-express", "oregon-express", "oklahoma-express",
-  "utah-express", "wisconsin-express", "new-mexico-express", "hawaii-express",
+  "utah-express",
+  // The most followers of all the Pages, so it goes next.
+  "michigan-express",
+  "wisconsin-express", "new-mexico-express", "hawaii-express",
   "west-virginia-express", "rhode-island-express",
   // From the second Facebook account. New Jersey waits: its Page is unpublished.
-  "michigan-express", "nevada-express", "new-hampshire-express", "vermont-express", "wyoming-express",
+  "nevada-express", "new-hampshire-express", "vermont-express", "wyoming-express",
 ];
 
 export async function rolloutNextPage(siteNames: Record<string, string>): Promise<string | null> {
