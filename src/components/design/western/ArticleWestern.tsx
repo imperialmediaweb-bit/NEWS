@@ -14,12 +14,12 @@ import CountySearch from "../live/CountySearch";
 import PeachFx from "../peach/PeachFx";
 import AdSlot from "../AdSlot";
 import { popularOf } from "@/config/state-data";
-import { zilla, lora, wsOf, wsVars, WHead, WKick, WRule, WsTopBar, WsHeader, WsFooter } from "./shared";
+import { zilla, lora, wsVars, WHead, WKick, WRule, WsTopBar, WsHeader, WsFooter } from "./shared";
 
 /**
  * Montana article page — "western heritage" family (from the broadsheet layout, in Montana type and colour): section kicker, a Caslon
- * headline left-aligned, an italic deck, the byline with a dateline, the photo
- * at column width with its caption, the story opening with a bold dateline,
+ * headline left-aligned, an italic deck, the byline, the photo
+ * at column width with its caption, the story,
  * and a narrow right rail (latest, most read, forecast, county) between gold
  * rules. Structured data stays in the route.
  */
@@ -44,7 +44,6 @@ export default function ArticleWestern({
   forecast: { city: string; now: CityWeather; days: DayForecast[] } | null;
   counties: string[];
 }) {
-  const b = wsOf(site);
   const tz = TZ[site.state] || "America/New_York";
   const categoryLabel = categorySlug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
   const [authorName, authorTitle] = (article.author || "Staff Reporter").split(",").map((x) => x.trim());
@@ -103,9 +102,7 @@ export default function ArticleWestern({
               {isStock(article.featured_image) && <figcaption className="mt-1.5 text-[12px] text-[#777]">Illustrative photo from a free stock library; it does not show the people or places in this story.</figcaption>}
             </figure>
           )}
-          {/* no fixed city here: the story is often from another town */}
-          {site.slug !== "montana-express" && <p className={`${zilla.className} mx-auto mt-8 max-w-[700px] text-[14px] font-bold tracking-[.08em]`}>{b.dateline} —</p>}
-          <div className={`${zilla.className} pc-article first-cap mx-auto max-w-[700px] ${site.slug === "montana-express" ? "mt-8" : ""}`} dangerouslySetInnerHTML={{ __html: html }} />
+          <div className={`${zilla.className} pc-article first-cap mx-auto mt-8 max-w-[700px]`} dangerouslySetInnerHTML={{ __html: html }} />
           <WRule className="mx-auto mt-10 max-w-[700px]" />
           <div className="mx-auto mt-4 flex max-w-[700px] flex-wrap items-center justify-between gap-4">
             <p className={`${zilla.className} text-[18px] italic`}>Have a tip about this story? <a href="/submit" className="font-bold not-italic text-[var(--ws-acc)]">Tell our newsroom ›</a></p>

@@ -14,12 +14,12 @@ import CountySearch from "../live/CountySearch";
 import PeachFx from "../peach/PeachFx";
 import AdSlot from "../AdSlot";
 import { popularOf } from "@/config/state-data";
-import { caslon, pub, bsOf, bsVars, BHead, Kick, Double, BsTopBar, BsHeader, BsFooter } from "./shared";
+import { caslon, pub, bsVars, BHead, Kick, Double, BsTopBar, BsHeader, BsFooter } from "./shared";
 
 /**
  * New York article page — "broadsheet" family: section kicker, a Caslon
- * headline left-aligned, an italic deck, the byline with a dateline, the photo
- * at column width with its caption, the story opening with a bold dateline,
+ * headline left-aligned, an italic deck, the byline, the photo
+ * at column width with its caption, the story,
  * and a narrow right rail (latest, most read, forecast, county) between gold
  * rules. Structured data stays in the route.
  */
@@ -44,7 +44,6 @@ export default function ArticleBroadsheet({
   forecast: { city: string; now: CityWeather; days: DayForecast[] } | null;
   counties: string[];
 }) {
-  const b = bsOf(site);
   const tz = TZ[site.state] || "America/New_York";
   const categoryLabel = categorySlug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
   const [authorName, authorTitle] = (article.author || "Staff Reporter").split(",").map((x) => x.trim());
@@ -103,9 +102,7 @@ export default function ArticleBroadsheet({
               {isStock(article.featured_image) && <figcaption className="mt-1.5 text-[12px] text-[#777]">Illustrative photo from a free stock library; it does not show the people or places in this story.</figcaption>}
             </figure>
           )}
-          {/* no fixed city here: the story is often from another town */}
-          {site.slug !== "new-york-express" && <p className={`${caslon.className} mx-auto mt-8 max-w-[700px] text-[14px] font-bold tracking-[.08em]`}>{b.dateline} —</p>}
-          <div className={`${caslon.className} pc-article first-cap mx-auto max-w-[700px] ${site.slug === "new-york-express" ? "mt-8" : ""}`} dangerouslySetInnerHTML={{ __html: html }} />
+          <div className={`${caslon.className} pc-article first-cap mx-auto mt-8 max-w-[700px]`} dangerouslySetInnerHTML={{ __html: html }} />
           <Double className="mx-auto mt-10 max-w-[700px]" />
           <div className="mx-auto mt-4 flex max-w-[700px] flex-wrap items-center justify-between gap-4">
             <p className={`${caslon.className} text-[18px] italic`}>Have a tip about this story? <a href="/submit" className="font-bold not-italic text-[var(--bs-acc)]">Tell our newsroom ›</a></p>
