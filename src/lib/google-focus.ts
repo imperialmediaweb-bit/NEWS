@@ -25,7 +25,10 @@ export const GOOGLE_FOCUS = new Set(["florida-express", "texas-express", "north-
  * Unlike the test above, old stories about the paper's own state stay, when they have 200 words and run on no other
  * paper of ours. No picks, no link boxes. To undo: take the paper out of this list.
  */
-export const GOOGLE_TIDY = new Set(["georgia-express"]);
+export const GOOGLE_TIDY = new Set([
+  "georgia-express",
+  "hawaii-express", "kentucky-express", "minnesota-express", "mississippi-express", "nebraska-express", "nevada-express", "new-mexico-express", "oklahoma-express", "south-carolina-express", "tennessee-express",
+]);
 export const hidesOld = (siteSlug: string) => GOOGLE_FOCUS.has(siteSlug) || GOOGLE_TIDY.has(siteSlug);
 
 export const MAX_PICKS = 300;
