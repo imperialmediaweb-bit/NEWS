@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { GOOGLE_FOCUS, focusReport, picksOf, refreshFocus } from "@/lib/google-focus";
+import { GOOGLE_FOCUS, GOOGLE_TIDY, focusReport, hidesOld, picksOf, refreshFocus } from "@/lib/google-focus";
 import { getGscToken, inspectUrl } from "@/lib/gsc";
 import { sites } from "@/config/sites";
 
@@ -16,7 +16,7 @@ const allowed = (req: NextRequest) => !!process.env.CRON_SECRET && req.headers.g
 export async function GET(req: NextRequest) {
   if (!allowed(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const slug = req.nextUrl.searchParams.get("site") || "";
-  if (slug && !GOOGLE_FOCUS.has(slug)) return NextResponse.json({ error: "Not in the test" }, { status: 400 });
+  if (slug && !hidesOld(slug)) return NextResponse.json({ error: "Not in the test" }, { status: 400 });
   const n = Math.min(40, Number(req.nextUrl.searchParams.get("inspect")) || 0);
   if (slug && n) {
     const from = Math.max(0, Number(req.nextUrl.searchParams.get("from")) || 0);
@@ -35,13 +35,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ site: slug, checked: urls.length, states, urls: out });
   }
   const reports = [];
-  for (const s of slug ? [slug] : Array.from(GOOGLE_FOCUS)) reports.push(await focusReport(s));
+  for (const s of slug ? [slug] : [...Array.from(GOOGLE_FOCUS), ...Array.from(GOOGLE_TIDY)]) reports.push(await focusReport(s));
   return NextResponse.json({ reports });
 }
 
 export async function POST(req: NextRequest) {
   if (!allowed(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const slug = req.nextUrl.searchParams.get("site") || "";
-  if (!GOOGLE_FOCUS.has(slug)) return NextResponse.json({ error: "Not in the test" }, { status: 400 });
+  if (!hidesOld(slug)) return NextResponse.json({ error: "Not in the test" }, { status: 400 });
   return NextResponse.json({ site: slug, ...(await refreshFocus(slug)) });
 }

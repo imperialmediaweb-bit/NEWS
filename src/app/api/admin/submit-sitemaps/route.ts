@@ -4,7 +4,7 @@ import pool from "@/lib/db";
 import { getGoogleAccessToken } from "@/lib/google-auth";
 import { submitToIndexNow } from "@/lib/indexnow";
 import { publishedTopics } from "@/lib/city-guides";
-import { GOOGLE_FOCUS, refreshFocus } from "@/lib/google-focus";
+import { GOOGLE_FOCUS, GOOGLE_TIDY, refreshFocus } from "@/lib/google-focus";
 
 /**
  * Submit all 50 site sitemaps to search engines.
@@ -183,6 +183,9 @@ async function submitSitemaps() {
       await submitToGSC(gscToken, domain, `https://${domain}/directory-sitemap.xml`).catch(() => null);
       // the Google test: choose the best local stories again and send the short list (lib/google-focus.ts)
       const focus = Object.values(sites).find((s) => s.domain === domain && GOOGLE_FOCUS.has(s.slug));
+      // papers with only the old stories hidden: protect what brought readers since yesterday
+      const tidy = Object.values(sites).find((s) => s.domain === domain && GOOGLE_TIDY.has(s.slug));
+      if (tidy) await refreshFocus(tidy.slug).catch((e) => console.error("[google-tidy]", tidy.slug, e));
       if (focus) {
         await refreshFocus(focus.slug).catch((e) => console.error("[google-focus]", focus.slug, e));
         const st = await submitToGSC(gscToken, domain, `https://${domain}/google-sitemap.xml`);
