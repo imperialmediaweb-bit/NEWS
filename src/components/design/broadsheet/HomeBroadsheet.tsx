@@ -156,7 +156,7 @@ export default function HomeBroadsheet({
             <h1 className={`${H} text-[36px] md:text-[44px] group-hover:text-[var(--bs-acc)]`}><SplitWords text={lead.title} /></h1>
             {lead.summary && <p className={`${deck} mt-3 text-[20px]`}>{lead.summary}</p>}
             <p className="mt-3 text-[13px] font-bold">{lead.author ? `By ${lead.author}` : site.name}</p>
-            <p className="mt-1 text-[14px] leading-relaxed text-[#333]"><b>{b.dateline}</b> — {ago(lead)}. <span className="font-semibold text-[var(--bs-acc)]">Read more ›</span></p>
+            <p className="mt-1 text-[14px] leading-relaxed text-[#333]">{site.slug !== "new-york-express" && <><b>{b.dateline}</b> — </>}{ago(lead)}. <span className="font-semibold text-[var(--bs-acc)]">Read more ›</span></p>
           </a>
           <div className="bs-hero overflow-hidden lg:pl-6"><HeroCinema slides={heroSlides} /></div>
           {brief.length > 0 && (
@@ -300,7 +300,7 @@ export default function HomeBroadsheet({
                           </span>
                           <span className="pc-zoom block aspect-[3/4] overflow-hidden"><Img a={a} /></span>
                         </a>
-                        <p className="mt-2 text-[13px]"><b>{a.author ? `By ${a.author}` : b.dateline}</b> · {ago(a)} · <a href={href(a)} className="font-semibold text-[var(--bs-acc)]">Read more ›</a></p>
+                        <p className="mt-2 text-[13px]"><b>{a.author ? `By ${a.author}` : site.slug === "new-york-express" ? site.name : b.dateline}</b> · {ago(a)} · <a href={href(a)} className="font-semibold text-[var(--bs-acc)]">Read more ›</a></p>
                         {rest.map((r) => <a key={r.slug} href={href(r)} className={`${caslon.className} mt-2 block border-t border-[#e3dccb] pt-2 text-[16px] leading-snug hover:text-[var(--bs-acc)]`}>{r.title}</a>)}
                       </>
                     );
