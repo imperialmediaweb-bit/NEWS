@@ -42,5 +42,21 @@ export default function AnalyticsTracker() {
     return () => clearTimeout(timeout);
   }, [pathname]);
 
+  // a click on a partner's link (CJ) is counted; the link opens as it is, straight to the store
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.type === "auxclick" && e.button !== 1) return;
+      const a = (e.target as Element | null)?.closest?.<HTMLAnchorElement>('a[rel~="sponsored"]'), m = a?.href.match(/^https:\/\/[^/]+\/click-\d+-(\d+)/);
+      if (!a || !m || navigator.webdriver) return;
+      try {
+        const body = JSON.stringify({ link: m[1], spot: new URL(a.href).searchParams.get("sid") || "", path: location.pathname });
+        if (!navigator.sendBeacon?.("/api/partner-click", new Blob([body], { type: "application/json" }))) fetch("/api/partner-click", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
+      } catch {}
+    };
+    document.addEventListener("click", onClick, true);
+    document.addEventListener("auxclick", onClick, true);
+    return () => { document.removeEventListener("click", onClick, true); document.removeEventListener("auxclick", onClick, true); };
+  }, []);
+
   return null;
 }
