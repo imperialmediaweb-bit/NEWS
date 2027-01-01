@@ -34,6 +34,7 @@ export const GOOGLE_TIDY = new Set([
   "missouri-express", "montana-express", "new-hampshire-express", "new-jersey-express", "new-york-express",
   "north-dakota-express", "ohio-express", "oregon-express", "pennsylvania-express", "rhode-island-express",
   "vermont-express", "virginia-express", "washington-express", "west-virginia-express", "wyoming-express",
+  "arizona-express", "kansas-express", "wisconsin-express", "alaska-express", "utah-express",
 ]);
 export const hidesOld = (siteSlug: string) => GOOGLE_FOCUS.has(siteSlug) || GOOGLE_TIDY.has(siteSlug);
 
