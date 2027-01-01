@@ -28,6 +28,12 @@ export const GOOGLE_FOCUS = new Set(["florida-express", "texas-express", "north-
 export const GOOGLE_TIDY = new Set([
   "georgia-express",
   "hawaii-express", "kentucky-express", "minnesota-express", "mississippi-express", "nebraska-express", "nevada-express", "new-mexico-express", "oklahoma-express", "south-carolina-express", "tennessee-express",
+  "alabama-express", "arkansas-express", "california-express", "colorado-express", "connecticut-express",
+  "delaware-express", "idaho-express", "illinois-express", "indiana-express", "iowa-express",
+  "louisiana-express", "maine-express", "maryland-express", "massachusetts-express", "michigan-express",
+  "missouri-express", "montana-express", "new-hampshire-express", "new-jersey-express", "new-york-express",
+  "north-dakota-express", "ohio-express", "oregon-express", "pennsylvania-express", "rhode-island-express",
+  "vermont-express", "virginia-express", "washington-express", "west-virginia-express", "wyoming-express",
 ]);
 export const hidesOld = (siteSlug: string) => GOOGLE_FOCUS.has(siteSlug) || GOOGLE_TIDY.has(siteSlug);
 
@@ -90,8 +96,19 @@ async function oldLocal(siteId: number, state: string): Promise<string[]> {
       WHERE a.site_id = $1 AND ${OLD_SQL}
         AND array_length(regexp_split_to_array(trim(regexp_replace(coalesce(a.content, ''), '<[^>]+>', ' ', 'g')), '\\s+'), 1) >= 200
         AND NOT EXISTS (SELECT 1 FROM articles b WHERE b.slug = a.slug AND b.site_id <> a.site_id)`, [siteId]);
-  const own = new RegExp(`\\b${state}(ns?|'s|\u2019s)?\\b`, "i");
-  return rows.filter((r) => own.test(String(r.title)) || placeOf(String(r.title), state)).map((r) => String(r.slug));
+  return rows.filter((r) => ownStory(String(r.title), state)).map((r) => String(r.slug));
+}
+
+/** Names that hold a state or a town but are not about it: other outlets, the capital, clubs abroad. */
+const NOT_A_PLACE = /\b(the )?(new york (times|post|magazine)|new yorker|washington (post|times|examiner|commanders|wizards|capitals|nationals)|(george|denzel|kerry) washington|los angeles times|la times|chicago (tribune|sun-times)|boston (globe|herald)|seattle times|denver post|detroit (news|free press)|baltimore sun|houston chronicle|philadelphia inquirer|manchester (united|city)|indiana jones)\b/gi;
+
+export function ownStory(title: string, state: string): boolean {
+  let t = title.replace(NOT_A_PLACE, " ");
+  if (state === "Virginia") t = t.replace(/\bwest virginia(ns?)?\b/gi, " ");
+  // "Washington" alone is nearly always the federal government
+  const name = state === "Washington" ? "Washington State" : state;
+  const people = state === "Colorado" ? "|coloradans?" : state === "Indiana" ? "|hoosiers?" : "";
+  return new RegExp(`\\b(${name}(n|ns|an|ans|r|rs|er|ers|ders?|'s|\u2019s)?${people})\\b`, "i").test(t) || !!placeOf(t, state);
 }
 
 /** Refill the protected list and choose the best local stories of one paper. */
