@@ -101,7 +101,7 @@ async function oldLocal(siteId: number, state: string): Promise<string[]> {
 }
 
 /** Names that hold a state or a town but are not about it: other outlets, the capital, clubs abroad. */
-const NOT_A_PLACE = /\b(the )?(new york (times|post|magazine)|new yorker|washington (post|times|examiner|commanders|wizards|capitals|nationals)|(george|denzel|kerry) washington|los angeles times|la times|chicago (tribune|sun-times)|boston (globe|herald)|seattle times|denver post|detroit (news|free press)|baltimore sun|houston chronicle|philadelphia inquirer|manchester (united|city)|indiana jones)\b/gi;
+export const NOT_A_PLACE = /\b(the )?(new york (times|post|magazine)|new yorker|washington (post|times|examiner|commanders|wizards|capitals|nationals)|(george|denzel|kerry) washington|los angeles times|la times|chicago (tribune|sun-times)|boston (globe|herald)|seattle times|denver post|detroit (news|free press)|baltimore sun|houston chronicle|philadelphia inquirer|manchester (united|city)|indiana jones)\b/gi;
 
 export function ownStory(title: string, state: string): boolean {
   let t = title.replace(NOT_A_PLACE, " ");

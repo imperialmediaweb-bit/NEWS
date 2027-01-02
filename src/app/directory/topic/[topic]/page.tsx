@@ -112,7 +112,7 @@ export default async function TopicPage({ params }: { params: { topic: string } 
         <section className="mt-12 rounded-2xl p-6 text-white md:p-8" style={{ background: ink }} data-fx="reveal">
           <p className="pf-display text-[26px] font-black">Run a {t.title.toLowerCase()} business in {site.state}?</p>
           <p className="mt-2 max-w-[700px] text-[16px] opacity-90">Your listing is free. Add the AI Assistant and customers can ask questions and book appointments 24/7, on your listing and on your own website.</p>
-          <div className="mt-4 flex flex-wrap gap-3"><a href="/directory/join" className="rounded-full bg-white px-5 py-2.5 text-[15px] font-black" style={{ color: ink }}>Add my business free</a><a href="/directory/owner" className="rounded-full border border-white/60 px-5 py-2.5 text-[15px] font-black">Owner account</a></div>
+          <div className="mt-4 flex flex-wrap gap-3"><a href="/directory/join#free" className="rounded-full bg-white px-5 py-2.5 text-[15px] font-black" style={{ color: ink }}>Add my business free</a><a href="/directory/owner" className="rounded-full border border-white/60 px-5 py-2.5 text-[15px] font-black">Owner account</a></div>
         </section>
         <section className="mt-12" data-fx="reveal"><H2>Questions</H2>
           <div className="mt-4 space-y-3">{faqs.map((f) => <details key={f.q} className="rounded-xl bg-white p-4 shadow-sm"><summary className="cursor-pointer text-[16px] font-bold">{f.q}</summary><p className="mt-2 text-[15px] text-gray-700">{f.a}</p></details>)}</div>

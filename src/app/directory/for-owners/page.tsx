@@ -53,7 +53,7 @@ export default async function ForOwners() {
           <p className="text-[13px] font-black uppercase tracking-[.2em] opacity-80">{site.name} Business Guide</p>
           <h1 className="pf-display mt-2 text-[38px] font-black leading-tight md:text-[50px]">More customers for your {site.state} business</h1>
           <p className="mt-3 max-w-[720px] text-[17px] opacity-90">Start free. Add what helps you most, when you want it. No contracts: monthly plans cancel anytime.</p>
-          <div className="mt-6 flex flex-wrap items-center gap-3"><a href="/directory/join" className="inline-block rounded-full bg-white px-6 py-3 text-[15px] font-black" style={{ color: ink }}>Add my business free ›</a><a href="/directory/how-to-get-listed" className="inline-block text-[15px] font-bold underline">How it works</a></div>
+          <div className="mt-6 flex flex-wrap items-center gap-3"><a href="/directory/join#free" className="inline-block rounded-full bg-white px-6 py-3 text-[15px] font-black" style={{ color: ink }}>Add my business free ›</a><a href="/directory/how-to-get-listed" className="inline-block text-[15px] font-bold underline">How it works</a></div>
           <div className="mt-7 flex flex-wrap gap-2.5">{["✓ No contracts", "✓ Cancel monthly plans anytime", "🤖 Read by ChatGPT & Google"].map((t) => <span key={t} className="rounded-full bg-white/10 px-3.5 py-1.5 text-[13.5px] font-bold ring-1 ring-white/20">{t}</span>)}</div>
         </div>
       </section>
@@ -72,7 +72,7 @@ export default async function ForOwners() {
               <span>{x}</span>
             </li>
           ))}</ul>
-          <a href="/directory/join" className="pf-btn mt-6 inline-block rounded-full px-6 py-3 text-[15px] font-black text-white" style={{ background: acc }}>Add my business free ›</a>
+          <a href="/directory/join#free" className="pf-btn mt-6 inline-block rounded-full px-6 py-3 text-[15px] font-black text-white" style={{ background: acc }}>Add my business free ›</a>
         </div>
         <H2>Get found first</H2>
         <div className="mt-4 grid gap-4 md:grid-cols-3">{["spotlight", "spotlight_home", "spotlight_bundle"].map((id) => <Card key={id} id={id} />)}</div>

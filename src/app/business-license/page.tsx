@@ -46,7 +46,7 @@ export default async function BusinessLicensePage() {
       <section className="mt-16 p-6 text-white md:p-9" style={{ background: "var(--sp-ink)" }}>
         <h2 className="text-[27px] font-black leading-tight md:text-[34px]">Open for business? Let {site.state} know</h2>
         <p className="mt-2 max-w-[720px] text-[17px] leading-relaxed text-white/85">List your business free in the {site.name} directory, so local customers can find your phone, hours and services.</p>
-        <p className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-4"><a href="/directory/join" className="bg-white px-6 py-3.5 text-[17px] font-bold text-black">Add my business free</a><a href="/grand-opening" className="text-[17px] font-bold underline underline-offset-4">Announce the opening for $39</a></p>
+        <p className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-4"><a href="/directory/join#free" className="bg-white px-6 py-3.5 text-[17px] font-bold text-black">Add my business free</a><a href="/grand-opening" className="text-[17px] font-bold underline underline-offset-4">Announce the opening for $39</a></p>
       </section>
       <section className="mt-14"><h2 className="text-[22px] font-black">Official sources</h2><ul className="mt-3 grid gap-x-10 gap-y-2 text-[15.5px] md:grid-cols-2">{g.sources.map(([n, u]) => <li key={u}><a href={u} target="_blank" rel="noopener" className="underline underline-offset-4">{n}</a></li>)}</ul>
         <p className="mt-4 max-w-[820px] text-[15px] text-[#4b505b]">We read each page on {g.checked}. Fees and rules change, so confirm with the office before you pay. This is general information, not legal or tax advice.</p></section>

@@ -60,7 +60,7 @@ export default function HowToGetListed() {
         <ol className="mt-6 space-y-3">{["Open the form and type your business name, town and website.", "Check the details we fill in from your website.", "Choose the free listing and send it. We check it and it goes live, usually the same day."].map((x, i) => (
           <li key={i} className="flex gap-3 rounded-xl bg-white p-4 text-[16px] shadow-sm"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full font-black text-white" style={{ background: acc }}>{i + 1}</span>{x}</li>
         ))}</ol>
-        <a href="/directory/join" className="mt-6 inline-block rounded-full px-6 py-3 text-[16px] font-black text-white" style={{ background: acc }}>Add my business free ›</a>
+        <a href="/directory/join#free" className="mt-6 inline-block rounded-full px-6 py-3 text-[16px] font-black text-white" style={{ background: acc }}>Add my business free ›</a>
         <h2 className="pf-display mt-12 text-[26px] font-black" style={{ color: ink }}>Questions</h2>
         <div className="mt-3 divide-y rounded-xl bg-white shadow-sm">{faqs.map(([q, a]) => (
           <section key={q} className="p-5"><h3 className="text-[17px] font-bold">{q}</h3><p className="mt-1.5 text-[15.5px] leading-relaxed text-gray-700">{a}</p></section>

@@ -1,4 +1,6 @@
-import { GOOGLE_FOCUS } from "@/lib/google-focus";
+import { GOOGLE_FOCUS, NOT_A_PLACE, ownStory } from "@/lib/google-focus";
+import { citiesOf } from "@/lib/local-data";
+import { PLACES } from "./relevance";
 
 /**
  * Weak stories are not published (owner's decision, 28.12.2026): fewer than
@@ -29,4 +31,27 @@ export function isOpinionSource(url: string, title: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** The "news" is that a web page says nothing, or it retells an outlet's own advertising page. */
+const EMPTY_TITLE = /\b(page|website|site|listing|notice|alert|article|post)\b.{0,40}\b(lacks?|contains? only|shows? only|offers? (no|only)|provides? no|has no|missing|without)\b.{0,30}\b(details?|information|content|data|notices?|text)\b|\b(advertising|media) (guide|kit|rates)\b/i;
+const EMPTY_TEXT = /\b(page|source|article|listing|website)\b[^.]{0,60}\b(does not|doesn['\u2019]t|did not) (contain|include|provide|offer|list|give) (any |further |additional |specific |more )?(details?|information|content|text|data)\b|\bonly (technical|navigation|javascript|browser) (notices?|messages?|text|content)\b/i;
+export function isEmptyStory(title: string, html: string): boolean {
+  return EMPTY_TITLE.test(title) || EMPTY_TEXT.test(html.replace(/<[^>]+>/g, " ").slice(0, 900));
+}
+
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** "Maryland man arrested here", "beats Arizona State": the other state is only where somebody comes from. */
+const PERSON_OR_CLUB = "man|men|woman|women|couple|family|families|teen|boy|girl|native|resident|residents|driver|drivers|fugitive|suspect|trucker|tourist|tourists|company|firm|state|tech|a&m|college|university";
+/**
+ * The headline names another state and the story opens without a word about this one.
+ * Full state names only: town names repeat from state to state and are also people's names.
+ */
+export function otherStateStory(title: string, html: string, state: string): string | null {
+  const open = html.replace(/<aside[\s\S]*?<\/aside>/g, " ").replace(/<[^>]+>/g, " ").slice(0, 1500);
+  if (ownStory(title, state) || ownStory(open, state)) return null;
+  const both = `${title} ${open}`.toLowerCase();
+  if (citiesOf(state).some(([c]) => new RegExp(`\\b${esc(c.toLowerCase())}\\b`).test(both))) return null;
+  const t = title.replace(NOT_A_PLACE, " ");
+  return Object.keys(PLACES).find((o) => o !== state && o !== "Washington" && new RegExp(`\\b${esc(o)}\\b(?! (${PERSON_OR_CLUB})\\b)`, "i").test(t)) || null;
 }

@@ -56,7 +56,7 @@ export default function GetRecommended() {
           {STEPS.map(([i, t, x], n) => <li key={t} className="rounded-2xl bg-white p-4 ring-1 ring-black/10"><b className="block text-[17px]"><span aria-hidden>{i} </span>{n + 1}. {t}</b><span className="text-gray-700">{f(x)}</span></li>)}
         </ol>
         <p className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[16px]">
-          <a href="/directory/join" className="font-black underline">List your business free ›</a>
+          <a href="/directory/join#free" className="font-black underline">List your business free ›</a>
           <a href="/press-release" className="underline">Publish a press release, {pr} ›</a>
           <a href="/compare/business-listing-cost" className="underline">What a listing costs ›</a>
         </p>

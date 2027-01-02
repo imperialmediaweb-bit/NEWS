@@ -12,7 +12,7 @@ import { logRunStart, logRunEnd, isPipelineEnabled } from "@/lib/pipeline/schedu
 import { sites } from "@/config/sites";
 import { usedPhotos } from "@/lib/pipeline/used-photos";
 import { notForPaper } from "@/lib/pipeline/relevance";
-import { MIN_STORY_WORDS, isOpinionSource, skipsWeakStories, storyWords } from "@/lib/pipeline/weak-story";
+import { MIN_STORY_WORDS, isEmptyStory, isOpinionSource, otherStateStory, skipsWeakStories, storyWords } from "@/lib/pipeline/weak-story";
 import { sourceLine } from "@/lib/seo-text";
 import { refreshSituations } from "@/lib/pipeline/situation-refresh";
 
@@ -296,6 +296,15 @@ export async function POST(req: NextRequest) {
 
       if (strict && rewrite.isOpinion === true) {
         await refuse("Opinion piece from another outlet, not news");
+        continue;
+      }
+      if (strict && isEmptyStory(rewrite.title, rewrite.content)) {
+        await refuse(`Empty story: "${rewrite.title.slice(0, 120)}"`);
+        continue;
+      }
+      const elsewhere = strict && rewrite.section !== "sports" ? otherStateStory(rewrite.title, rewrite.content, siteEntry.state) : null;
+      if (elsewhere) {
+        await refuse(`About ${elsewhere}, not ${siteEntry.state}: "${rewrite.title.slice(0, 120)}"`);
         continue;
       }
       const words = storyWords(rewrite.content);

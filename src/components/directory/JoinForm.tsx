@@ -4,7 +4,7 @@ import HeardSelect from "@/components/HeardSelect";
 import SpotlightOffer from "@/components/directory/SpotlightOffer";
 import TownPicker from "@/components/directory/TownPicker";
 import { townPrice, usdWhole } from "@/lib/town-packs";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DIR_CATEGORIES } from "@/lib/directory-categories";
 
 type Fields = Record<string, string>;
@@ -29,6 +29,8 @@ export default function JoinForm({ siteName, state, cities, initial, prices, st,
   const [title, setTitle] = useState("");
   const [article, setArticle] = useState("");
   const [tier, setTier] = useState<"free" | "spotlight" | "spotlight_home" | "spotlight_bundle">("spotlight");
+  // the "Add my business free" buttons end in #free: the form opens on the free listing
+  useEffect(() => { if (window.location.hash === "#free") setTier("free"); }, []);
   const [towns, setTowns] = useState<string[]>([]);
   const [townDraft, setTownDraft] = useState(false);
   const [done, setDone] = useState<{ left: number; slug: string } | null>(null); // a client added from a Spotlight pack
